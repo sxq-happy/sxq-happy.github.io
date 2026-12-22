@@ -1,0 +1,914 @@
+
+
+<!DOCTYPE html>
+<html lang="en" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/fluid.png">
+  <link rel="icon" href="/img/bg/one.jpg">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="sxq">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="项目简介这是一个面向商用量产、从原理图降本迭代到实流联调完整落地的工业仪表项目：基于极致性价比的 20 脚增强型 8051 单片机 STC8H1K28-36I-TSSOP20（28 KB Flash &#x2F; 1 KB XDATA），打造了一块集 涡轮弱信号二级放大整形 + 128×64 点阵液晶本地交互 + 两级运放 4～20mA 有源恒流输出 + 24V 光耦隔离脉冲输出 + RS485（">
+<meta property="og:type" content="article">
+<meta property="og:title" content="从零打造商用级智能液体涡轮流量计（STC8H1K28 20脚 + 4-20mA + RS485 全记录）">
+<meta property="og:url" content="http://example.com/2026/12/22/turbine-flowmeter/index.html">
+<meta property="og:site_name" content="SXQ">
+<meta property="og:description" content="项目简介这是一个面向商用量产、从原理图降本迭代到实流联调完整落地的工业仪表项目：基于极致性价比的 20 脚增强型 8051 单片机 STC8H1K28-36I-TSSOP20（28 KB Flash &#x2F; 1 KB XDATA），打造了一块集 涡轮弱信号二级放大整形 + 128×64 点阵液晶本地交互 + 两级运放 4～20mA 有源恒流输出 + 24V 光耦隔离脉冲输出 + RS485（">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/img/bg/turbine_flowmeter_pcb.jpg">
+<meta property="article:published_time" content="2026-12-22T15:55:00.000Z">
+<meta property="article:modified_time" content="2026-12-22T16:00:53.100Z">
+<meta property="article:author" content="John Doe">
+<meta property="article:tag" content="4-20mA">
+<meta property="article:tag" content="Modbus-RTU">
+<meta property="article:tag" content="PCB设计">
+<meta property="article:tag" content="STC8H">
+<meta property="article:tag" content="嵌入式">
+<meta property="article:tag" content="涡轮流量计">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="http://example.com/img/bg/turbine_flowmeter_pcb.jpg">
+  
+  
+  
+  <title>从零打造商用级智能液体涡轮流量计（STC8H1K28 20脚 + 4-20mA + RS485 全记录） - SXQ</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"example.com","root":"/","version":"1.9.9","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"expand_all":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"openkounter":{"server_url":"https://open-kounter.mintimate.cn","path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 8.1.1"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>Welcome to my blog!</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content (desktop) -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="icon-home"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/" target="_self">
+                <i class="icon-category"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile grid menu overlay -->
+<div id="mobile-grid-menu" class="d-lg-none">
+  <div class="mobile-grid-menu-inner">
+    <div class="container">
+      <div class="row">
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="icon-home"></i>
+                  <span>首页</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/categories/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="icon-category"></i>
+                  <span>分类</span>
+                </div>
+              </a>
+            </div>
+          
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-search-btn">
+            <a href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-search"></i>
+                <span>Search</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-color-toggle-btn"
+               data-label-light="Light"
+               data-label-dark="Dark">
+            <a href="javascript:;" aria-label="Color Toggle">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-dark" id="mobile-color-toggle-icon"></i>
+                <span id="mobile-color-toggle-label">Dark</span>
+              </div>
+            </a>
+          </div>
+        
+      </div>
+    </div>
+  </div>
+</div>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/bg/turbine_flowmeter_pcb.jpg') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle" data-typed-text="从零打造商用级智能液体涡轮流量计（STC8H1K28 20脚 + 4-20mA + RS485 全记录）"></span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-author" aria-hidden="true"></i>
+        sxq
+      </span>
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-22 23:55" pubdate>
+          Tuesday, December 22nd 2026, 11:55 pm
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          <!-- compatible with older versions-->
+          5k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          <!-- compatible with older versions-->
+          42 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">从零打造商用级智能液体涡轮流量计（STC8H1K28 20脚 + 4-20mA + RS485 全记录）</h1>
+            
+            
+              <div class="markdown-body">
+                
+                <h1 id="项目简介"><a href="#项目简介" class="headerlink" title="项目简介"></a>项目简介</h1><p>这是一个面向商用量产、从原理图降本迭代到实流联调完整落地的工业仪表项目：基于极致性价比的 20 脚增强型 8051 单片机 <strong><code>STC8H1K28-36I-TSSOP20</code></strong>（28 KB Flash &#x2F; 1 KB XDATA），打造了一块集 <strong>涡轮弱信号二级放大整形 + 128×64 点阵液晶本地交互 + 两级运放 4～20mA 有源恒流输出 + 24V 光耦隔离脉冲输出 + RS485（Modbus-RTU）通讯 + 继电器高低限报警</strong> 于一体的圆形工业流量变送器，并配套编写了 <strong>零依赖 Python 485 上位机工具</strong> 与 <strong>商用产品说明书</strong>。</p>
+<ul>
+<li><strong>硬件演进</strong>：从初版 32 脚 <code>STC8H8K64U-LQFP32</code> + 高价轨到轨运放 <code>TP2272</code>，成功精简降本到 20 脚 <code>STC8H1K28-TSSOP20</code> + 通用廉价运放 <code>LM358DR2G</code>，去掉外置按键上拉电阻，单板 BOM 成本大幅压缩且全部功能零缩水。</li>
+<li><strong>核心实测指标</strong>：<ul>
+<li>频率采集覆盖低速测周期 + 高速等精度测频（实测 <code>1 kHz</code> 稳稳锁定 <code>3600 L/h</code> 级别，精度优于 0.2 级）；</li>
+<li>4～20mA 输出支持<strong>菜单两级实时校准（<code>4mA校准</code> &#x2F; <code>20mA校准</code>）</strong>，实测空载稳稳落在 <code>4.00 mA</code>，满量程精准对齐 <code>20.00 mA</code>；</li>
+<li>支持 <code>L/h</code>、<code>m³/h</code>、<code>L/min</code>、<code>m³/min</code> 四种单位（瞬时流量、累积流量与 4&#x2F;20mA 量程单位全自动联动），支持 <code>0.0%～20.0%</code> 满量程百分比小信号切除，支持主界面一键翻页查看实时频率与原始脉冲总数。</li>
+</ul>
+</li>
+</ul>
+<p><img src="/2026/12/22/turbine-flowmeter/board_photo.jpg" srcset="/img/loading.gif" lazyload alt="圆形流量变送器实物实拍"></p>
+<hr>
+<h2 id="一、整体架构与交互面板"><a href="#一、整体架构与交互面板" class="headerlink" title="一、整体架构与交互面板"></a>一、整体架构与交互面板</h2><p>整块表头主板采用圆形结构，左右对称预留固定安装孔，顶部双排直插焊盘引出全部外部工业接口，正面居中搭载 128×64 工业 COG 点阵液晶屏，下方布置三颗 6×6 轻触按键（全部复用单片机内部上拉电阻）：</p>
+<p><img src="/2026/12/22/turbine-flowmeter/panel_lineart.png" srcset="/img/loading.gif" lazyload alt="面板结构与三按键功能示意图"></p>
+<ul>
+<li><strong>左键（<code>P3.6</code> &#x2F; <code>▲</code>）</strong>：主界面短按翻页（流量页 ↔ 频率&#x2F;脉冲页）；菜单与编辑页短按上翻&#x2F;加 1；长按右移光标；</li>
+<li><strong>中键（<code>P3.5</code> &#x2F; <code>▼</code>）</strong>：主界面短按翻页，长按 1.2s 进入密码页（<code>1111</code> 改参 &#x2F; <code>1010</code> 仅清零）；菜单与编辑页短按下翻&#x2F;减 1；</li>
+<li><strong>右键（<code>P3.2</code> &#x2F; <code>SET</code>）</strong>：主界面长按 1.2s 进出 13 项参数设置菜单；菜单与编辑页短按确认保存（60 秒无按键自动返回主界面）。</li>
+</ul>
+<p><img src="/2026/12/22/turbine-flowmeter/menu_photo.jpg" srcset="/img/loading.gif" lazyload alt="板载参数设置菜单实拍"></p>
+<hr>
+<h2 id="二、硬件电路设计与降本关键技巧"><a href="#二、硬件电路设计与降本关键技巧" class="headerlink" title="二、硬件电路设计与降本关键技巧"></a>二、硬件电路设计与降本关键技巧</h2><p>最终 20 脚量产版电路原理图预览（点击下载高清矢量 PDF：<a href="schematic_final.pdf">schematic_final.pdf</a>）：</p>
+<p><img src="/2026/12/22/turbine-flowmeter/schematic_preview.jpg" srcset="/img/loading.gif" lazyload alt="20脚量产版最终原理图"></p>
+<p><img src="/2026/12/22/turbine-flowmeter/wiring_lineart.png" srcset="/img/loading.gif" lazyload alt="外部电气端子接线示意图"></p>
+<h3 id="1-工业-24V-二级稳压供电"><a href="#1-工业-24V-二级稳压供电" class="headerlink" title="1. 工业 24V 二级稳压供电"></a>1. 工业 24V 二级稳压供电</h3><ul>
+<li><strong>输入防护</strong>：<code>B5819WS</code> 防反接 + <code>SMBJ26A</code> TVS 瞬态浪涌吸收；</li>
+<li><strong>两级稳压</strong>：<code>24V</code> → <code>LM317G</code>（<code>R35=1kΩ / R36=3kΩ</code> 输出 <code>+5V</code>）→ <code>ME6211C33M5G-N</code>（低噪 <code>+3.3V</code> 供 MCU、运放和 485）；</li>
+<li><strong>LCD 背光</strong>：直接由 <code>24V</code> 串联 <code>R12 (10kΩ)</code> 限流供电，既省去 5V&#x2F;3.3V LDO 的发热，又避免背光电流干扰模拟前端。</li>
+</ul>
+<h3 id="2-涡轮传感器前端放大与滞回整形（MCP6002）"><a href="#2-涡轮传感器前端放大与滞回整形（MCP6002）" class="headerlink" title="2. 涡轮传感器前端放大与滞回整形（MCP6002）"></a>2. 涡轮传感器前端放大与滞回整形（<code>MCP6002</code>）</h3><p>涡轮磁电传感器在低流速时输出只有几十毫伏微弱正弦波，前端采用双运放 <code>MCP6002T-E/SN</code> 分两级处理：</p>
+<ul>
+<li><strong>偏置基准</strong>：<code>R13/R14 (100kΩ)</code> 分压产生 <code>+1.65V</code> 虚拟中点，并联 <strong><code>C15 = 10µF</code></strong> 大电容彻底滤除 3.3V 电源低频纹波；</li>
+<li><strong>第一级交流放大（<code>U2.2</code>）</strong>：同相放大倍数 <code>Av = 1 + R17(200kΩ) / R18(10kΩ) = 21 倍</code>，并联 <code>C17 (100pF)</code> 滤除 8 kHz 以上高频干扰，输入端 <code>BAV99</code> 双向钳位防高压击穿，并焊接 <strong><code>R33 = 4.7kΩ</code></strong> 下拉电阻防止拔掉传感器后悬空拾取空间 50Hz 干扰；</li>
+<li><strong>第二级滞回比较器（<code>U2.1</code>）</strong>：通过 <code>R19 (10kΩ)</code> 与正反馈电阻 <code>R20 (47kΩ～100kΩ)</code> 形成施密特触发窗口，将微弱正弦波干净整形为 3.3V 标准方波送入单片机 <code>P3.4 (T0)</code> 硬件计数器。</li>
+</ul>
+<h3 id="3-低成本-LM358-实现高精度-4～20mA-有源恒流输出"><a href="#3-低成本-LM358-实现高精度-4～20mA-有源恒流输出" class="headerlink" title="3. 低成本 LM358 实现高精度 4～20mA 有源恒流输出"></a>3. 低成本 <code>LM358</code> 实现高精度 4～20mA 有源恒流输出</h3><p>这是本板硬件最有意思的一处降本技巧：</p>
+<ul>
+<li><strong>PWM → 直流电压</strong>：单片机 <code>P1.7</code> 输出 1 kHz 抖动细分 PWM（等效 1600 级分辨率），经两级 RC 滤波（<code>10kΩ + 100nF</code> × 2）得到 <code>0.40V ～ 2.00V</code> 平滑直流电压送入 <code>LM358</code> 第一级；</li>
+<li><strong>压控恒流级联</strong>：第一级运放控制 NPN 三极管 <code>S8050</code> 在 <code>R26 (1kΩ)</code> 上建立 <code>I_1 = V_pwm / 1kΩ</code> 的镜像电流，在高端 <code>R27 (1kΩ)</code> 上形成与 <code>V_pwm</code> 相等的压降，再由第二级运放控制 PNP 功率管 <code>BCX53-16</code> 迫使 <code>R28 (100Ω)</code> 两端压降等于 <code>R27</code> 压降，从而输出恒定电流 <code>I_out = 10 × I_1 = V_pwm / 100Ω</code>（<code>0.40V → 4.00mA</code>，<code>2.00V → 20.00mA</code>）；</li>
+<li><strong>用一颗 3 分钱的 <code>BZT52C3V3</code> 稳压管替代高价轨到轨运放</strong>：普通 <code>LM358</code> 的输入共模电压上限比 <code>VCC (24V)</code> 低约 <code>1.5V～2V</code>（盲区在 <code>22.5V～24V</code>）。若 <code>R27/R28</code> 直接接 24V，小电流（4mA）时 <code>R28</code> 压降仅 <code>0.4V</code>，运放输入端停在 <code>23.6V</code> 会直接落入盲区导致 4mA 漂到 5.6mA 以上。<strong>解法</strong>：在 <code>24V</code> 与 <code>R27/R28</code> 顶部之间串一颗 <strong><code>BZT52C3V3</code>（3.3V 稳压管）</strong>，把采样电阻顶部电位拉低到 <code>~20.6V</code>，而 <code>LM358</code> 供电仍接 <code>24V</code>——运放两个输入端永远工作在 <code>18.6V～20.2V</code> 的黄金线性区内，彻底避开盲区！</li>
+</ul>
+<h3 id="4-RS485-自动收发-隔离脉冲-继电器报警"><a href="#4-RS485-自动收发-隔离脉冲-继电器报警" class="headerlink" title="4. RS485 自动收发 + 隔离脉冲 + 继电器报警"></a>4. RS485 自动收发 + 隔离脉冲 + 继电器报警</h3><ul>
+<li><strong>RS485（<code>SP3485EN</code>）</strong>：利用 <code>Q1 (S8050)</code> + <code>C7 (10nF)</code> 实现免方向脚的硬件自动收发切换，省下宝贵的 MCU 引脚，A&#x2F;B 总线配 <code>SM712-02HTG</code> 专用防雷 TVS；</li>
+<li><strong>脉冲输出</strong>：<code>P3.3</code> 经 <code>330Ω</code> 驱动光耦 <code>EL357N</code> 输出 24V 隔离脉冲（脉宽 2 ms，最高 250 Hz）；</li>
+<li><strong>报警输出</strong>：<code>P3.7</code> 驱动 <code>S8050</code> 控制 <code>HF32F-G/024-HT</code> 继电器，提供 <code>ALM+ / COM / GND</code> 无源干接点。</li>
+</ul>
+<h3 id="5-STC8H1K28-20-脚全引脚映射表"><a href="#5-STC8H1K28-20-脚全引脚映射表" class="headerlink" title="5. STC8H1K28 20 脚全引脚映射表"></a>5. <code>STC8H1K28</code> 20 脚全引脚映射表</h3><table>
+<thead>
+<tr>
+<th align="left">TSSOP20 引脚</th>
+<th align="left">端口</th>
+<th align="left">功能说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">Pin 1 ~ 5</td>
+<td align="left"><code>P1.2 ~ P1.6</code></td>
+<td align="left">128×64 COG 液晶 4 线 SPI（<code>CSB/A0/RES/SCLK/SDA</code>）</td>
+</tr>
+<tr>
+<td align="left">Pin 6</td>
+<td align="left"><code>P1.7</code></td>
+<td align="left">4～20mA 细分 PWM 输出（25 kHz 定时 + 64 级抖动）</td>
+</tr>
+<tr>
+<td align="left">Pin 7</td>
+<td align="left"><code>P5.4</code></td>
+<td align="left">悬空 NC（STC-ISP 保持普通 I&#x2F;O，严禁勾选外部复位）</td>
+</tr>
+<tr>
+<td align="left">Pin 8 ~ 10</td>
+<td align="left"><code>VCC/VREF/GND</code></td>
+<td align="left"><code>+3.3V</code> 供电与参考地</td>
+</tr>
+<tr>
+<td align="left">Pin 11 ~ 12</td>
+<td align="left"><code>P3.0 / P3.1</code></td>
+<td align="left">ISP 串口烧录口（<code>RX / TX</code>）</td>
+</tr>
+<tr>
+<td align="left">Pin 13 &#x2F; 16 &#x2F; 17</td>
+<td align="left"><code>P3.2 / P3.5 / P3.6</code></td>
+<td align="left">三按键 <code>SET</code> &#x2F; <code>DOWN</code> &#x2F; <code>UP</code>（低有效，开芯片内部上拉）</td>
+</tr>
+<tr>
+<td align="left">Pin 14</td>
+<td align="left"><code>P3.3</code></td>
+<td align="left">隔离脉冲输出（驱动 <code>EL357N</code>）</td>
+</tr>
+<tr>
+<td align="left">Pin 15</td>
+<td align="left"><code>P3.4 (T0)</code></td>
+<td align="left">涡轮频率信号输入（高阻输入，硬件 T0 计数器）</td>
+</tr>
+<tr>
+<td align="left">Pin 18</td>
+<td align="left"><code>P3.7</code></td>
+<td align="left">报警继电器控制输出</td>
+</tr>
+<tr>
+<td align="left">Pin 19 ~ 20</td>
+<td align="left"><code>P1.0 / P1.1</code></td>
+<td align="left">UART2 RS485 通讯（<code>RX2 / TX2</code>，9600 8N1）</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="三、STC8H-裸机固件架构（26-2-KB-Code-598-B-XDATA）"><a href="#三、STC8H-裸机固件架构（26-2-KB-Code-598-B-XDATA）" class="headerlink" title="三、STC8H 裸机固件架构（26.2 KB Code &#x2F; 598 B XDATA）"></a>三、STC8H 裸机固件架构（26.2 KB Code &#x2F; 598 B XDATA）</h2><p>如何在仅有 <strong>1 KB XDATA</strong> 和 <strong>28 KB Flash</strong> 的 20 脚 8051 里塞下中文字库、128×64 图形菜单、高精度等精度测频、细分 PWM、双扇区 EEPROM 和完整 Modbus-RTU？关键设计如下：</p>
+<ol>
+<li><strong>128 字节分页显存 + 裁剪加速</strong>：<ul>
+<li>取消传统的 1024 字节整屏显存（放不进 1 KB XDATA），改为仅占 <strong><code>128 字节</code></strong> 的单页显存分 8 页逐页渲染发送；</li>
+<li>给所有汉字、ASCII、矩形和线条绘制函数加入 <code>page_overlaps(y, h)</code> 页范围裁剪，跳过不在当前页的图元，刷屏耗时缩短近 10 倍；</li>
+<li>每次刷屏前自动重发 9 字节 ST7565&#x2F;UC1701 关键控制字，现场遇到继电器拉弧或变频器干扰白屏&#x2F;移位时 0.2 秒内自动自愈。</li>
+</ul>
+</li>
+<li><strong>低频测周期 + 高频同步等精度测频</strong>：<ul>
+<li><code>Timer1</code> 配置为 STC8H <strong>16 位硬件自动重载模式（<code>TMOD = 0x05</code>, <code>PT1 = 1</code> 最高优先级）</strong>，以 25 kHz 生成 1 kHz &#x2F; 1600 级抖动 PWM，同时每 <code>200 µs</code>（5 kHz）内联采样硬件计数器 <code>TL0</code>（中断内零函数调用、零 32 位运算）；</li>
+<li><code>&lt; 140 Hz</code> 采用 <strong>4 周期去极值均值</strong>，抗单脉冲毛刺且低速分辨到 <code>0.001 L/h</code>；</li>
+<li><code>≥ 140 Hz</code> 采用 <strong>双窗口同步等精度测频（脉冲个数 ÷ 首尾脉冲边沿精确时间戳）</strong>，彻底消除异步 250 ms 闸门 <code>±1</code> 脉冲导致的 <code>3585 vs 3600</code> 跳变误差；</li>
+<li>累计流量采用<strong>带余数进位的无损累加算法</strong>，32 位内部存储上限高达 <strong>42.9 亿升</strong>，永不丢脉冲。</li>
+</ul>
+</li>
+<li><strong>双扇区 A&#x2F;B 乒乓掉电存储 + 写入自校验</strong>：<ul>
+<li>每条记录 41 字节含魔数 <code>0xA7</code>、递增序号与 <code>CRC8</code> 校验，写完校验字节后最后才写魔数，杜绝半写脏数据；</li>
+<li>上电自动探测是否开启 <code>≥ 1 KB</code> EEPROM：开启时启用 A&#x2F;B 双扇区轮换，写好新扇区前绝不擦旧扇区；每次写入后立即回读自检，停流 1 秒保存、连续流每 15 秒定存、静止 0 写入。</li>
+</ul>
+</li>
+<li><strong>商用级 Modbus-RTU 协议（Reg 0～31）</strong>：<ul>
+<li>支持 <code>0x03 / 0x04 / 0x06 / 0x10</code> 功能码，单帧支持一次连读全部 32 个寄存器（完美兼容西门子 PLC、昆仑通态&#x2F;威纶通触摸屏自动打包读取），支持 <code>0xFF</code> 救援地址与标准异常响应码；</li>
+<li>485 修改任意参数后，板载液晶界面与 EEPROM 实时同步。</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h2 id="四、零依赖-Python-RS485-上位机工具"><a href="#四、零依赖-Python-RS485-上位机工具" class="headerlink" title="四、零依赖 Python RS485 上位机工具"></a>四、零依赖 Python RS485 上位机工具</h2><p>使用纯 Python 标准库（<code>tkinter</code> + Win32 <code>ctypes</code> 串口 API，免装 <code>pyserial</code>）编写了配套的 RS485 调试与出厂标定上位机：</p>
+<ul>
+<li>实时 3 位小数瞬时流量、累积流量、4～20mA 比例、实时频率（Hz）与原始脉冲数（P）监测 + 动态实时趋势曲线；</li>
+<li>一键读取&#x2F;批量写入全部 12 项设备参数（含 K 系数、4&#x2F;20mA 量程与硬件校准值、百分比小信号切除、485 地址等）；</li>
+<li>继电器远程手动测试按钮（强制吸合 &#x2F; 强制断开 &#x2F; 恢复自动）与累计一键清零；</li>
+<li>底部原始 Modbus-RTU 收发 HEX 报文日志，方便现场快速排障。</li>
+</ul>
+<hr>
+<h2 id="五、实战踩坑与排错全复盘"><a href="#五、实战踩坑与排错全复盘" class="headerlink" title="五、实战踩坑与排错全复盘"></a>五、实战踩坑与排错全复盘</h2><p>从第一版打样到最终稳定商用，踩过的几个非常经典的软硬件大坑总结如下：</p>
+<ol>
+<li><strong>4mA 怎么调都卡在 5.58V 下不去（运放共模盲区）</strong>：实测 <code>R26/R27</code> 压降正常 <code>0.396V</code>，但 <code>R28</code> 两端变成 <code>0.56V</code>。根因是运放输入端电压 <code>23.6V</code> 落入了非轨到轨运放的共模上限盲区。在 <code>R27/R28</code> 顶部串入一颗 <code>BZT52C3V3</code> 稳压管把共模电位拉低到 <code>20.6V</code> 后，4mA 瞬间精准稳在 <code>3.96V / 1kΩ</code>。</li>
+<li><strong>1 kHz 输入在 <code>3585</code> 与 <code>3600</code> 之间卡死</strong>：异步 250 ms 闸门少采 1 个脉冲就是 <code>249 / 0.25 × 3.6 = 3585.6 L/h</code>，叠加旧版 1 脉冲死区后反而把读数锁死在了 <code>3585</code>。升级为<strong>边沿时间戳同步等精度测频</strong> + 精确补偿 <code>11.0592 MHz / 2210</code> 分频常数后彻底根治。</li>
+<li><strong>20 脚分页刷屏导致按键“失灵”+ 每次上电直接跳进设置界面</strong>：<ul>
+<li>原因一：未做页裁剪的分页刷屏单帧耗时超 120 ms，单比特 <code>g_ms_tick</code> 丢拍导致长按 1.2s 被拉长成十几秒 → 加入 <code>page_overlaps</code> 裁剪 + 中断 <code>g_ms_accum</code> 真实毫秒累加解决；</li>
+<li>原因二：Keil 默认 <code>STARTUP.A51</code> 里 <code>XDATALEN = 0</code>，上电不清零 1 KB XDATA，按键状态变量带随机非零值导致上电第 1 ms 误触发长按 <code>SET</code> 进菜单 → 在 <code>STARTUP.A51</code> 开启 <code>IDATALEN=100H / XDATALEN=400H</code> 全片清零 + 上电松手解锁保护（<code>g_key_armed</code>）彻底根治。</li>
+</ul>
+</li>
+<li><strong>拔掉传感器后仪表仍显示 <code>~10</code> 左右假流量</strong>：<ul>
+<li>硬件侧：<code>MCP6002</code> 前端 21 倍放大 + <code>±165mV</code> 滞回折算到输入端门槛仅 <code>7.8 mV</code>，拔线后 <code>S+</code> 悬空当了天线 → 焊上 <code>R33 = 4.7kΩ</code> 下拉电阻、把 <code>+1.65V</code> 滤波电容 <code>C15</code> 加大到 <code>10µF</code>；</li>
+<li>软件侧：高频停流归零时同步清空低频周期缓存，零流量起测要求连续 2 个有效周期，并支持按满量程 <code>0.0%～20.0%</code> 自由调节小信号切除。</li>
+</ul>
+</li>
+<li><strong>实流断电重上电累计值总退回旧数</strong>：连续流 15 分钟定存间隔过长导致短时间实流拔电未落盘 → 调整为连续流每 15 秒定存 + 停流 1 秒即存 + IAP 写入回读校验。</li>
+<li><strong>Keil C51 挤进 28 KB Flash</strong>：新增校准与频率翻页功能后代码曾飙到 <code>29.4 KB</code> 超出 <code>STC8H1K28</code> 28 KB 上限；通过裁掉未用汉字字模（68 → 45 字）并让 12 号 ASCII 直接复用 16 号 ASCII 的第 <code>2～13</code> 行，零视觉差异省出 <strong><code>2.4 KB</code> Flash</strong>，最终编译仅 <code>26.2 KB</code>（<code>0 Error, 0 Warning</code>）。</li>
+</ol>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E7%A1%AC%E4%BB%B6%E7%9B%B8%E5%85%B3/" class="category-chain-item">硬件相关</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/PCB%E8%AE%BE%E8%AE%A1/" class="print-no-link">#PCB设计</a>
+      
+        <a href="/tags/STC8H/" class="print-no-link">#STC8H</a>
+      
+        <a href="/tags/%E6%B6%A1%E8%BD%AE%E6%B5%81%E9%87%8F%E8%AE%A1/" class="print-no-link">#涡轮流量计</a>
+      
+        <a href="/tags/4-20mA/" class="print-no-link">#4-20mA</a>
+      
+        <a href="/tags/Modbus-RTU/" class="print-no-link">#Modbus-RTU</a>
+      
+        <a href="/tags/%E5%B5%8C%E5%85%A5%E5%BC%8F/" class="print-no-link">#嵌入式</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>从零打造商用级智能液体涡轮流量计（STC8H1K28 20脚 + 4-20mA + RS485 全记录）</div>
+      <div>http://example.com/2026/12/22/turbine-flowmeter/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>Author</div>
+          <div>sxq</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>Posted on</div>
+          <div>December 22, 2026</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>Licensed under</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - Attribution">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/22/stepper-imu-driver/" title="从零打造步进电机 + BMI270 陀螺仪一体驱动板（硬件 + 固件 + 上位机全记录）">
+                        <span class="hidden-mobile">从零打造步进电机 + BMI270 陀螺仪一体驱动板（硬件 + 固件 + 上位机全记录）</span>
+                        <span class="visible-mobile">Next</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>Table of Contents</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">Search</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">Keyword</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+      邮箱: 18663829330@163.com
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
+  <script>
+    (function (window, document) {
+      var typing = Fluid.plugins.typing;
+      var subtitle = document.getElementById('subtitle');
+      if (!subtitle || !typing) {
+        return;
+      }
+      var text = subtitle.getAttribute('data-typed-text');
+      
+        typing(text);
+      
+    })(window, document);
+  </script>
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    function isExpandAllEnabled() {
+      return CONFIG.toc && CONFIG.toc.expand_all === true;
+    }
+    function expandAllToc() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .tocbot-is-collapsed').removeClass('tocbot-is-collapsed');
+    }
+    function updateTocToggle($li, $childList) {
+      var $toggle = $li.children('.toc-toggle');
+      if ($toggle.length === 0) { return; }
+      var collapsed = $childList.hasClass('tocbot-is-collapsed');
+      $toggle
+        .toggleClass('toc-toggle-collapsed', collapsed)
+        .toggleClass('toc-toggle-expanded', !collapsed);
+    }
+    function bindTocToggle() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .toc-list-item').each(function() {
+        var $li = jQuery(this);
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) {
+          if ($li.children('.toc-toggle').length === 0) {
+            $li.prepend('<span class="toc-toggle toc-toggle-placeholder" aria-hidden="true">›</span>');
+          }
+          return;
+        }
+
+        if ($li.children('.toc-toggle').length === 0) {
+          $li.prepend('<span class="toc-toggle toc-toggle-expanded" aria-hidden="true">›</span>');
+        }
+        updateTocToggle($li, $childList);
+      });
+      jQuery('#toc-body').off('click.tocToggle').on('click.tocToggle', '.toc-toggle', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $li = jQuery(this).parent('.toc-list-item');
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) { return; }
+        $childList.toggleClass('tocbot-is-collapsed');
+        updateTocToggle($li, $childList);
+      });
+      if (!window.__tocToggleObserver) {
+        window.__tocToggleObserver = new MutationObserver(function(mutations) {
+          mutations.forEach(function(mutation) {
+            if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') { return; }
+            var $list = jQuery(mutation.target);
+            var $li = $list.parent('.toc-list-item');
+            if ($li.length === 0) { return; }
+            updateTocToggle($li, $list);
+          });
+        });
+        jQuery('#toc-body ol').each(function() {
+          window.__tocToggleObserver.observe(this, { attributes: true });
+        });
+      }
+    }
+    var tocConfig = Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc);
+    if (isExpandAllEnabled()) {
+      tocConfig.collapseDepth = 6;
+    }
+    window.tocbot.init(tocConfig);
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+    expandAllToc();
+    bindTocToggle();
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+        expandAllToc();
+        bindTocToggle();
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/5.0.0/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">Blog works best with JavaScript enabled</div>
+  </noscript>
+</body>
+</html>
