@@ -28,7 +28,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="http://example.com/img/bg/stepper_imu_pcb.jpg">
 <meta property="article:published_time" content="2026-12-22T15:30:00.000Z">
-<meta property="article:modified_time" content="2026-12-22T15:35:25.472Z">
+<meta property="article:modified_time" content="2026-12-22T15:57:43.112Z">
 <meta property="article:author" content="John Doe">
 <meta property="article:tag" content="BMI270">
 <meta property="article:tag" content="PCB设计">
@@ -272,7 +272,7 @@
         
         
           <!-- compatible with older versions-->
-          35 分钟
+          34 分钟
         
       </span>
     
@@ -471,7 +471,7 @@
 <h2 id="五、实战踩坑与排错全复盘"><a href="#五、实战踩坑与排错全复盘" class="headerlink" title="五、实战踩坑与排错全复盘"></a>五、实战踩坑与排错全复盘</h2><p>这次从画板到调通一共踩了几个非常经典的工程坑，记录下来方便以后查阅：</p>
 <ol>
 <li><strong>原理图 <code>PGND</code> 切分反效果</strong>：最初只把输出电容一端改成了 <code>PGND</code>、却把 <code>MT3608</code> 地脚和 <code>TMC2209</code> 采样电阻留在 <code>GND</code>，导致高频大电流绕路过 0Ω 电阻。<strong>经验</strong>：对于 4W 以下小功率 4 层板，<strong>统一完整 <code>GND</code> 平面 + 强弱电物理分区布局</strong>比拿 0Ω 电阻乱割地更稳。</li>
-<li><strong>四个隐蔽原理图雷区</strong>：<code>STM32</code> 晶振电容写成 <code>100nF</code>（应为 <code>22pF</code>）、<code>NRST</code> 不能硬连 3.3V（需串 <code>10kΩ</code>）、<code>TMC2209</code> 的 <code>5VOUT</code> 电容不能用 <code>100nF</code>（必须 <code>≥2.2µF</code>）、<code>VREF</code> 分压电阻写错会过流发烫。</li>
+<li><strong>三个隐蔽原理图雷区</strong>：<code>NRST</code> 不能硬连 3.3V（需串 <code>10kΩ</code>）、<code>TMC2209</code> 的 <code>5VOUT</code> 电容不能用 <code>100nF</code>（必须 <code>≥2.2µF</code>）、<code>VREF</code> 分压电阻写错会过流发烫。</li>
 <li><strong>电脑 USB 500mA 限流导致 CH340 掉线</strong>：带 0.36A 电机负载升压 12V 时，5V 侧电流接近 1A，插普通 USB 2.0 口会触发 Windows 报错 <code>未知 USB 设备(端口重置失败)</code> 且板子反复重启；改用 5V&#x2F;2A 电源或 USB 3.0 口即稳如泰山。</li>
 <li><strong>电机“原地嗡嗡颤抖不转圈”快速定性</strong>：通过 <code>TMC2209</code> 内部 <code>DRV_STATUS</code>（确认 <code>GSTAT=0x00 / OLA=0 / OLB=0 / CS=21</code> 硬件全好）+ <code>VACTUAL</code> 极慢速内发波测试，立刻排除芯片与代码问题，锁定为 <strong>国产 36 电机批次线色差异导致 A&#x2F;B 两相接交叉</strong>——对调绿色端子中间两根线（<code>B+</code> 与 <code>A-</code>）瞬间丝滑转动。</li>
 <li><strong>实测校准 BMI270 真实芯片轴向</strong>：不要盲信猜想，实测左右歪斜板子观察 <code>Roll/Pitch</code> 读数，确认当前贴片朝向下左右倾斜对应芯片 <code>(ay, gx)</code> 后在固件中一次对齐，3D 视图、角度读数与电机转动全部统一。</li>
