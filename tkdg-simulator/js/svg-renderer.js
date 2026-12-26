@@ -1,0 +1,914 @@
+/**
+ * TKDG-1T2-29(硬座) 交互式 SVG 原理图与三相电压矢量图渲染器
+ * 统一 viewBox: 0 0 900 560 — 严格防遮挡排版 (7个视图)
+ */
+(function (root) {
+  'use strict';
+
+  var TKDG = (root.TKDG = root.TKDG || {});
+  var data = TKDG.data;
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function wireVisual(wireId, result, blindMode) {
+    var w = data.WIRE_MAP[wireId] || { label: wireId, type: 'signal', name: wireId };
+    var st = (result && result.wireStatus && result.wireStatus[wireId]) || { energized: false, fault: 'normal', voltageLabel: '', danger: false };
+    var color = '#475569';
+    var dash = '';
+    var cls = 'wire-line';
+
+    if (!blindMode && st.fault === 'open') {
+      color = '#ef4444';
+      dash = '6 5';
+    } else if (!blindMode && st.fault === 'high_r') {
+      color = '#f59e0b';
+      dash = '3 3';
+      cls += ' wire-danger-pulse';
+    } else if (!blindMode && (st.fault === 'ground' || st.fault === 'short')) {
+      color = '#ff2e63';
+      cls += ' wire-danger-pulse';
+    } else if (!blindMode && st.danger) {
+      color = '#fb923c';
+      cls += ' wire-danger-pulse';
+    } else if (st.energized) {
+      switch (w.type) {
+        case 'live_dc': color = '#ef4444'; break;
+        case 'negative': color = '#3b82f6'; break;
+        case 'neutral': color = '#38bdf8'; break;
+        case 'phase_u': color = '#facc15'; break;
+        case 'phase_v': color = '#22c55e'; break;
+        case 'phase_w': color = '#f87171'; break;
+        case 'interlock': color = '#fb923c'; break;
+        case 'signal': color = '#c084fc'; break;
+        case 'sensor': color = '#2dd4bf'; break;
+        default: color = '#94a3b8';
+      }
+    }
+    return { w: w, st: st, color: color, dash: dash, cls: cls };
+  }
+
+  var _blindMode = false;
+
+  /**
+   * 绘制可点击交互导线
+   * opts.showVolt: true 时将电压合并到同侧单行，避免文字落到导线上
+   * opts.labelSide: 'above' | 'below'
+   */
+  function drawWire(wireId, pts, result, opts) {
+    opts = opts || {};
+    var v = wireVisual(wireId, result, _blindMode);
+    var d = pts.map(function (p, i) { return (i === 0 ? 'M' : 'L') + p[0] + ' ' + p[1]; }).join(' ');
+    var width = opts.width || 2.8;
+    var dashAttr = v.dash ? ' stroke-dasharray="' + v.dash + '"' : '';
+
+    var lx = opts.lx != null ? opts.lx : (pts[0][0] + pts[pts.length - 1][0]) / 2;
+    var ly = opts.ly != null ? opts.ly : (pts[0][1] + pts[pts.length - 1][1]) / 2 - 8;
+    var anchor = opts.anchor || 'middle';
+
+    // 计算断口或虚接标记位置
+    var midIdx = Math.floor(pts.length / 2);
+    var mx = opts.mx != null ? opts.mx : (pts[midIdx - 1][0] + pts[midIdx][0]) / 2;
+    var my = opts.my != null ? opts.my : (pts[midIdx - 1][1] + pts[midIdx][1]) / 2;
+
+    var marker = '';
+    if (!_blindMode) {
+      if (v.st.fault === 'open') {
+        marker = '<g transform="translate(' + mx + ',' + my + ')">'
+          + '<circle r="9" fill="#2a0b10" stroke="#ef4444" stroke-width="1.6"/>'
+          + '<path d="M-4,-4 L4,4 M4,-4 L-4,4" stroke="#fca5a5" stroke-width="2"/>'
+          + '</g>';
+      } else if (v.st.fault === 'high_r') {
+        var rTxt = (v.st.faultObj && v.st.faultObj.resistance) ? v.st.faultObj.resistance + 'Ω' : '虚接';
+        marker = '<g transform="translate(' + mx + ',' + my + ')">'
+          + '<rect x="-18" y="-8" width="36" height="16" rx="4" fill="#332208" stroke="#f59e0b" stroke-width="1.5"/>'
+          + '<text y="3.5" text-anchor="middle" fill="#fde68a" font-size="9" font-family="monospace">' + esc(rTxt) + '</text>'
+          + '</g>';
+      } else if (v.st.fault === 'ground') {
+        marker = '<g transform="translate(' + mx + ',' + my + ')">'
+          + '<circle r="10" fill="#2e0a16" stroke="#ff2e63" stroke-width="1.6"/>'
+          + '<path d="M0,-6 L0,1 M-6,1 L6,1 M-4,4 L4,4 M-2,7 L2,7" stroke="#fda4af" stroke-width="1.4"/>'
+          + '</g>';
+      } else if (v.st.fault === 'short') {
+        marker = '<g transform="translate(' + mx + ',' + my + ')">'
+          + '<circle r="10" fill="#3b0712" stroke="#ff2e63" stroke-width="1.8"/>'
+          + '<path d="M-2,-6 L2,-1 L-1,-1 L2,6 L-3,0 L0,0 Z" fill="#fde047"/>'
+          + '</g>';
+      }
+    }
+
+    var labelTxt = v.w.label;
+    if (!_blindMode && opts.showVolt && v.st.voltageLabel) {
+      labelTxt += ' · ' + v.st.voltageLabel;
+    }
+
+    var titleTxt = _blindMode
+      ? (v.w.label + ' · ' + v.w.name + ' — 点击设定故障')
+      : (v.w.label + ' · ' + v.w.name + ' [' + v.st.voltageLabel + '] — 点击设定故障');
+
+    return '<g class="wire-group" data-wire-id="' + esc(wireId) + '">'
+      + '<title>' + esc(titleTxt) + '</title>'
+      + '<path class="wire-hit" d="' + d + '"/>'
+      + '<path class="' + v.cls + '" d="' + d + '" stroke="' + v.color + '" stroke-width="' + width + '"' + dashAttr + '/>'
+      + (opts.hideLabel ? '' : '<text class="wire-label wire-tag" x="' + lx + '" y="' + ly + '" text-anchor="' + anchor + '" fill="' + (!_blindMode && v.st.fault !== 'normal' ? '#fca5a5' : v.color) + '">' + esc(labelTxt) + '</text>')
+      + marker
+      + '</g>';
+  }
+
+  function drawBox(x, y, w, h, title, sub, stateCls, rx) {
+    return '<g>'
+      + '<rect class="comp-box ' + (stateCls || '') + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (rx || 6) + '"/>'
+      + '<text class="comp-title" x="' + (x + w / 2) + '" y="' + (y + h / 2 + (sub ? -3 : 4)) + '" text-anchor="middle">' + esc(title) + '</text>'
+      + (sub ? '<text class="comp-sub" x="' + (x + w / 2) + '" y="' + (y + h / 2 + 13) + '" text-anchor="middle">' + esc(sub) + '</text>' : '')
+      + '</g>';
+  }
+
+  function drawBreaker(id, x, y, state, result) {
+    var b = data.BREAKERS[id];
+    var on = state.breakers[id] && state.breakers[id].closed && !(result.effectiveBreakers[id]);
+    var trip = !!(result.effectiveBreakers[id]);
+    var col = trip ? '#ef4444' : (on ? '#22c55e' : '#64748b');
+    var topLbl = id + (trip ? ' 跳' : '');
+    return '<g class="probe-node" data-breaker-id="' + esc(id) + '" transform="translate(' + x + ',' + y + ')">'
+      + '<rect x="-25" y="-14" width="50" height="28" rx="4" fill="' + (trip ? '#2e0d12' : '#0f172a') + '" stroke="' + col + '" stroke-width="1.6"/>'
+      + '<line x1="-10" y1="0" x2="10" y2="' + (on ? '0' : '-7') + '" stroke="' + col + '" stroke-width="2.2"/>'
+      + '<text class="probe-label" y="-19" text-anchor="middle">' + esc(topLbl) + '</text>'
+      + (b ? '<text class="probe-label" y="25" text-anchor="middle" style="font-size:8.5px;fill:#94a3b8;">' + esc(b.rating) + '</text>' : '')
+      + '</g>';
+  }
+
+  /**
+   * 绘制万用表表笔测点
+   * labelDir: 'top' | 'bottom' | 'left' | 'right'
+   */
+  function drawProbePoint(id, x, y, label, selectedProbes, labelDir) {
+    var isA = selectedProbes && selectedProbes.a === id;
+    var isB = selectedProbes && selectedProbes.b === id;
+    var fill = isA ? '#ef4444' : (isB ? '#e2e8f0' : '#0f172a');
+    var stroke = isA ? '#fca5a5' : (isB ? '#94a3b8' : '#38bdf8');
+    var dir = labelDir || 'top';
+    var tx = 0, ty = -10, anchor = 'middle';
+    if (dir === 'bottom') { tx = 0; ty = 17; anchor = 'middle'; }
+    else if (dir === 'left') { tx = -10; ty = 3.5; anchor = 'end'; }
+    else if (dir === 'right') { tx = 10; ty = 3.5; anchor = 'start'; }
+
+    return '<g class="probe-node" data-probe-id="' + esc(id) + '" transform="translate(' + x + ',' + y + ')">'
+      + '<circle r="' + (isA || isB ? 6.5 : 4.5) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8"/>'
+      + (label ? '<text class="probe-label" x="' + tx + '" y="' + ty + '" text-anchor="' + anchor + '">' + esc(label) + '</text>' : '')
+      + '</g>';
+  }
+
+  function drawZoneTitle(title, zoneNote) {
+    return '<text x="20" y="26" fill="#e2e8f0" font-size="14" font-weight="700">' + esc(title) + '</text>'
+      + '<text x="20" y="44" fill="#7c8fa8" font-size="10.5" font-family="monospace">' + esc(zoneNote) + '</text>';
+  }
+
+  // ==================== 视图 1: 全柜总览 ====================
+  function renderOverview(state, result) {
+    var s = '';
+    s += drawZoneTitle('TKDG-1T2-29(硬座) 综合控制柜 — 全系统供电拓扑总览', '原图图幅 1A–8F / YZ25G 351415');
+
+    // DC600V 输入
+    s += drawBox(28, 78, 126, 66, 'I/II路供电', 'DLC1 / DLC2 DC600V', result.dc600.l1InOk || result.dc600.l2InOk ? 'on' : 'fault');
+    s += drawWire('+601', [[154, 96], [234, 96]], result, { lx: 194, ly: 88, showVolt: true });
+    s += drawWire('-601', [[154, 128], [234, 128]], result, { lx: 194, ly: 144 });
+    s += drawBox(234, 78, 126, 66, 'KM1 / KM2', result.dc600.sourceLabel, result.dc600.busOk ? 'on' : 'fault');
+
+    // 主母线 -> Q3 车下电源箱总开关 -> NBQ1 / NBQ2 / CDQ (原图 2B)
+    s += drawWire('+600', [[360, 96], [392, 96]], result, { lx: 376, ly: 86, showVolt: false });
+    s += drawWire('-600', [[360, 128], [392, 128]], result, { lx: 376, ly: 146 });
+    s += drawBreaker('Q3', 418, 112, state, result);
+    // Q3 下口 +603/-603 同时馈送 NBQ1、NBQ2 与 CDQ 充电机
+    s += drawWire('+603', [[444, 100], [492, 100]], result, { hideLabel: true });
+    s += '<path d="M466,100 L466,204 L492,204" fill="none" stroke="' + wireVisual('+603', result).color + '" stroke-width="2.6"/>';
+    s += '<path d="M466,204 L466,266 L94,266 L94,286" fill="none" stroke="' + wireVisual('+603', result).color + '" stroke-width="2.4"/>';
+    s += '<text class="wire-label wire-tag" x="262" y="258" text-anchor="middle" fill="' + wireVisual('+603', result).color + '">+603</text>';
+    s += '<path d="M444,124 L454,124 L454,226 L492,226" fill="none" stroke="' + wireVisual('-603', result).color + '" stroke-width="2.2"/>';
+    s += '<path d="M454,124 L492,124" fill="none" stroke="' + wireVisual('-603', result).color + '" stroke-width="2.2"/>';
+
+    // 绝缘监测
+    s += drawBox(234, 186, 156, 56, 'JK8 / JYJC 绝缘检测', '漏流 ' + result.dc600.leakCurrentMa.toFixed(1) + 'mA', result.dc600.insulFault ? 'fault' : 'on');
+    s += drawWire('+118', [[297, 144], [297, 186]], result, { lx: 306, ly: 168, anchor: 'start' });
+    s += drawWire('200', [[234, 214], [154, 214]], result, { lx: 194, ly: 206 });
+    s += drawBox(28, 190, 126, 48, 'HL5 绝缘故障灯', result.hl.HL5 === 'red' ? '红灯报警!' : '正常熄灭', result.hl.HL5 === 'red' ? 'fault' : '');
+
+    // NBQ1 & NBQ2 (受 Q3 车下电源箱总开关及 Q35 控制电源约束，使用 result 求解结果)
+    s += drawBox(492, 78, 134, 62, '逆变器 NBQ1', 'AC380V → 机组1', result.dc600.nbq1Alive ? 'on' : 'fault');
+    s += drawWire('U1', [[626, 109], [708, 109]], result, { lx: 667, ly: 100, showVolt: true });
+    s += drawBox(708, 74, 164, 70, '空调机组1 (Q11)', result.plc.hvacLabel, result.hvac.comp11Fault ? 'fault' : (result.hvac.compStatus.m11 ? 'on' : ''));
+
+    s += drawBox(492, 180, 134, 64, '逆变器 NBQ2', 'AC380V → 机组2/隔离变', result.dc600.nbq2Alive ? 'on' : 'fault');
+    s += drawWire('U2', [[626, 212], [708, 212]], result, { lx: 667, ly: 203, showVolt: true });
+    s += drawBox(708, 178, 164, 68, '空调机组2 (Q21)', result.hvac.compStatus.m21 ? '运行中' : '待机/停机', result.hvac.compStatus.m21 ? 'on' : '');
+
+    // 隔离变压器与三相四线零线网 (标题右上角避开 V2 竖线)
+    s += '<rect x="476" y="278" width="400" height="156" rx="8" fill="rgba(56,189,248,0.06)" stroke="#38bdf8" stroke-dasharray="5 4"/>';
+    s += '<text x="862" y="298" text-anchor="end" fill="#7dd3fc" font-size="11" font-weight="700">核心零线网：隔离变压器二次侧三相四线 (U3/V3/W3/N3)</text>';
+    s += drawWire('V2', [[548, 244], [548, 316]], result, { lx: 538, ly: 268, anchor: 'end' });
+    s += drawBox(490, 316, 118, 98, '隔离变压器', 'Y/Y0  380/220V', result.acNeutral.sourceOk ? 'on' : 'fault');
+    s += drawWire('U3', [[608, 330], [708, 330]], result, { lx: 658, ly: 323 });
+    s += drawWire('V3', [[608, 353], [708, 353]], result, { lx: 658, ly: 346 });
+    s += drawWire('W3', [[608, 376], [708, 376]], result, { lx: 658, ly: 369 });
+    s += drawWire('N3', [[608, 400], [708, 400]], result, { lx: 658, ly: 418, width: 3.4, showVolt: true });
+    var n3BoxCls = result.acNeutral.status !== 'normal' ? 'fault' : (result.acNeutral.sourceOk ? 'on' : '');
+    s += drawBox(708, 316, 156, 98, '排风机/伴热1/2', 'U:' + result.acNeutral.vU.toFixed(0) + ' V:' + result.acNeutral.vV.toFixed(0) + ' W:' + result.acNeutral.vW.toFixed(0) + 'V', n3BoxCls);
+
+    // 充电机 CDQ / DC110V 控制 / PLC
+    s += drawBox(28, 286, 132, 74, '充电机 CDQ', '蓄电池 ' + result.dc110.voltage.toFixed(1) + 'V', result.dc110.cdqRunning ? 'on' : 'warn');
+    s += drawWire('+111', [[160, 308], [244, 308]], result, { lx: 202, ly: 300 });
+    s += drawWire('-111', [[160, 338], [244, 338]], result, { lx: 202, ly: 356, width: 3.4 });
+    s += drawBox(244, 286, 146, 74, 'DC110V 控制母线', 'Q19/Q4/SA1/SA2', result.dc110.ctrl111Alive ? 'on' : 'fault');
+    s += drawWire('+112', [[317, 360], [317, 466], [490, 466]], result, { lx: 404, ly: 458 });
+    s += drawWire('-112', [[284, 360], [284, 496], [490, 496]], result, { lx: 404, ly: 514, width: 3.2 });
+    s += drawBox(490, 456, 166, 56, '空调控制回路', 'KA3/KA4/KM11~29', result.dc110.hvacCtrlAlive ? 'on' : 'fault');
+
+    // DY1 与 PLC1/PLC2
+    s += drawBox(28, 412, 136, 62, '电源模块 DY1', 'DC110V → ±12/24V', result.plc.alive ? 'on' : 'fault');
+    s += drawWire('-24V', [[164, 443], [244, 443]], result, { lx: 204, ly: 435, width: 3 });
+    s += drawBox(244, 412, 146, 62, 'SA1/SA2 & HL1~6', '允许: ' + (result.dc600.km3Energized ? 'ON' : 'OFF'), result.dc600.km3Energized ? 'on' : 'warn');
+    s += drawBox(708, 456, 164, 56, 'PLC1 / PLC2 & HMI', result.plc.alive ? '在线运行' : '离线黑屏!', result.plc.alive ? 'on' : 'fault');
+    s += drawWire('PT100_WA', [[708, 484], [656, 484]], result, { lx: 682, ly: 474 });
+
+    // 测试点 (导线已有同名标签，去掉重复文本避免重叠)
+    s += drawProbePoint('+600', 376, 96, '', state._probes, 'top');
+    s += drawProbePoint('N3', 686, 400, '', state._probes, 'bottom');
+    s += drawProbePoint('-111', 216, 338, '', state._probes, 'bottom');
+    s += drawProbePoint('PE', 44, 524, 'PE地', state._probes, 'right');
+
+    return { vb: '0 0 900 560', svg: s };
+  }
+
+  // ==================== 视图 2: DC600V 主供电与绝缘 (1A-3B) ====================
+  function renderDc600(state, result) {
+    var s = '';
+    s += drawZoneTitle('DC600V 主供电、接触器互锁与绝缘监测回路', '原图区域 1A–3B / DLC1·DLC2·Q1·Q2·Q3·KM1·KM2·FU5·FU6·JK8·JYJC');
+
+    s += drawBox(28, 102, 98, 76, 'DLC1', 'I路 ' + state.controls.vLine1 + 'V', result.dc600.l1InOk ? 'on' : 'fault');
+    s += drawBox(28, 224, 98, 76, 'DLC2', 'II路 ' + state.controls.vLine2 + 'V', result.dc600.l2InOk ? 'on' : 'fault');
+
+    s += drawWire('+601', [[126, 122], [216, 122]], result, { lx: 171, ly: 113, showVolt: true });
+    s += drawWire('-601', [[126, 158], [216, 158]], result, { lx: 171, ly: 175 });
+    s += drawBreaker('Q1', 242, 140, state, result);
+    s += drawWire('+611', [[268, 122], [368, 122]], result, { lx: 318, ly: 113, showVolt: true });
+    s += drawWire('-611', [[268, 158], [368, 158]], result, { lx: 318, ly: 175 });
+    s += '<g class="wire-group" data-wire-id="KM1_COIL"><title>KM1 I路主接触器 — 点击设定线圈断路/粘连/反馈故障</title>';
+    s += drawBox(368, 104, 88, 72, 'KM1', result.dc600.km1On ? '吸合' : '释放', result.dc600.km1On ? 'on' : '');
+    s += '</g>';
+
+    // FU5/FU6 实线接入 +611/+621 分支 (原图 2A)
+    s += '<line x1="322" y1="122" x2="322" y2="94" stroke="' + wireVisual('+611', result).color + '" stroke-width="1.6"/>';
+    s += '<g class="wire-group" data-wire-id="FU5_FUSE"><title>FU5(1A) I路电压测量保险 (+610→JK1 A1) — 点击设定熔断</title>';
+    s += drawBox(284, 62, 78, 32, 'FU5(1A)', 'I路测压', result.wireStatus.FU5_FUSE && result.wireStatus.FU5_FUSE.fault === 'open' ? 'warn' : '', 4);
+    s += '</g>';
+    s += '<line x1="322" y1="244" x2="322" y2="314" stroke="' + wireVisual('+621', result).color + '" stroke-width="1.6"/>';
+    s += '<g class="wire-group" data-wire-id="FU6_FUSE"><title>FU6(1A) II路电压测量保险 (+620→JK2 A2) — 点击设定熔断</title>';
+    s += drawBox(284, 314, 78, 32, 'FU6(1A)', 'II路测压', result.wireStatus.FU6_FUSE && result.wireStatus.FU6_FUSE.fault === 'open' ? 'warn' : '', 4);
+    s += '</g>';
+
+    s += drawWire('+602', [[126, 244], [216, 244]], result, { lx: 171, ly: 235, showVolt: true });
+    s += drawWire('-602', [[126, 280], [216, 280]], result, { lx: 171, ly: 297 });
+    s += drawBreaker('Q2', 242, 262, state, result);
+    s += drawWire('+621', [[268, 244], [368, 244]], result, { lx: 318, ly: 235, showVolt: true });
+    s += drawWire('-621', [[268, 280], [368, 280]], result, { lx: 318, ly: 297 });
+    s += drawBox(368, 226, 88, 72, 'KM2', result.dc600.km2On ? '吸合' : '释放', result.dc600.km2On ? 'on' : '');
+
+    // 汇流母线 +600 / -600
+    s += drawWire('+600', [[456, 122], [548, 122], [548, 244], [456, 244]], result, { lx: 502, ly: 112, width: 3.5, showVolt: true });
+    s += drawWire('-600', [[456, 158], [514, 158], [514, 280], [456, 280]], result, { lx: 486, ly: 175, width: 3.5 });
+
+    // 分支: Q3 车下电源箱总开关(原图 2B: +631/-631 → Q3 → +603/-603 → NBQ1/NBQ2/CDQ)
+    s += drawWire('+631', [[548, 122], [634, 122]], result, { lx: 590, ly: 113 });
+    s += drawWire('-631', [[514, 158], [634, 158]], result, { lx: 590, ly: 175 });
+    s += drawBreaker('Q3', 660, 140, state, result);
+    s += drawWire('+603', [[686, 122], [724, 122]], result, { lx: 705, ly: 113 });
+    s += drawWire('-603', [[686, 158], [724, 158]], result, { lx: 705, ly: 175 });
+    s += drawBox(724, 112, 146, 56, 'NBQ1/NBQ2/CDQ', result.dc110.cdqRunning ? '车下箱运行中' : '停机/失电', result.dc110.cdqRunning ? 'on' : 'warn');
+
+    s += '<line x1="548" y1="244" x2="548" y2="338" stroke="' + wireVisual('+600', result).color + '" stroke-width="3"/>';
+    s += '<line x1="514" y1="280" x2="514" y2="382" stroke="' + wireVisual('-600', result).color + '" stroke-width="3"/>';
+
+    // 客室电热I: +600 -> FU1(32A) -> +605 -> Q15 -> KM8 -> DR15
+    var fu1On = state.breakers.FU1 && state.breakers.FU1.closed && !result.effectiveBreakers.FU1;
+    var fu1Col = fu1On ? '#60a5fa' : '#ef4444';
+    s += '<g class="probe-node" data-breaker-id="FU1"><title>FU1(32A) 电热I熔断器 — 点击分合</title>';
+    s += '<rect x="558" y="232" width="32" height="24" rx="3" fill="#0f172a" stroke="' + fu1Col + '" stroke-width="1.3"/>';
+    s += '<text x="574" y="247" text-anchor="middle" fill="' + (fu1On ? '#bae6fd' : '#fca5a5') + '" font-size="8.5" font-family="monospace">FU1</text></g>';
+    s += drawWire('+605', [[590, 244], [612, 244]], result, { hideLabel: true });
+    s += drawBreaker('Q15', 638, 244, state, result);
+    s += '<rect x="674" y="231" width="34" height="26" rx="3" fill="' + (result.hvac.compStatus.dr15 ? '#271c0d' : '#0f172a') + '" stroke="' + (result.hvac.compStatus.dr15 ? '#f59e0b' : '#475569') + '" stroke-width="1.3"/>';
+    s += '<text x="691" y="247" text-anchor="middle" fill="#e2e8f0" font-size="8.5" font-family="monospace">KM8</text>';
+    s += drawWire('+615', [[708, 244], [736, 244]], result, { hideLabel: true });
+    s += drawBox(736, 218, 134, 52, 'DR15 客室电热I', result.hvac.compStatus.dr15 ? '加热中' : '未投入', result.hvac.compStatus.dr15 ? 'warn' : '');
+    s += drawWire('-615', [[803, 270], [803, 286], [514, 286]], result, { lx: 698, ly: 302 });
+
+    // 客室电热II: +600 -> FU2(32A) -> +606 -> Q16 -> KM9 -> DR16
+    var fu2On = state.breakers.FU2 && state.breakers.FU2.closed && !result.effectiveBreakers.FU2;
+    var fu2Col = fu2On ? '#60a5fa' : '#ef4444';
+    s += '<g class="probe-node" data-breaker-id="FU2"><title>FU2(32A) 电热II熔断器 — 点击分合</title>';
+    s += '<rect x="558" y="326" width="32" height="24" rx="3" fill="#0f172a" stroke="' + fu2Col + '" stroke-width="1.3"/>';
+    s += '<text x="574" y="341" text-anchor="middle" fill="' + (fu2On ? '#bae6fd' : '#fca5a5') + '" font-size="8.5" font-family="monospace">FU2</text></g>';
+    s += drawWire('+606', [[590, 338], [612, 338]], result, { hideLabel: true });
+    s += drawBreaker('Q16', 638, 338, state, result);
+    s += '<rect x="674" y="325" width="34" height="26" rx="3" fill="' + (result.hvac.compStatus.dr16 ? '#271c0d' : '#0f172a') + '" stroke="' + (result.hvac.compStatus.dr16 ? '#f59e0b' : '#475569') + '" stroke-width="1.3"/>';
+    s += '<text x="691" y="341" text-anchor="middle" fill="#e2e8f0" font-size="8.5" font-family="monospace">KM9</text>';
+    s += drawWire('+616', [[708, 338], [736, 338]], result, { hideLabel: true });
+    s += drawBox(736, 312, 134, 52, 'DR16 客室电热II', result.hvac.compStatus.dr16 ? '加热中' : '未投入', result.hvac.compStatus.dr16 ? 'warn' : '');
+    s += drawWire('-616', [[803, 364], [803, 382], [514, 382]], result, { lx: 698, ly: 398 });
+
+    // 绝缘检测 JK8 / JYJC / SB1 / +118
+    s += '<rect x="28" y="380" width="460" height="148" rx="8" fill="rgba(239,68,68,0.05)" stroke="#475569" stroke-dasharray="4 4"/>';
+    s += '<text x="44" y="402" fill="#fca5a5" font-size="11" font-weight="700">DC600V 绝缘监测 (说明: +118线穿过JK8缠绕6匝)</text>';
+    s += drawBox(50, 424, 140, 72, 'JK8 漏电流传感器', '正对地 ' + result.dc600.vPosToPE.toFixed(0) + 'V', result.dc600.insulFault ? 'fault' : 'on');
+    s += drawWire('+118', [[190, 446], [288, 446]], result, { lx: 239, ly: 438 });
+    s += drawBox(288, 424, 176, 72, 'JYJC 绝缘检测装置', '漏流 ' + result.dc600.leakCurrentMa.toFixed(1) + 'mA', result.dc600.insulFault ? 'fault' : 'on');
+    s += drawWire('200', [[376, 496], [376, 514], [120, 514], [120, 496]], result, { lx: 248, ly: 509 });
+
+    s += drawProbePoint('+600', 548, 122, '', state._probes, 'top');
+    s += drawProbePoint('-600', 514, 158, '-600', state._probes, 'bottom');
+    s += drawProbePoint('PE', 44, 544, 'PE地', state._probes, 'right');
+
+    return { vb: '0 0 900 560', svg: s };
+  }
+
+  // ==================== 视图 3: AC380V/220V 三相四线与零线网 (核心视图!) ====================
+  function renderAcNeutral(state, result) {
+    var an = result.acNeutral;
+    var s = '';
+    s += drawZoneTitle('AC380V/220V 三相四线与零线网 (核心断零仿真区)', '原图区域 2B–4D / 隔离变压器 → U3·V3·W3·N3 → 排风机·集便伴热·单相插座');
+
+    // VN 漂移实时信息框 (移至顶部右侧空白区，绝不被任何竖线穿过!)
+    var nBadgeCol = _blindMode ? '#38bdf8' : (an.status === 'open' ? '#ef4444' : (an.status === 'high_r' ? '#f59e0b' : '#38bdf8'));
+    s += '<rect x="526" y="56" width="346" height="44" rx="6" fill="rgba(15,23,42,0.92)" stroke="' + nBadgeCol + '" stroke-width="1.5"/>';
+    s += '<text x="540" y="74" fill="' + nBadgeCol + '" font-size="11" font-weight="700" font-family="monospace">' + (_blindMode ? '标记已隐藏：请用万用表测量各相与零线' : ('VN偏移 = ' + an.vNMag.toFixed(1) + 'V ∠' + an.vNAng.toFixed(0) + '°  |  IN = ' + an.iN.toFixed(2) + 'A')) + '</text>';
+    s += '<text x="540" y="91" fill="#cbd5e1" font-size="10" font-family="monospace">' + (_blindMode ? '测点: U3/V3/W3/N3/N7/U212/N212/PE (支持V/Ω档)' : ('实测: U=' + an.vU.toFixed(1) + 'V   V=' + an.vV.toFixed(1) + 'V   W=' + an.vW.toFixed(1) + 'V')) + '</text>';
+
+    // 逆变器2 -> 隔离变压器
+    s += drawBox(24, 118, 112, 114, '逆变器 NBQ2', 'DC600→AC380V', an.sourceOk ? 'on' : 'fault');
+    s += drawWire('U2', [[136, 138], [214, 138]], result, { lx: 175, ly: 130 });
+    s += drawWire('V2', [[136, 174], [214, 174]], result, { lx: 175, ly: 166 });
+    s += drawWire('W2', [[136, 210], [214, 210]], result, { lx: 175, ly: 202 });
+
+    s += drawBox(214, 114, 116, 152, '隔离变压器', '二次星形带N3', an.sourceOk ? 'on' : 'fault');
+
+    // 三相四线主母线 (x: 330 -> 860)
+    s += drawWire('U3', [[330, 136], [860, 136]], result, { lx: 430, ly: 128, width: 3.2, showVolt: true });
+    s += drawWire('V3', [[330, 174], [860, 174]], result, { lx: 430, ly: 166, width: 3.2, showVolt: true });
+    s += drawWire('W3', [[330, 212], [860, 212]], result, { lx: 430, ly: 204, width: 3.2, showVolt: true });
+    s += drawWire('N3', [[330, 252], [860, 252]], result, { lx: 410, ly: 270, mx: 468, my: 252, width: 4.4, showVolt: true });
+
+    // 支路 1: 排风机 PFJ (Q5 2极空开: U3->U7 与 N3->N7 均穿过 Q5! 原图 2D)
+    s += '<line x1="522" y1="136" x2="522" y2="334" stroke="' + wireVisual('U3', result).color + '" stroke-width="2.6"/>';
+    s += '<line x1="546" y1="252" x2="546" y2="334" stroke="' + wireVisual('N3', result).color + '" stroke-width="3"/>';
+    s += drawBreaker('Q5', 534, 348, state, result);
+    s += drawWire('U7', [[522, 362], [522, 424]], result, { lx: 514, ly: 400, anchor: 'end', width: 2.6 });
+    s += drawWire('N7', [[546, 362], [546, 424]], result, { lx: 556, ly: 400, anchor: 'start', width: 2.8 });
+    s += drawBox(484, 424, 114, 60, '排风机 PFJ', an.pfjRunning ? '运行 (220V)' : (an.pfjN7Voltage > 50 ? '停转! N7=220V' : '停机'), an.pfjN7Voltage > 50 ? 'warn' : (an.pfjRunning ? 'on' : ''));
+
+    // 支路 2: 集便伴热1 (Q17 4极空开: U3/V3/W3/N3 全部穿过 Q17! 原图 2D)
+    s += '<line x1="656" y1="136" x2="656" y2="334" stroke="' + wireVisual('U3', result).color + '" stroke-width="2.2"/>';
+    s += '<line x1="668" y1="174" x2="668" y2="334" stroke="' + wireVisual('V3', result).color + '" stroke-width="2.2"/>';
+    s += '<line x1="680" y1="212" x2="680" y2="334" stroke="' + wireVisual('W3', result).color + '" stroke-width="2.2"/>';
+    s += '<line x1="692" y1="252" x2="692" y2="334" stroke="' + wireVisual('N3', result).color + '" stroke-width="2.8"/>';
+    s += drawBreaker('Q17', 674, 348, state, result);
+    s += drawWire('U31', [[656, 362], [656, 424]], result, { hideLabel: true, width: 2.2 });
+    s += drawWire('V31', [[668, 362], [668, 424]], result, { hideLabel: true, width: 2.2 });
+    s += drawWire('W31', [[680, 362], [680, 424]], result, { hideLabel: true, width: 2.2 });
+    s += drawWire('N31', [[692, 362], [692, 424]], result, { lx: 700, ly: 400, anchor: 'start', width: 2.6 });
+    var bh1Cls = (an.vU > 280 || an.vV > 280 || an.vW > 280) ? 'fault' : ((result.wireStatus.N31 && result.wireStatus.N31.fault === 'open') ? 'warn' : ((an.sourceOk && an.q17On) ? 'on' : ''));
+    s += drawBox(624, 424, 114, 60, '集便伴热1', 'U31~W31 / N31', bh1Cls);
+
+    // 支路 3: 集便伴热2 (Q22 4极空开: U3/V3/W3/N3 全部穿过 Q22! 原图 2D)
+    s += '<line x1="796" y1="136" x2="796" y2="334" stroke="' + wireVisual('U3', result).color + '" stroke-width="2.2"/>';
+    s += '<line x1="808" y1="174" x2="808" y2="334" stroke="' + wireVisual('V3', result).color + '" stroke-width="2.2"/>';
+    s += '<line x1="820" y1="212" x2="820" y2="334" stroke="' + wireVisual('W3', result).color + '" stroke-width="2.2"/>';
+    s += '<line x1="832" y1="252" x2="832" y2="334" stroke="' + wireVisual('N3', result).color + '" stroke-width="2.8"/>';
+    s += drawBreaker('Q22', 814, 348, state, result);
+    s += drawWire('U32', [[796, 362], [796, 424]], result, { hideLabel: true, width: 2.2 });
+    s += drawWire('V32', [[808, 362], [808, 424]], result, { hideLabel: true, width: 2.2 });
+    s += drawWire('W32', [[820, 362], [820, 424]], result, { hideLabel: true, width: 2.2 });
+    s += drawWire('N32', [[832, 362], [832, 424]], result, { lx: 840, ly: 400, anchor: 'start', width: 2.6 });
+    var bh2Cls = (an.vU > 280 || an.vV > 280 || an.vW > 280) ? 'fault' : ((result.wireStatus.N32 && result.wireStatus.N32.fault === 'open') ? 'warn' : ((an.sourceOk && an.q22On) ? 'on' : ''));
+    s += drawBox(762, 424, 114, 60, '集便伴热2', 'U32~W32 / N32', bh2Cls);
+
+    // 左侧底部: Q6(16A)在线三相断路器 -> 电开水炉 (上游 U2/V2/W2 保持带电色，下游 U34/V34/W34 受 Q6 控制!)
+    var q6UpUCol = wireVisual('U2', result).color;
+    var q6UpVCol = wireVisual('V2', result).color;
+    var q6UpWCol = wireVisual('W2', result).color;
+    s += '<path d="M168,138 L168,266" fill="none" stroke="' + q6UpUCol + '" stroke-width="2.2"/>';
+    s += '<path d="M178,174 L178,266" fill="none" stroke="' + q6UpVCol + '" stroke-width="2.2"/>';
+    s += '<path d="M188,210 L188,266" fill="none" stroke="' + q6UpWCol + '" stroke-width="2.2"/>';
+    s += drawBreaker('Q6', 178, 280, state, result);
+    s += drawWire('U34', [[168, 294], [168, 318], [142, 318]], result, { lx: 214, ly: 321, anchor: 'start', width: 2.2 });
+    s += drawWire('V34', [[178, 294], [178, 333], [142, 333]], result, { lx: 214, ly: 336, anchor: 'start', width: 2.2 });
+    s += drawWire('W34', [[188, 294], [188, 348], [142, 348]], result, { lx: 214, ly: 351, anchor: 'start', width: 2.2 });
+    s += drawBox(24, 304, 118, 62, '电开水炉', an.boilerOk ? '运行 (380V)' : '失电/分闸', an.boilerOk ? 'on' : 'warn');
+
+    s += drawBox(24, 412, 134, 72, '单相逆变器', 'DC110→AC220V 1~', result.dc110.czPowerOk ? 'on' : 'warn');
+    s += drawWire('U210', [[158, 430], [238, 430]], result, { lx: 198, ly: 422 });
+    s += drawWire('N210', [[158, 466], [238, 466]], result, { lx: 198, ly: 482 });
+    s += drawBreaker('Q8', 264, 448, state, result);
+    s += drawWire('U212', [[290, 430], [358, 430]], result, { lx: 324, ly: 414 });
+    s += drawWire('N212', [[290, 466], [358, 466]], result, { lx: 324, ly: 488 });
+    s += drawBox(358, 418, 102, 62, '交流插座 CZ', result.dc110.czPowerOk ? '220V 正常' : '异常/失电', result.dc110.czPowerOk ? 'on' : 'fault');
+
+    // 万用表测试点 (全部与线号错开)
+    s += drawProbePoint('U3', 360, 136, 'U3', state._probes, 'top');
+    s += drawProbePoint('V3', 360, 174, 'V3', state._probes, 'top');
+    s += drawProbePoint('W3', 360, 212, 'W3', state._probes, 'top');
+    s += drawProbePoint('N3', 598, 252, 'N3排', state._probes, 'bottom');
+    s += drawProbePoint('N7', 546, 306, 'N7测点', state._probes, 'right');
+    s += drawProbePoint('U34', 154, 318, '', state._probes, 'top');
+    s += drawProbePoint('U212', 324, 430, '', state._probes, 'top');
+    s += drawProbePoint('N212', 324, 466, '', state._probes, 'bottom');
+    s += drawProbePoint('PE', 44, 526, 'PE地', state._probes, 'right');
+
+    return { vb: '0 0 900 560', svg: s };
+  }
+
+  // ==================== 视图 4: DC110V 控制与 SA1/SA2 (3A-5C) ====================
+  function renderDc110Ctrl(state, result) {
+    var s = '';
+    s += drawZoneTitle('DC110V 控制母线、SA1/SA2 开关与 HL1~HL6 指示灯', '原图区域 3A–5C / Q18·198A·KM3·SA1·KA10·KA20·Q4·SA2·KA3·KA4');
+
+    // 母线 +111 / -111
+    s += drawWire('+111', [[34, 82], [858, 82]], result, { lx: 108, ly: 73, width: 3.5, showVolt: true });
+    s += drawWire('-111', [[34, 482], [858, 482]], result, { lx: 108, ly: 500, width: 3.8, mx: 256, my: 482 });
+
+    // 支路 1: 供电请求/允许 (原图 4A: 198 -> VD0 -> 198A -> KM3)
+    s += '<line x1="94" y1="82" x2="94" y2="124" stroke="' + wireVisual('+111', result).color + '" stroke-width="2.5"/>';
+    s += drawBreaker('Q18', 94, 138, state, result);
+    s += drawWire('+141', [[94, 152], [94, 214]], result, { lx: 84, ly: 190, anchor: 'end' });
+    s += drawBox(42, 214, 104, 50, 'VD1 / SB2', '去干线41请求', '');
+    s += '<g class="wire-group" data-wire-id="VD0_DIODE"><title>VD0 隔离二极管 (198→198A) — 点击设开路</title>';
+    s += drawBox(158, 136, 64, 28, 'VD0', '198→198A', result.wireStatus.VD0_DIODE && result.wireStatus.VD0_DIODE.fault === 'open' ? 'fault' : '', 4);
+    s += '</g>';
+    s += drawWire('198A', [[190, 164], [190, 314]], result, { lx: 198, ly: 242, anchor: 'start' });
+    s += drawBox(142, 314, 96, 56, 'KM3 线圈', result.dc600.km3Energized ? '供电允许 ON' : '失电释放', result.dc600.km3Energized ? 'on' : 'fault');
+    s += '<line x1="190" y1="370" x2="190" y2="482" stroke="' + wireVisual('-111', result).color + '" stroke-width="2.5"/>';
+
+    // 支路 2: 原图两级驱动 +111 -> +111A -> SA1 -> 540/541 -> KM2NC/KM1NC -> +191/+192 -> KA10/KA20 -> +151/+152 -> KM1/KM2
+    s += drawWire('+111A', [[337, 82], [337, 128]], result, { lx: 345, ly: 108, anchor: 'start' });
+    s += drawBox(278, 128, 118, 66, 'SA1 供电选择', state.controls.sa1.toUpperCase(), 'on');
+    s += drawWire('540', [[306, 194], [306, 254]], result, { lx: 296, ly: 224, anchor: 'end' });
+    s += drawWire('+191', [[306, 254], [306, 314]], result, { lx: 296, ly: 282, anchor: 'end' });
+    s += drawBox(258, 314, 96, 52, 'KA10 / KM2NC', result.dc600.ka10On ? '吸合(+151)' : '释放', result.dc600.ka10On ? 'on' : '');
+    s += drawWire('+151', [[306, 366], [306, 404]], result, { lx: 296, ly: 388, anchor: 'end' });
+    s += drawBox(258, 404, 96, 42, 'KM1 线圈', result.dc600.km1On ? 'I路吸合' : '释放', result.dc600.km1On ? 'on' : '');
+    s += '<line x1="306" y1="446" x2="306" y2="482" stroke="' + wireVisual('-111', result).color + '" stroke-width="2.5"/>';
+
+    s += drawWire('541', [[368, 194], [368, 254]], result, { lx: 378, ly: 224, anchor: 'start' });
+    s += drawWire('+192', [[368, 254], [414, 254], [414, 314]], result, { lx: 422, ly: 282, anchor: 'start' });
+    s += drawBox(368, 314, 94, 52, 'KA20 / KM1NC', result.dc600.ka20On ? '吸合(+152)' : '释放', result.dc600.ka20On ? 'on' : '');
+    s += drawWire('+152', [[415, 366], [415, 404]], result, { lx: 424, ly: 388, anchor: 'start' });
+    s += drawBox(368, 404, 94, 42, 'KM2 线圈', result.dc600.km2On ? 'II路吸合' : '释放', result.dc600.km2On ? 'on' : '');
+    s += '<line x1="415" y1="446" x2="415" y2="482" stroke="' + wireVisual('-111', result).color + '" stroke-width="2.5"/>';
+
+    // 支路 3: Q4 双极空开 (原图 5A: 正极 +111→+112 与 负极 -111→-112 均经过 Q4!)
+    s += '<line x1="550" y1="82" x2="550" y2="124" stroke="' + wireVisual('+111', result).color + '" stroke-width="2.5"/>';
+    s += '<path d="M474,482 L474,104 L526,104 L526,124" fill="none" stroke="' + wireVisual('-111', result).color + '" stroke-width="2.5"/>';
+    s += drawBreaker('Q4', 538, 138, state, result);
+    s += drawWire('+112', [[550, 152], [550, 206], [708, 206]], result, { lx: 626, ly: 196, width: 3.2, showVolt: true });
+    s += drawWire('-112', [[526, 152], [526, 174], [488, 174], [488, 412], [708, 412]], result, { lx: 626, ly: 430, width: 3.4 });
+    s += drawBox(504, 244, 102, 64, 'SA2 空调工况', state.controls.sa2, 'on');
+    s += drawBox(628, 244, 96, 64, 'KA3 试验暖', state.controls.sa2 === 'test_heat' && result.dc110.hvacCtrlAlive ? '吸合' : '释放', state.controls.sa2 === 'test_heat' && result.dc110.hvacCtrlAlive ? 'warn' : '');
+    s += drawBox(628, 326, 96, 60, 'KA4 试验冷', state.controls.sa2 === 'test_cool' && result.dc110.hvacCtrlAlive ? '吸合' : '释放', state.controls.sa2 === 'test_cool' && result.dc110.hvacCtrlAlive ? 'on' : '');
+
+    // 右侧 HL1~HL6 状态柱
+    var hlNames = ['I路', 'II路', '空调', '变换箱', '绝缘', '单逆'];
+    for (var i = 0; i < 6; i++) {
+      var id = 'HL' + (i + 1);
+      var st = result.hl[id];
+      var y = 114 + i * 56;
+      s += drawBox(752, y, 114, 42, id + ' ' + hlNames[i], st === 'green' ? '绿灯亮' : (st === 'red' ? '红灯亮!' : '熄灭'), st === 'green' ? 'on' : (st === 'red' ? 'fault' : ''));
+    }
+
+    // 清晰错位测点
+    s += drawProbePoint('+111', 56, 82, '', state._probes, 'top');
+    s += drawProbePoint('-111', 56, 482, '', state._probes, 'bottom');
+    s += drawProbePoint('+191', 306, 278, '', state._probes, 'left');
+    s += drawProbePoint('KM1_A1', 258, 424, 'A1', state._probes, 'left');
+    s += drawProbePoint('KM1_A2', 306, 464, 'A2', state._probes, 'left');
+    s += drawProbePoint('Q4_3', 500, 104, 'Q4_3', state._probes, 'top');
+    s += drawProbePoint('Q4_4', 488, 188, 'Q4_4', state._probes, 'left');
+    s += drawProbePoint('+112', 576, 206, '', state._probes, 'top');
+    s += drawProbePoint('-112', 576, 412, '', state._probes, 'bottom');
+    s += drawProbePoint('198A', 190, 196, '', state._probes, 'right');
+    s += drawProbePoint('PE', 44, 526, 'PE地', state._probes, 'right');
+
+    return { vb: '0 0 900 560', svg: s };
+  }
+
+  // ==================== 视图 5: 空调机组与 PLC1/PLC2 (3B-8D) ====================
+  function renderHvacPlc(state, result) {
+    var cs = result.hvac.compStatus;
+    var s = '';
+    s += drawZoneTitle('空调机组1/2 动力回路、DY1 与 PLC1/PLC2 监控系统', '原图区域 3B–8D / Q11·Q21·M16·FA16·DY1(+24V/-24V)·ST(PT100)');
+
+    // 机组1 (独立竖向分配母线 x=166 -> 在线 KM/FR 接触器热继 -> 电机! 原图 3B-4B)
+    s += '<rect x="24" y="68" width="414" height="252" rx="8" fill="rgba(56,189,248,0.04)" stroke="#334155"/>';
+    s += '<text x="38" y="88" fill="#bae6fd" font-size="11.5" font-weight="700">空调机组1 (NBQ1 U1/V1/W1 → Q11 → KM/FR → 电机)</text>';
+    s += drawWire('U1', [[38, 126], [88, 126]], result, { lx: 63, ly: 118 });
+    s += drawBreaker('Q11', 114, 126, state, result);
+    var q11BusCol = result.hvac.q11On ? '#facc15' : '#475569';
+    s += '<line x1="140" y1="126" x2="166" y2="126" stroke="' + q11BusCol + '" stroke-width="2.6"/>';
+    s += '<line x1="166" y1="126" x2="166" y2="288" stroke="' + q11BusCol + '" stroke-width="2.6"/>';
+
+    var drawHvacTag = function (x, y, txt, wireId, ok) {
+      s += '<g class="wire-group" data-wire-id="' + wireId + '"><rect x="' + (x - 28) + '" y="' + (y - 9) + '" width="56" height="18" rx="3" fill="' + (ok ? '#0e221b' : '#18181b') + '" stroke="' + (ok ? '#22c55e' : '#64748b') + '" stroke-width="1.1"/><text x="' + x + '" y="' + (y + 3) + '" text-anchor="middle" fill="#e2e8f0" font-size="8" font-family="monospace">' + txt + '</text></g>';
+    };
+
+    s += drawWire('U11', [[166, 126], [268, 126]], result, { hideLabel: true });
+    drawHvacTag(216, 126, 'KM11/FR11', 'FR11_NC', cs.m11);
+    s += drawBox(268, 102, 156, 44, 'M11/M12 通风机1', cs.m11 ? '运行中' : '停机', cs.m11 ? 'on' : '');
+
+    s += drawWire('U14', [[166, 182], [268, 182]], result, { hideLabel: true });
+    drawHvacTag(216, 182, 'KM14/FR14', 'FR14_NC', cs.m14);
+    s += drawBox(268, 160, 156, 44, 'M14 冷凝风机14', cs.m14 ? '运行中' : '停机', cs.m14 ? 'on' : '');
+
+    s += drawWire('U16', [[166, 228], [268, 228]], result, { hideLabel: true });
+    s += drawWire('V16', [[166, 238], [268, 238]], result, { hideLabel: true });
+    s += drawWire('W16', [[166, 248], [268, 248]], result, { hideLabel: true });
+    drawHvacTag(216, 238, 'KM16/FA16', 'KM16_MAIN_U', cs.m16);
+    s += drawBox(268, 216, 156, 44, 'M16 压缩机1-1', result.hvac.comp11Fault ? '缺相过载 ' + result.hvac.comp11Current.toFixed(1) + 'A!' : (cs.m16 ? '运行 8.2A' : '停机'), result.hvac.comp11Fault ? 'fault' : (cs.m16 ? 'on' : ''));
+
+    s += drawWire('U17', [[166, 288], [268, 288]], result, { hideLabel: true });
+    drawHvacTag(216, 288, 'KM17/FA17', 'U17', cs.m17);
+    s += drawBox(268, 268, 156, 40, 'M17 压缩机1-2', cs.m17 ? '运行' : '停机', cs.m17 ? 'on' : '');
+
+    // 机组2 (对称在线 KM21/FR21, KM24/FR24, KM26/FA26, KM27/FA27)
+    s += '<rect x="458" y="68" width="414" height="252" rx="8" fill="rgba(56,189,248,0.04)" stroke="#334155"/>';
+    s += '<text x="472" y="88" fill="#bae6fd" font-size="11.5" font-weight="700">空调机组2 (NBQ2 U2/V2/W2 → Q21 → KM/FR → 电机)</text>';
+    s += drawWire('U2', [[472, 126], [522, 126]], result, { lx: 497, ly: 118 });
+    s += drawBreaker('Q21', 548, 126, state, result);
+    var q21BusCol = result.hvac.q21On ? '#facc15' : '#475569';
+    s += '<line x1="574" y1="126" x2="600" y2="126" stroke="' + q21BusCol + '" stroke-width="2.6"/>';
+    s += '<line x1="600" y1="126" x2="600" y2="288" stroke="' + q21BusCol + '" stroke-width="2.6"/>';
+
+    s += '<line x1="600" y1="126" x2="702" y2="126" stroke="' + q21BusCol + '" stroke-width="2.2"/>';
+    drawHvacTag(650, 126, 'KM21/FR21', 'FR21_NC', cs.m21);
+    s += drawBox(702, 102, 156, 44, 'M21/M22 通风机2', cs.m21 ? '运行中' : '停机', cs.m21 ? 'on' : '');
+    s += '<line x1="600" y1="182" x2="702" y2="182" stroke="' + q21BusCol + '" stroke-width="2.2"/>';
+    drawHvacTag(650, 182, 'KM24/FR24', 'FR24_NC', cs.m24);
+    s += drawBox(702, 160, 156, 44, 'M24 冷凝风机24', cs.m24 ? '运行中' : '停机', cs.m24 ? 'on' : '');
+    s += drawWire('U26', [[600, 238], [702, 238]], result, { hideLabel: true });
+    drawHvacTag(650, 238, 'KM26/FA26', 'KM26_MAIN_U', cs.m26);
+    s += drawBox(702, 216, 156, 44, 'M26 压缩机2-1', cs.m26 ? '运行中' : '停机', cs.m26 ? 'on' : '');
+    s += drawWire('U27', [[600, 288], [702, 288]], result, { hideLabel: true });
+    drawHvacTag(650, 288, 'KM27/FA27', 'U27', cs.m27);
+    s += drawBox(702, 268, 156, 40, 'M27 压缩机2-2', cs.m27 ? '运行' : '停机', cs.m27 ? 'on' : '');
+
+    // 底部: DY1 (在线 FU16(5A)) + PLC1 + PLC2 + PT100
+    s += drawBox(24, 396, 134, 96, 'DY1 电源模块', 'DC110→±12/24V', result.plc.alive ? 'on' : 'fault');
+    s += '<line x1="91" y1="320" x2="91" y2="338" stroke="' + wireVisual('+114', result).color + '" stroke-width="2.4"/>';
+    s += drawBreaker('FU16', 91, 352, state, result);
+    s += drawWire('+114', [[91, 366], [91, 396]], result, { lx: 122, ly: 384, anchor: 'start' });
+    s += drawWire('+24V', [[158, 412], [312, 412]], result, { lx: 235, ly: 404, showVolt: true });
+    s += drawWire('-24V', [[158, 444], [312, 444]], result, { lx: 235, ly: 436, width: 3.5 });
+    s += drawWire('AGND', [[158, 476], [312, 476]], result, { lx: 235, ly: 494 });
+
+    s += drawBox(312, 366, 212, 126, 'PLC1 空调主控器', result.plc.alive ? ('模式: ' + result.plc.hvacLabel) : '离线无电! 切SA2应急', result.plc.alive ? (result.plc.pt100Ok ? 'on' : 'warn') : 'fault');
+    s += drawBox(600, 366, 136, 62, 'ST (PT100)', '车温 ' + state.controls.indoorTemp + '℃ / 设 ' + state.controls.setTemp + '℃', result.plc.pt100Ok ? 'on' : 'fault');
+    s += drawWire('PT100_WA', [[600, 396], [524, 396]], result, { lx: 562, ly: 385 });
+    s += drawBox(600, 440, 272, 52, 'PLC2 监控 / SPT 触摸屏', result.plc.alive ? '通信正常 (RS-232/WG1)' : '黑屏无显示!', result.plc.alive ? 'on' : 'fault');
+
+    s += drawProbePoint('+24V', 180, 412, '', state._probes, 'top');
+    s += drawProbePoint('-24V', 180, 444, '', state._probes, 'bottom');
+    s += drawProbePoint('U16', 238, 228, '', state._probes, 'top');
+    s += drawProbePoint('PT100_WA', 562, 396, '', state._probes, 'bottom');
+    s += drawProbePoint('PE', 44, 528, 'PE地', state._probes, 'right');
+
+    return { vb: '0 0 900 560', svg: s };
+  }
+
+  // ==================== 视图 6: 空调双制冷循环原理图 (彻底重构防碰撞!) ====================
+  function drawFanIcon(cx, cy, r, spinClass, title, sub, active) {
+    var col = active ? '#38bdf8' : '#64748b';
+    var blades = '';
+    for (var i = 0; i < 3; i++) {
+      blades += '<ellipse cx="0" cy="' + (-r * 0.44).toFixed(1) + '" rx="' + (r * 0.22).toFixed(1) + '" ry="' + (r * 0.44).toFixed(1) + '" fill="' + (active ? 'rgba(56,189,248,0.28)' : 'rgba(100,116,139,0.18)') + '" stroke="' + col + '" stroke-width="1.3" transform="rotate(' + (i * 120) + ')"/>';
+    }
+    return '<g transform="translate(' + cx + ',' + cy + ')">'
+      + '<circle r="' + r + '" fill="#0b1322" stroke="' + col + '" stroke-width="1.8"/>'
+      + '<g class="' + spinClass + '">' + blades + '<circle r="4" fill="' + col + '"/></g>'
+      + '<text class="probe-label" y="' + (r + 16) + '" text-anchor="middle" style="font-size:10.5px;">' + esc(title) + '</text>'
+      + (sub ? '<text class="probe-label" y="' + (r + 29) + '" text-anchor="middle" style="font-size:9px;fill:' + (active ? '#7dd3fc' : '#94a3b8') + ';">' + esc(sub) + '</text>' : '')
+      + '</g>';
+  }
+
+  function drawScrollComp(cx, cy, r, label, sub, running, fault, wireId) {
+    var stroke = fault ? '#ef4444' : (running ? '#22c55e' : '#64748b');
+    var fill = fault ? '#2b0f14' : (running ? '#0e241b' : '#111a2b');
+    // 文字放在压缩机圆的左侧，彻底避开吸气管与压力开关!
+    return '<g class="wire-group" data-wire-id="' + esc(wireId) + '" transform="translate(' + cx + ',' + cy + ')">'
+      + '<title>' + esc(label + ' — 点击设定故障') + '</title>'
+      + '<circle r="' + r + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2"/>'
+      + '<path d="M-9,-4 C-9,-14 10,-14 10,0 C10,12 -12,12 -12,-1 C-12,-8 0,-8 2,-1 C3,3 -2,5 -4,2" fill="none" stroke="' + stroke + '" stroke-width="1.8"/>'
+      + '<text class="probe-label" x="' + (-r - 10) + '" y="-2" text-anchor="end" style="font-size:10.5px;">' + esc(label) + '</text>'
+      + '<text class="probe-label" x="' + (-r - 10) + '" y="12" text-anchor="end" style="font-size:9.5px;fill:' + (fault ? '#fca5a5' : (running ? '#86efac' : '#94a3b8')) + ';">' + esc(sub) + '</text>'
+      + '</g>';
+  }
+
+  function drawPressureSwitch(x, y, tag, mpa, closed, wireId, label) {
+    var warn = !closed;
+    var stroke = warn ? '#ef4444' : '#22c55e';
+    var bg = warn ? '#320d14' : '#0f1f1a';
+    return '<g class="wire-group" data-wire-id="' + esc(wireId) + '" transform="translate(' + x + ',' + y + ')">'
+      + '<title>' + esc(label + ' — ' + mpa.toFixed(2) + ' MPa — 点击设定故障') + '</title>'
+      + '<rect x="-26" y="-14" width="52" height="28" rx="4" fill="' + bg + '" stroke="' + stroke + '" stroke-width="1.5"/>'
+      + '<text y="-1" text-anchor="middle" fill="' + (warn ? '#fca5a5' : '#bbf7d0') + '" font-size="9.5" font-weight="700" font-family="monospace">' + esc(tag) + '</text>'
+      + '<text y="11" text-anchor="middle" fill="#e2e8f0" font-size="8.5" font-family="monospace">' + mpa.toFixed(2) + 'M</text>'
+      + '</g>';
+  }
+
+  function renderHvacCycle(state, result) {
+    var ref = result.refrigeration;
+    var s1 = ref.sys1;
+    var s2 = ref.sys2;
+    var s = '';
+    s += drawZoneTitle('空调双制冷循环与机电控制联锁图', '依据空调原理图 / 双独立制冷系统(M16·M17) + 蒸发风机 + 预热器 + 冷凝风机');
+
+    // 系统1管路 (上回路)
+    var pipe1Hot = s1.running ? 'pipe-flow-hot' : '';
+    var pipe1Cold = s1.running ? 'pipe-flow-cold' : '';
+    var pipe1Liq = s1.running ? 'pipe-flow-liq' : '';
+    var col1Hot = s1.running ? (s1.dirty ? '#ff2e63' : '#ef4444') : '#475569';
+    var col1Liq = s1.running ? '#f59e0b' : '#475569';
+    var col1Cold = s1.running ? '#38bdf8' : '#475569';
+
+    s += '<path d="M210,92 L620,92" fill="none" stroke="' + col1Hot + '" stroke-width="3.2" class="' + pipe1Hot + '"/>';
+    s += '<path d="M620,142 L476,142 L476,166" fill="none" stroke="' + col1Liq + '" stroke-width="2.8" class="' + pipe1Liq + '"/>';
+    s += '<path d="M476,166 L440,166 L440,204" fill="none" stroke="' + col1Cold + '" stroke-width="2.8" class="' + pipe1Cold + '"/>';
+    s += '<path d="M384,204 L384,152 L184,152 L184,118" fill="none" stroke="' + col1Cold + '" stroke-width="2.8" class="' + pipe1Cold + '"/>';
+
+    // 系统2管路 (下回路)
+    var pipe2Hot = s2.running ? 'pipe-flow-hot' : '';
+    var pipe2Cold = s2.running ? 'pipe-flow-cold' : '';
+    var pipe2Liq = s2.running ? 'pipe-flow-liq' : '';
+    var col2Hot = s2.running ? '#ef4444' : '#475569';
+    var col2Liq = s2.running ? '#f59e0b' : '#475569';
+    var col2Cold = s2.running ? '#38bdf8' : '#475569';
+
+    s += '<path d="M210,378 L620,378" fill="none" stroke="' + col2Hot + '" stroke-width="3.2" class="' + pipe2Hot + '"/>';
+    s += '<path d="M620,328 L476,328 L476,304" fill="none" stroke="' + col2Liq + '" stroke-width="2.8" class="' + pipe2Liq + '"/>';
+    s += '<path d="M476,304 L440,304 L440,266" fill="none" stroke="' + col2Cold + '" stroke-width="2.8" class="' + pipe2Cold + '"/>';
+    s += '<path d="M384,266 L384,322 L184,322 L184,352" fill="none" stroke="' + col2Cold + '" stroke-width="2.8" class="' + pipe2Cold + '"/>';
+
+    // 冷凝器 1 & 2
+    var cond1Col = (!_blindMode && s1.dirty) ? 'fault' : (s1.running ? 'on' : '');
+    s += '<g class="wire-group" data-wire-id="HVAC_HP1_DIRTY"><title>冷凝器1 — 点击设定脏堵高压故障</title>';
+    s += drawBox(620, 74, 210, 78, '冷凝器 1 (系统1)', (!_blindMode && s1.dirty) ? '脏堵散热不良!' : ('HP ' + s1.hpMPa.toFixed(2) + ' MPa'), cond1Col);
+    s += '</g>';
+    for (var cx1 = 656; cx1 <= 796; cx1 += 35) {
+      s += '<line x1="' + cx1 + '" y1="80" x2="' + cx1 + '" y2="146" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>';
+    }
+    s += drawBox(620, 318, 210, 78, '冷凝器 2 (系统2)', 'HP ' + s2.hpMPa.toFixed(2) + ' MPa', s2.running ? 'on' : '');
+    for (var cx2 = 656; cx2 <= 796; cx2 += 35) {
+      s += '<line x1="' + cx2 + '" y1="324" x2="' + cx2 + '" y2="390" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>';
+    }
+
+    // 右侧双冷凝风机 (M14)
+    var condSpin = ref.condFanOn ? 'fan-spin-fast' : '';
+    s += '<g class="wire-group" data-wire-id="FR14_NC"><title>冷凝风机 M14 / FR14 — 点击设定故障</title>';
+    s += drawFanIcon(672, 224, 33, condSpin, '冷凝风机1', ref.condFanOn ? 'M14运行' : '停转', ref.condFanOn);
+    s += drawFanIcon(776, 224, 33, condSpin, '冷凝风机2', ref.condFanOn ? 'M14运行' : '停转', ref.condFanOn);
+    s += '</g>';
+
+    // 干燥过滤器 & 毛细管 (标签统一放在右侧空区，绝不压竖管!)
+    s += '<g class="wire-group" data-wire-id="HVAC_FILTER1_CLOG"><title>干燥过滤器1 / 毛细管1 — 点击设定冰堵脏堵</title>';
+    s += drawBox(506, 127, 82, 30, '干燥过滤1', (!_blindMode && s1.clogged) ? '堵塞!' : '', (!_blindMode && s1.clogged) ? 'warn' : '', 4);
+    s += '<circle cx="476" cy="176" r="9" fill="#0b1322" stroke="' + col1Cold + '" stroke-width="1.8"/>';
+    s += '<text class="probe-label" x="492" y="180" text-anchor="start" style="font-size:9.5px;fill:#94a3b8;">毛细管1</text></g>';
+
+    s += drawBox(506, 313, 82, 30, '干燥过滤2', '', '', 4);
+    s += '<circle cx="476" cy="294" r="9" fill="#0b1322" stroke="' + col2Cold + '" stroke-width="1.8"/>';
+    s += '<text class="probe-label" x="492" y="298" text-anchor="start" style="font-size:9.5px;fill:#94a3b8;">毛细管2</text>';
+
+    // 中央蒸发器
+    var evapCls = (ref.preheat1On || ref.preheat2On) ? 'warn' : ((s1.running || s2.running) ? 'on' : '');
+    s += drawBox(362, 204, 102, 62, '蒸发器', '出风 ' + ref.supplyTempC.toFixed(1) + '℃', evapCls, 6);
+
+    // 气液分离器 1 & 2 (标签分别置上/置下，留足净空)
+    s += '<g transform="translate(326,152)"><polygon points="-14,-13 14,-13 14,5 0,15 -14,5" fill="#0f172a" stroke="' + col1Cold + '" stroke-width="1.6"/><text class="probe-label" y="-19" text-anchor="middle" style="font-size:9px;fill:#94a3b8;">气液分离1</text></g>';
+    s += '<g transform="translate(326,322)"><polygon points="-14,-13 14,-13 14,5 0,15 -14,5" fill="#0f172a" stroke="' + col2Cold + '" stroke-width="1.6"/><text class="probe-label" y="28" text-anchor="middle" style="font-size:9px;fill:#94a3b8;">气液分离2</text></g>';
+
+    // 空气预热器 DR11/DR12 (高度略收紧，文字距下方蓝管 25px+ 净空!)
+    var phOn = ref.preheat1On || ref.preheat2On;
+    var phStroke = phOn ? '#ef4444' : '#64748b';
+    s += '<g class="wire-group" data-wire-id="HVAC_FT13_OT"><title>空气预热器 DR11/DR12 & FT13超温 — 点击设定故障</title>';
+    s += '<rect x="232" y="182" width="38" height="82" rx="6" fill="' + (phOn ? 'rgba(239,68,68,0.16)' : '#0f172a') + '" stroke="' + phStroke + '" stroke-width="1.6"/>';
+    s += '<path d="M242,193 L260,204 L242,215 L260,226 L242,237 L260,248 L242,254" fill="none" stroke="' + phStroke + '" stroke-width="2.1"/>';
+    s += '<text class="probe-label" x="251" y="281" text-anchor="middle" style="font-size:10px;">预热器</text>';
+    s += '<text class="probe-label" x="251" y="295" text-anchor="middle" style="font-size:8.5px;fill:' + (phOn ? '#fca5a5' : '#94a3b8') + ';">' + (phOn ? '加热中' : '未投入') + '</text></g>';
+
+    // 左侧蒸发风机 M11/M12
+    var evapSpin = ref.evapFanSpeed === 2 ? 'fan-spin-fast' : (ref.evapFanSpeed === 1 ? 'fan-spin-slow' : '');
+    var evapLbl = ref.evapFanSpeed === 2 ? '强风运行' : (ref.evapFanSpeed === 1 ? '弱风运行' : '停机');
+    s += '<g class="wire-group" data-wire-id="FR11_NC"><title>蒸发风机 M11/M12 / FR11 — 点击设定故障</title>';
+    s += drawFanIcon(92, 232, 42, evapSpin, '蒸发风机 (M11/M12)', evapLbl, ref.evapFanSpeed > 0);
+    s += '</g>';
+
+    // 双涡旋压缩机 (名称在左) + HP/LP 压力开关 (充分间距零重叠)
+    s += drawScrollComp(184, 92, 26, '压缩机1-1 (M16)', result.hvac.comp11Fault ? ('缺相 ' + result.hvac.comp11Current.toFixed(1) + 'A!') : (s1.running ? '运行 8.2A' : '停机'), s1.running, result.hvac.comp11Fault, 'KM16_MAIN_U');
+    s += drawPressureSwitch(296, 92, 'HP1', s1.hpMPa, s1.hpSwitchClosed, 'HVAC_HP1_DIRTY', '高压压力开关HP1');
+    s += drawPressureSwitch(244, 152, 'LP1', s1.lpMPa, s1.lpSwitchClosed, 'HVAC_LP1_LEAK', '低压压力开关LP1');
+
+    s += drawScrollComp(184, 378, 26, '压缩机1-2 (M17)', s2.running ? '运行 8.2A' : '停机', s2.running, false, 'HVAC_LP2_LEAK');
+    s += drawPressureSwitch(296, 378, 'HP2', s2.hpMPa, s2.hpSwitchClosed, 'HVAC_HP2_SW', '高压压力开关HP2');
+    s += drawPressureSwitch(244, 322, 'LP2', s2.lpMPa, s2.lpSwitchClosed, 'HVAC_LP2_LEAK', '低压压力开关LP2');
+
+    // 底部电气联锁测点条 (三行宽敞排版，零重叠!)
+    s += '<rect x="24" y="436" width="852" height="106" rx="8" fill="rgba(15,23,42,0.92)" stroke="#334155"/>';
+    s += '<text x="42" y="458" fill="#7dd3fc" font-size="11.5" font-weight="700">电气联锁测点条 (图纸 7A–8C)：通风机 M11 → 冷凝风机 M14 → FP11/FP12/FT13 → 压缩机/预热器</text>';
+    s += '<text x="42" y="481" fill="#cbd5e1" font-size="10.5" font-family="monospace">M14: 556 → FR14 → KM14   ｜   M16: 187 → FP11(HP1/LP1) → 189 → KM16   ｜   DR11: 63 → FT13 → 64 → KM18</text>';
+
+    s += drawProbePoint('556', 90, 508, '556', state._probes, 'bottom');
+    s += drawProbePoint('187', 190, 508, '187', state._probes, 'bottom');
+    s += drawProbePoint('189', 290, 508, '189', state._probes, 'bottom');
+    s += drawProbePoint('287', 390, 508, '287', state._probes, 'bottom');
+    s += drawProbePoint('289', 490, 508, '289', state._probes, 'bottom');
+    s += drawProbePoint('63', 590, 508, '63', state._probes, 'bottom');
+    s += drawProbePoint('64', 690, 508, '64', state._probes, 'bottom');
+    s += drawProbePoint('PE', 790, 508, 'PE地', state._probes, 'bottom');
+
+    return { vb: '0 0 900 560', svg: s };
+  }
+
+  // ==================== 视图 7: DC110V 母线分段 (+142 / +113 / +121 / +111) 与辅助电源 (1E-8E) ====================
+  function renderDc110Load(state, result) {
+    var aux = result.dcAux || {};
+    var s = '';
+    s += drawZoneTitle('DC110V 蓄电池、分段母线(+121/+111)与 DC48V 辅助模块', '原图 1E–8E / Q30→+142→KM4→+121(照明/逆变/监控) ｜ Q44→+113→Q19→+111(控制)');
+
+    s += drawBox(24, 98, 114, 102, '蓄电池组', state.controls.battVoltage + 'V (<92V断开)', result.dc110.underVoltCutoff ? 'fault' : 'on');
+    s += drawWire('+110', [[138, 122], [190, 122]], result, { lx: 164, ly: 112, width: 3.2 });
+    s += drawWire('-110', [[138, 176], [190, 176]], result, { lx: 164, ly: 192, width: 3.2 });
+    s += drawBreaker('Q30', 216, 122, state, result);
+    s += drawBreaker('Q20', 216, 176, state, result);
+    s += drawWire('+142', [[242, 122], [292, 122]], result, { lx: 267, ly: 112, width: 3 });
+
+    // KM4 欠压保护接触器
+    s += '<rect x="292" y="108" width="44" height="28" rx="4" fill="' + (result.dc110.underVoltCutoff ? '#2e0d12' : '#0e221b') + '" stroke="' + (result.dc110.underVoltCutoff ? '#ef4444' : '#22c55e') + '" stroke-width="1.4"/>';
+    s += '<text x="314" y="126" text-anchor="middle" fill="#e2e8f0" font-size="9.5" font-family="monospace">KM4</text>';
+
+    // 独立负载总母线 +121 (原图 2E: KM4后供 Q9/Q10/Q38)
+    s += drawWire('+121', [[336, 122], [858, 122]], result, { lx: 690, ly: 112, width: 3.2 });
+    s += drawWire('-111', [[242, 176], [858, 176]], result, { lx: 690, ly: 192, width: 3.0 });
+
+    // 控制支母线: (KM4后+121) OR (外部+110 → Q44常分应急) → +113 → Q19(16A) → +111 (供 Q36/Q35)
+    s += '<line x1="164" y1="122" x2="164" y2="240" stroke="' + wireVisual('+110', result).color + '" stroke-width="2.2"/>';
+    s += drawBreaker('Q44', 216, 240, state, result);
+    s += '<line x1="164" y1="240" x2="190" y2="240" stroke="' + wireVisual('+110', result).color + '" stroke-width="2.2"/>';
+    s += '<path d="M352,122 L352,158 L266,158 L266,240" fill="none" stroke="' + wireVisual('+121', result).color + '" stroke-width="2.2"/>';
+    s += '<circle cx="266" cy="240" r="3" fill="' + wireVisual('+113', result).color + '"/>';
+    s += drawWire('+113', [[242, 240], [288, 240]], result, { lx: 265, ly: 228 });
+    s += drawBreaker('Q19', 314, 240, state, result);
+    s += drawWire('+111', [[340, 240], [340, 200], [508, 200]], result, { lx: 368, ly: 214, width: 2.6 });
+
+    // 上排支路: Q36/Q35 严格接在 +111 控制母线(y=200)；Q9/Q10/Q38 严格接在 +121 负载母线(y=122)!
+    var drawLoadCol = function (x, topY, bkId, wirePosId, wireNegId, boxTitle, boxSub, boxCls, kmTag) {
+      s += '<line x1="' + x + '" y1="' + topY + '" x2="' + x + '" y2="226" stroke="' + wireVisual(wirePosId, result).color + '" stroke-width="2.2"/>';
+      s += drawBreaker(bkId, x, 240, state, result);
+      s += '<line x1="' + x + '" y1="254" x2="' + x + '" y2="306" stroke="' + wireVisual(wirePosId, result).color + '" stroke-width="2.2"/>';
+      if (kmTag) {
+        s += '<rect x="' + (x - 20) + '" y="274" width="40" height="16" rx="3" fill="#0f172a" stroke="#60a5fa" stroke-width="1.1"/>';
+        s += '<text x="' + x + '" y="285" text-anchor="middle" fill="#bae6fd" font-size="8" font-family="monospace">' + kmTag + '</text>';
+      }
+      if (wireNegId) {
+        s += '<line x1="' + (x + 28) + '" y1="176" x2="' + (x + 28) + '" y2="306" stroke="' + wireVisual(wireNegId, result).color + '" stroke-width="2.2"/>';
+      }
+      s += drawBox(x - 42, 306, 94, 50, boxTitle, boxSub, boxCls);
+    };
+
+    drawLoadCol(404, 200, 'Q36', '+130', null, 'CDQ 控制', aux.cdqCtrl ? '正常' : '停充!', aux.cdqCtrl ? 'on' : 'warn', null);
+    drawLoadCol(508, 200, 'Q35', '+135', null, 'NBQ 控制', aux.nbqCtrl ? '正常' : '停逆变!', aux.nbqCtrl ? 'on' : 'fault', null);
+    drawLoadCol(612, 122, 'Q9', '+101', '-101', '半夜灯 (+101)', result.dc110.halfLightOn ? '点亮' : '熄灭', result.dc110.halfLightOn ? 'on' : '', 'KM5');
+    drawLoadCol(716, 122, 'Q10', '+103', '-103', '终夜灯 (+103)', result.dc110.fullLightOn ? '点亮' : '熄灭', result.dc110.fullLightOn ? 'on' : '', 'KM6');
+    drawLoadCol(820, 122, 'Q38', '+140', '-140', '单相逆变器', result.dc110.czPowerOk ? '220V正常' : '异常停机', result.dc110.czPowerOk ? 'on' : 'fault', null);
+
+    // 下排在线小保险/开关馈电短线: DY2(FU15) / DY3(FU24) / ZWY(FU12) / 应急灯(Q31) / 视频监控(Q89)
+    var drawInlineFeed = function (cx, tag, ok, bkId) {
+      var col = ok ? '#ef4444' : '#64748b';
+      var openTag = bkId ? '<g class="probe-node" data-breaker-id="' + esc(bkId) + '"><title>' + esc(bkId) + ' — 点击合分/复位</title>' : '';
+      var closeTag = bkId ? '</g>' : '';
+      s += '<line x1="' + cx + '" y1="368" x2="' + cx + '" y2="396" stroke="' + col + '" stroke-width="2"/>';
+      s += openTag;
+      s += '<rect x="' + (cx - 18) + '" y="374" width="36" height="14" rx="3" fill="#0f172a" stroke="' + col + '" stroke-width="1.2"/>';
+      s += '<text x="' + cx + '" y="384" text-anchor="middle" fill="' + (ok ? '#e2e8f0' : '#fca5a5') + '" font-size="8.5" font-family="monospace">' + esc(tag) + '</text>';
+      s += closeTag;
+    };
+
+    s += '<g class="wire-group" data-wire-id="FU15_FUSE"><title>FU15(3A) / DY2 尾灯48V电源 — 点击设故障</title>';
+    drawInlineFeed(100, 'FU15', aux.dy2_48v);
+    s += drawBox(24, 396, 152, 58, 'DY2 尾灯电源', aux.dy2_48v ? '+48V1 正常' : '失电无48V!', aux.dy2_48v ? 'on' : 'warn');
+    s += '</g>';
+
+    s += '<g class="wire-group" data-wire-id="FU24_FUSE"><title>FU24(3A) / DY3 列尾48V电源 — 点击设故障</title>';
+    drawInlineFeed(270, 'FU24', aux.dy3_48v);
+    s += drawBox(194, 396, 152, 58, 'DY3 列尾电源', aux.dy3_48v ? '+48V3 正常' : '失电无48V!', aux.dy3_48v ? 'on' : 'warn');
+    s += '</g>';
+
+    s += '<g class="wire-group" data-wire-id="FU12_FUSE"><title>FU12(1A) / ZWY 轴温仪 — 点击设故障</title>';
+    drawInlineFeed(437, 'FU12', aux.zwy);
+    s += drawBox(364, 396, 146, 58, 'ZWY 轴温仪', aux.zwy ? '供电正常' : '失电!', aux.zwy ? 'on' : 'warn');
+    s += '</g>';
+
+    var q31On = !!(result.wireStatus['+108'] && result.wireStatus['+108'].energized);
+    var q89On = !!(result.wireStatus['+189'] && result.wireStatus['+189'].energized);
+    drawInlineFeed(604, 'Q31', q31On, 'Q31');
+    s += '<g class="wire-group" data-wire-id="+131"><title>+131 应急灯输出线 — 点击设故障</title>';
+    s += drawBox(528, 396, 152, 58, '应急灯 KM7', aux.emergLight ? '失主电点亮!' : '待机(主电正常)', aux.emergLight ? 'warn' : '');
+    s += '</g>';
+
+    drawInlineFeed(775, 'Q89', q89On, 'Q89');
+    s += '<g class="wire-group" data-wire-id="+189"><title>+189 视频监控正线 — 点击设故障</title>';
+    s += drawBox(698, 396, 154, 58, '视频监控装置', q89On ? '供电中' : '断电', q89On ? 'on' : '');
+    s += '</g>';
+
+    // 清晰错位测点 (不压 6A 字，不撞框底边)
+    s += drawProbePoint('+110', 160, 122, '', state._probes, 'top');
+    s += drawProbePoint('-110', 160, 176, '', state._probes, 'bottom');
+    s += drawProbePoint('+121', 456, 122, '+121', state._probes, 'top');
+    s += drawProbePoint('+113', 266, 240, '', state._probes, 'bottom');
+    s += drawProbePoint('+130', 404, 286, '+130', state._probes, 'right');
+    s += drawProbePoint('+135', 508, 286, '+135', state._probes, 'right');
+    s += drawProbePoint('+48V1', 100, 488, '+48V1', state._probes, 'bottom');
+    s += drawProbePoint('+48V3', 270, 488, '+48V3', state._probes, 'bottom');
+    s += drawProbePoint('PE', 44, 526, 'PE地', state._probes, 'right');
+
+    return { vb: '0 0 900 560', svg: s };
+  }
+
+  function renderView(viewId, state, result, options) {
+    _blindMode = !!(options && options.blindMode);
+    var res;
+    switch (viewId) {
+      case 'dc600': res = renderDc600(state, result); break;
+      case 'ac_neutral': res = renderAcNeutral(state, result); break;
+      case 'dc110_ctrl': res = renderDc110Ctrl(state, result); break;
+      case 'hvac_plc': res = renderHvacPlc(state, result); break;
+      case 'hvac_cycle': res = renderHvacCycle(state, result); break;
+      case 'dc110_load': res = renderDc110Load(state, result); break;
+      default: res = renderOverview(state, result); break;
+    }
+    _blindMode = false;
+    return res;
+  }
+
+  /**
+   * 右栏实时三相电压矢量与中性点漂移图 (SVG)
+   */
+  function renderPhasorSVG(an) {
+    var cx = 138, cy = 112;
+    var scale = 0.255;
+    var r220 = 220 * scale;
+    var r253 = 253 * scale;
+    var r280 = 280 * scale;
+
+    function px(pt) { return cx + pt.re * scale; }
+    function py(pt) { return cy - pt.im * scale; }
+
+    var ux = px(an.eU), uy = py(an.eU);
+    var vx = px(an.eV), vy = py(an.eV);
+    var wx = px(an.eW), wy = py(an.eW);
+    var nx = px(an.vN), ny = py(an.vN);
+
+    var nOff = an.vNMag > 25;
+    var s = '<svg width="276" height="224" viewBox="0 0 276 224" xmlns="http://www.w3.org/2000/svg">';
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r280.toFixed(1) + '" fill="rgba(239,68,68,0.06)" stroke="#ef4444" stroke-dasharray="3 3" stroke-width="1"/>';
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r253.toFixed(1) + '" fill="none" stroke="#f59e0b" stroke-dasharray="2 3" stroke-width="0.9"/>';
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r220.toFixed(1) + '" fill="none" stroke="#334155" stroke-width="1"/>';
+    s += '<text x="10" y="16" fill="#f87171" font-size="9" font-family="monospace">虚线外圈: 280V 烧毁警戒线</text>';
+
+    if (an.sourceOk) {
+      s += '<polygon points="' + ux + ',' + uy + ' ' + vx + ',' + vy + ' ' + wx + ',' + wy + '" fill="none" stroke="#475569" stroke-width="1"/>';
+      var drawArrow = function (x2, y2, col, lbl, val, dx, dy, anc) {
+        var isOver = val > 253;
+        return '<line x1="' + nx + '" y1="' + ny + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (isOver ? '#ff4d4f' : col) + '" stroke-width="' + (isOver ? 2.8 : 2.1) + '"/>'
+          + '<circle cx="' + x2 + '" cy="' + y2 + '" r="3.5" fill="' + col + '"/>'
+          + '<text class="probe-label" x="' + (x2 + dx) + '" y="' + (y2 + dy) + '" text-anchor="' + anc + '" style="fill:' + (isOver ? '#fca5a5' : col) + ';font-size:10px;">' + lbl + ' ' + val.toFixed(0) + 'V</text>';
+      };
+      s += drawArrow(ux, uy, '#facc15', 'U', an.vU, 7, 3, 'start');
+      s += drawArrow(vx, vy, '#22c55e', 'V', an.vV, -6, 15, 'end');
+      s += drawArrow(wx, wy, '#f87171', 'W', an.vW, -6, -8, 'end');
+    }
+
+    s += '<path d="M' + (cx - 4) + ',' + cy + ' L' + (cx + 4) + ',' + cy + ' M' + cx + ',' + (cy - 4) + ' L' + cx + ',' + (cy + 4) + '" stroke="#94a3b8" stroke-width="1.2"/>';
+    if (nOff) {
+      s += '<line x1="' + cx + '" y1="' + cy + '" x2="' + nx + '" y2="' + ny + '" stroke="#38bdf8" stroke-dasharray="3 2" stroke-width="1.6"/>';
+    }
+    s += '<circle cx="' + nx + '" cy="' + ny + '" r="4.5" fill="' + (nOff ? '#ef4444' : '#38bdf8') + '" stroke="#fff" stroke-width="1.2"/>';
+    s += '<text class="probe-label" x="' + (nx + 6) + '" y="' + (ny - 6) + '" style="fill:' + (nOff ? '#fca5a5' : '#7dd3fc') + ';font-size:9.5px;">' + (nOff ? "N'(" + an.vNMag.toFixed(0) + "V)" : 'N') + '</text>';
+    s += '</svg>';
+    return s;
+  }
+
+  TKDG.renderer = {
+    renderView: renderView,
+    renderPhasorSVG: renderPhasorSVG
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

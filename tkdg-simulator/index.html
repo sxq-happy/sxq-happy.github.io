@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TKDG-1T2-29(硬座) 铁路客车综合控制柜 — 交互式电路故障仿真系统</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- 顶部栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">TK</div>
+      <div>
+        <div class="brand-title">TKDG-1T2-29(硬座) 综合控制柜电路故障仿真</div>
+        <div class="brand-sub">YZ25G 351415 · KDQZHG-0010-0002-0030 · 离线本地版（点击任意导线可甩线/虚接/接地/短路）</div>
+      </div>
+    </div>
+    <div class="topbar-controls">
+      <span id="fault-count-pill" class="fault-pill">系统正常 (0 故障)</span>
+      <select id="preset-select" class="preset-select" style="min-width:190px;" title="选择典型故障预设"></select>
+      <button type="button" id="btn-hide-markers" class="btn" title="仅隐藏图上红叉与断口标记，方便自行用万用表查线">隐藏标记</button>
+      <button type="button" id="btn-dmm" class="btn">虚拟万用表</button>
+      <button type="button" id="btn-export" class="btn" title="复制当前故障诊断报告与实测电压到剪贴板">导出报告</button>
+      <button type="button" id="btn-reset" class="btn danger">全部复位</button>
+    </div>
+  </header>
+
+  <!-- 三栏工作台 -->
+  <main class="workspace">
+    <!-- 左栏: 控制柜面板 -->
+    <aside class="sidebar">
+      <section class="card">
+        <div class="card-title">柜面指示灯 HL1–HL6 <small>图幅 5D–6D</small></div>
+        <div id="hl-grid" class="hl-grid"></div>
+        <div id="hmi-screen" class="hmi-screen"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">转换开关与按钮 <small>SA1 / SA2 / SA4</small></div>
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span>SA1 供电选择</span></div>
+          <div class="seg-group">
+            <button type="button" class="seg-btn" data-sa1="auto">自动</button>
+            <button type="button" class="seg-btn" data-sa1="stop1">停止</button>
+            <button type="button" class="seg-btn" data-sa1="test1">试I路</button>
+            <button type="button" class="seg-btn" data-sa1="test2">试II路</button>
+          </div>
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span>SA2 空调工况</span></div>
+          <div class="seg-group">
+            <button type="button" class="seg-btn" data-sa2="test_heat">试暖</button>
+            <button type="button" class="seg-btn" data-sa2="stop">停止</button>
+            <button type="button" class="seg-btn" data-sa2="auto">自动</button>
+            <button type="button" class="seg-btn" data-sa2="test_cool">试冷</button>
+          </div>
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span>SA4 客室照明</span></div>
+          <div class="seg-group">
+            <button type="button" class="seg-btn" data-sa4="off">停止</button>
+            <button type="button" class="seg-btn" data-sa4="half">半灯</button>
+            <button type="button" class="seg-btn" data-sa4="full">全灯</button>
+          </div>
+        </div>
+        <div class="pb-row">
+          <button type="button" id="pb-sb1" class="pb-btn">SB1 绝缘测</button>
+          <button type="button" id="pb-pfj" class="pb-btn active">PFJ 排风机</button>
+          <button type="button" id="pb-sb3" class="pb-btn estop">SB3 急断</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">电源、负载与温控条件 <small>实时耦合求解</small></div>
+        <div class="slider-row">
+          <div class="ctrl-label"><span>I路 / II路 DC600V 供电</span><b><span id="val-vLine1">600V</span> / <span id="val-vLine2">600V</span></b></div>
+          <input type="range" id="sl-vLine1" min="0" max="650" step="10" value="600" />
+          <input type="range" id="sl-vLine2" min="0" max="650" step="10" value="600" />
+        </div>
+        <div class="slider-row slider-u">
+          <div class="ctrl-label"><span>U相单相负载</span><b id="val-loadU">1800W</b></div>
+          <input type="range" id="sl-loadU" min="0" max="3000" step="50" value="1800" />
+        </div>
+        <div class="slider-row slider-v">
+          <div class="ctrl-label"><span>V相单相负载</span><b id="val-loadV">600W</b></div>
+          <input type="range" id="sl-loadV" min="0" max="3000" step="50" value="600" />
+        </div>
+        <div class="slider-row slider-w">
+          <div class="ctrl-label"><span>W相单相负载</span><b id="val-loadW">1100W</b></div>
+          <input type="range" id="sl-loadW" min="0" max="3000" step="50" value="1100" />
+        </div>
+        <div class="slider-row">
+          <div class="ctrl-label"><span>车内温度 / 设定</span><b><span id="val-indoorTemp">28℃</span> / <span id="val-setTemp">24℃</span></b></div>
+          <input type="range" id="sl-indoorTemp" min="0" max="40" step="0.5" value="28" />
+          <input type="range" id="sl-setTemp" min="16" max="30" step="0.5" value="24" />
+          <button type="button" id="btn-temp-sim" class="pb-btn" style="width:100%;margin-top:4px;">▶ 启动车温动态演进 (观察1.5℃阶梯切换)</button>
+        </div>
+        <div class="slider-row">
+          <div class="ctrl-label"><span>蓄电池电压 (&lt;92V保护)</span><b id="val-battV">110V</b></div>
+          <input type="range" id="sl-battV" min="84" max="115" step="1" value="110" />
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">断路器 / 熔断器 <button type="button" id="btn-bk-expand" class="btn sm">展开全部(44)</button></div>
+        <div id="breaker-grid" class="breaker-grid"></div>
+      </section>
+    </aside>
+
+    <!-- 中栏: 交互式原理图 -->
+    <section class="canvas-area">
+      <nav class="view-tabs">
+        <button type="button" class="view-tab" data-view="overview">总览</button>
+        <button type="button" class="view-tab" data-view="dc600">DC600V</button>
+        <button type="button" class="view-tab active" data-view="ac_neutral">AC零线网</button>
+        <button type="button" class="view-tab" data-view="dc110_ctrl">DC110V控制</button>
+        <button type="button" class="view-tab" data-view="hvac_plc">空调电气/PLC</button>
+        <button type="button" class="view-tab" data-view="hvac_cycle">空调制冷循环</button>
+        <button type="button" class="view-tab" data-view="dc110_load">直流负载</button>
+      </nav>
+      <div class="canvas-subbar">
+        <div class="canvas-hint">点击导线/器件 → 设故障 ｜ 点击蓝点 → 表笔测压 ｜ 滚轮缩放 / 空白处拖拽</div>
+        <div class="canvas-toolbar">
+          <button type="button" id="btn-zoom-in" class="btn sm">＋</button>
+          <button type="button" id="btn-zoom-out" class="btn sm">－</button>
+          <button type="button" id="btn-zoom-fit" class="btn sm">还原</button>
+        </div>
+      </div>
+      <div id="svg-viewport" class="svg-viewport">
+        <svg id="schematic-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+      <footer class="legend-bar">
+        <span class="leg-item"><i class="leg-swatch" style="background:#ef4444"></i>直流正(+)</span>
+        <span class="leg-item"><i class="leg-swatch" style="background:#3b82f6"></i>直流负(-)</span>
+        <span class="leg-item"><i class="leg-swatch" style="background:#38bdf8"></i>交流零线(N)</span>
+        <span class="leg-item"><i class="leg-swatch" style="background:#facc15"></i>U相</span>
+        <span class="leg-item"><i class="leg-swatch" style="background:#22c55e"></i>V相</span>
+        <span class="leg-item"><i class="leg-swatch" style="background:#f87171"></i>W相</span>
+        <span class="leg-item"><i class="leg-swatch" style="background:#fb923c"></i>漂移/危险/控制</span>
+        <span class="leg-item"><i class="leg-swatch" style="background:#475569"></i>失电</span>
+        <span class="leg-item" style="color:#fca5a5;">✕ 甩线断口</span>
+      </footer>
+    </section>
+
+    <!-- 右栏: 矢量图、故障诊断与可搜索全故障点 -->
+    <aside class="sidebar right">
+      <section class="card">
+        <div class="card-title">三相电压矢量与中性点漂移 <small>N3 实时求解</small></div>
+        <div id="phasor-wrap" class="phasor-wrap"></div>
+        <div id="phase-metrics" class="phase-metrics"></div>
+      </section>
+
+      <section id="card-active-faults" class="card">
+        <div class="card-title"><span>当前注入故障 <small>可多故障叠加</small></span><button type="button" id="btn-clear-faults" class="btn sm ok" style="display:none;">清空故障</button></div>
+        <div id="active-fault-list" class="active-fault-list"></div>
+      </section>
+
+      <section id="card-alarms" class="card">
+        <div class="card-title">故障现象与排故指引 <small>实时诊断</small></div>
+        <div id="alarm-list" class="alarm-list"></div>
+      </section>
+
+      <section id="card-affected" class="card">
+        <div class="card-title">受影响元器件清单</div>
+        <table class="aff-table">
+          <thead><tr><th>代号</th><th>名称</th><th>状态</th></tr></thead>
+          <tbody id="aff-body"></tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <div class="card-title"><span>全部故障点检索 (<span id="wire-total-count">142</span>项)</span> <small>点击直接设故障</small></div>
+        <input type="text" id="wire-search" class="wire-search" placeholder="搜索 N3 / -111 / Q4 / KM1 / FU5 / LP1 / Q35..." />
+        <div class="wire-filter-row">
+          <button type="button" class="wf-chip active" data-filter="all">全部</button>
+          <button type="button" class="wf-chip" data-filter="neutral">零线N</button>
+          <button type="button" class="wf-chip" data-filter="negative">负线-</button>
+          <button type="button" class="wf-chip" data-filter="breaker_fault">空开</button>
+          <button type="button" class="wf-chip" data-filter="contactor_fault">触点/保险</button>
+          <button type="button" class="wf-chip" data-filter="hvac_mech">制冷/机械</button>
+        </div>
+        <div id="wire-dir-list" class="wire-dir-list"></div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- 导线故障注入弹窗 -->
+  <div id="wire-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="wm-title">设定导线故障</h3>
+        <button type="button" id="wm-close" class="btn sm">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div id="wm-meta" class="wire-meta"></div>
+        <div id="wm-mode-grid" class="fault-mode-grid">
+          <button type="button" class="fm-btn" data-mode="normal"><b>恢复正常</b><small>导线可靠导通</small></button>
+          <button type="button" class="fm-btn fm-open" data-mode="open"><b>✕ 甩线 (断开)</b><small>模拟脱落、断线、忘接线</small></button>
+          <button type="button" class="fm-btn fm-high_r" data-mode="high_r"><b>⚡ 虚接 (高阻)</b><small>端子松动、氧化发热</small></button>
+          <button type="button" class="fm-btn fm-ground" data-mode="ground"><b>⏚ 对地接地</b><small>绝缘破损碰车体地</small></button>
+          <button type="button" class="fm-btn fm-short" data-mode="short" style="grid-column:1/-1;"><b>⚠ 短路 (触发上游保护跳闸)</b><small>模拟相间/正负直接碰线，自动断开上游断路器</small></button>
+        </div>
+        <div id="wm-r-wrap" style="display:none;margin-top:8px;">
+          <div class="ctrl-label"><span>虚接接触电阻</span><b id="wm-r-val">100 Ω</b></div>
+          <input type="range" id="wm-resistance" min="5" max="500" step="5" value="100" style="width:100%;" />
+          <div class="wm-r-presets">
+            <button type="button" class="btn sm" data-r-preset="20">20Ω</button>
+            <button type="button" class="btn sm" data-r-preset="100">100Ω</button>
+            <button type="button" class="btn sm" data-r-preset="300">300Ω</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 虚拟万用表浮窗 -->
+  <div id="dmm-panel" class="dmm-panel">
+    <div class="dmm-head" id="dmm-drag-handle">
+      <span>虚拟数字万用表 (可拖动)</span>
+      <button type="button" id="dmm-close" class="btn sm">✕</button>
+    </div>
+    <div class="dmm-body">
+      <div class="dmm-range-row">
+        <button type="button" id="dmm-mode-v" class="dmm-range-btn active">V~ / V= 电压档</button>
+        <button type="button" id="dmm-mode-r" class="dmm-range-btn">Ω 通断/电阻档</button>
+      </div>
+      <div class="dmm-lcd">
+        <div class="dmm-mode-row"><span id="dmm-mode">AC VOLTAGE</span><span>AUTO</span></div>
+        <div id="dmm-reading" class="dmm-reading">0.0 V~</div>
+      </div>
+      <div id="dmm-note" class="dmm-note"></div>
+      <div class="dmm-actions">
+        <button type="button" id="dmm-next-probe" class="btn sm" title="点击切换下一次点蓝点放置红笔还是黑笔">点蓝点→红笔(+)</button>
+        <button type="button" id="dmm-swap" class="btn sm" title="互换红黑表笔">⇄ 互换</button>
+        <button type="button" id="dmm-gnd" class="btn sm" title="黑表笔快速接 PE 车体地">黑笔→PE</button>
+      </div>
+      <div class="dmm-probes">
+        <div class="probe-pick red">
+          <label>红表笔 (+)</label>
+          <select id="dmm-probe-a"></select>
+        </div>
+        <div class="probe-pick black">
+          <label>黑表笔 (COM)</label>
+          <select id="dmm-probe-b"></select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 按顺序以经典脚本加载，确保 file:// 双击离线运行零报错 -->
+  <script src="js/schematic-data.js"></script>
+  <script src="js/circuit-engine.js"></script>
+  <script src="js/svg-renderer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
