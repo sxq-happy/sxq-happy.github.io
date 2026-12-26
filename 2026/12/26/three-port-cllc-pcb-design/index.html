@@ -28,7 +28,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="http://example.com/img/bg/cllc_pcb_3d.jpg">
 <meta property="article:published_time" content="2026-12-26T14:55:00.000Z">
-<meta property="article:modified_time" content="2026-12-26T15:14:42.501Z">
+<meta property="article:modified_time" content="2026-12-26T15:39:19.086Z">
 <meta property="article:author" content="John Doe">
 <meta property="article:tag" content="CLLC">
 <meta property="article:tag" content="PCB设计">
@@ -261,7 +261,7 @@
         <i class="iconfont icon-chart"></i>
         
           <!-- compatible with older versions-->
-          15k 字
+          16k 字
         
       </span>
     
@@ -273,7 +273,7 @@
         
         
           <!-- compatible with older versions-->
-          125 分钟
+          133 分钟
         
       </span>
     
@@ -320,7 +320,51 @@
                 <p>本文作为个人复习与复盘笔记，完整记录一块 <strong>100 V DC 输入 → 双路独立隔离 40–60 V（每路 100 W，总功率 200 W）三端口 CLLC 谐振变换器</strong> 实验板的完整设计思路：从拓扑原理与 FHA 定量计算、高频磁性元件推导、原理图逐模块分析（精确对应最终版 <code>2026-12-26</code> 原理图位号），到大功率开关电源 PCB 布线铺铜的 8 条黄金法则（怎么做、为什么、不这样做会怎样）、实板审查踩坑与首次上电安全清单。</p>
 <p><img src="/2026/12/26/three-port-cllc-pcb-design/cllc_pcb_3d.jpg" srcset="/img/loading.gif" lazyload alt="三端口 CLLC 实验板 3D 效果图"></p>
 <hr>
-<h2 id="一、项目指标、完整原理图与三端口-CLLC-工作原理深度剖析"><a href="#一、项目指标、完整原理图与三端口-CLLC-工作原理深度剖析" class="headerlink" title="一、项目指标、完整原理图与三端口 CLLC 工作原理深度剖析"></a>一、项目指标、完整原理图与三端口 CLLC 工作原理深度剖析</h2><h3 id="1-1-整板核心指标"><a href="#1-1-整板核心指标" class="headerlink" title="1.1 整板核心指标"></a>1.1 整板核心指标</h3><table>
+<h2 id="一、项目指标、完整原理图与三端口-CLLC-工作原理深度剖析"><a href="#一、项目指标、完整原理图与三端口-CLLC-工作原理深度剖析" class="headerlink" title="一、项目指标、完整原理图与三端口 CLLC 工作原理深度剖析"></a>一、项目指标、完整原理图与三端口 CLLC 工作原理深度剖析</h2><h3 id="1-1-什么是-CLLC？（字母含义与对比-LLC-的核心区别）"><a href="#1-1-什么是-CLLC？（字母含义与对比-LLC-的核心区别）" class="headerlink" title="1.1 什么是 CLLC？（字母含义与对比 LLC 的核心区别）"></a>1.1 什么是 CLLC？（字母含义与对比 LLC 的核心区别）</h3><p><strong>CLLC</strong> 不是英文句子的首字母缩写，而是<strong>直接按谐振网络里的核心无源元件排布顺序命名的</strong>：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">原边谐振电容       原边谐振电感       变压器励磁电感       副边谐振电感 + 谐振电容<br>   C (C_r1)   ─   L (L_r1)   ─     L (L_m)     ─   (L_r2) + C (C_r2)<br></code></pre></td></tr></table></figure>
+
+<ul>
+<li><strong>第一个 <code>C</code>（原边串联谐振电容 <code>C_r1</code>）</strong>：与原边电感谐振，同时隔断原边直流分量防磁芯饱和。</li>
+<li><strong>第一个 <code>L</code>（原边谐振电感 <code>L_r1</code>）</strong>：外置电感或结合变压器漏感，参与串联谐振并抑制高频冲击电流。</li>
+<li><strong>第二个 <code>L</code>（变压器励磁电感 <code>L_m</code>）</strong>：由 <code>T1</code> 高频变压器中柱气隙控制，提供死区时间内的励磁电流以实现零电压开通（ZVS）。</li>
+<li><strong>最后一个 <code>C</code>（副边串联谐振电容 <code>C_r2</code>）</strong>：实际工程中通常在副边同步对称串联 <strong>谐振电感 <code>L_r2</code> + 谐振电容 <code>C_r2</code></strong>（完整写成 <code>C - L - L_m - L - C</code>，业内统称为 <strong>CLLC</strong>，也有文献写作 <strong>CLLLC</strong> 谐振变换器）。</li>
+</ul>
+<p>对应到本板 <strong>三端口 CLLC</strong>，就是在公共变压器 <code>T1</code>（提供共享励磁电感 <code>L_m</code>）的三个端口上，各自对称串联了一套独立的 <code>L_r + C_r</code> 谐振槽，并且三个端口全部配备全控 MOSFET 全桥：</p>
+<ul>
+<li>原边端口：<code>L4 (10 µH)</code> + <code>C7 // C9 // C8 (247 nF)</code></li>
+<li>副边 1 端口：<code>L1 (10 µH)</code> + <code>C10 // C3 // C4 (247 nF)</code></li>
+<li>副边 2 端口：<code>L2 (10 µH)</code> + <code>C13 // C11 // C12 (247 nF)</code></li>
+</ul>
+<h4 id="CLLC-vs-常见-LLC-核心区别对照表（复习-面试高频考点）"><a href="#CLLC-vs-常见-LLC-核心区别对照表（复习-面试高频考点）" class="headerlink" title="CLLC vs 常见 LLC 核心区别对照表（复习 &#x2F; 面试高频考点）"></a>CLLC vs 常见 LLC 核心区别对照表（复习 &#x2F; 面试高频考点）</h4><table>
+<thead>
+<tr>
+<th>对比维度</th>
+<th>LLC 谐振变换器</th>
+<th>CLLC（及三端口 CLLC）谐振变换器</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>谐振网络对称性</strong></td>
+<td>仅原边有 <code>C_r + L_r</code>；副边直接整流</td>
+<td><strong>原副边对称</strong>，各端口均串联 <code>C_r</code>（及 <code>L_r</code>）</td>
+</tr>
+<tr>
+<td><strong>能量传输方向</strong></td>
+<td><strong>适合单向传输</strong>（反向运行时，<code>L_m</code> 会被原边输入源直接钳位失效，退化为普通 LC 串联谐振，失去宽增益调节与软开关优势）</td>
+<td><strong>天然支持双向 &#x2F; 多端口互传</strong>，正反向电压增益曲线与软开关特性完全对称，是车载 OBC、光储双向 DC-DC 的主流拓扑</td>
+</tr>
+<tr>
+<td><strong>防变压器直流偏磁</strong></td>
+<td>副边通常是二极管不可控整流</td>
+<td>副边为全控有源全桥，管压降或 PWM 死区微小不对称就会产生直流偏置；<strong>副边串联 <code>C_r</code> 天然隔直</strong>，防止直流偏磁冲饱和磁芯</td>
+</tr>
+<tr>
+<td><strong>多端口独立控压</strong></td>
+<td>单磁芯多绕组时两路输出强耦合，难以各自独立稳压</td>
+<td>每路副边自带串联 <code>L_r + C_r</code> 谐振阻抗，配合全控有源桥移相调节，实现 <strong>单磁芯上的双路解耦独立稳压</strong></td>
+</tr>
+</tbody></table>
+<h3 id="1-2-整板核心指标"><a href="#1-2-整板核心指标" class="headerlink" title="1.2 整板核心指标"></a>1.2 整板核心指标</h3><table>
 <thead>
 <tr>
 <th>项目</th>
@@ -364,12 +408,12 @@
 <td><code>GND-P</code>（原边）、<code>GND-S</code>（副边1）、<code>GND-D</code>（副边2）、控制域 <code>SGND/AGND_DSP</code></td>
 </tr>
 </tbody></table>
-<h3 id="1-2-最终版完整原理图（可下载矢量-PDF）"><a href="#1-2-最终版完整原理图（可下载矢量-PDF）" class="headerlink" title="1.2 最终版完整原理图（可下载矢量 PDF）"></a>1.2 最终版完整原理图（可下载矢量 PDF）</h3><p>完整最终版原理图矢量 PDF 点击下载：<a href="schematic_final.pdf">schematic_final.pdf</a></p>
+<h3 id="1-3-最终版完整原理图（可下载矢量-PDF）"><a href="#1-3-最终版完整原理图（可下载矢量-PDF）" class="headerlink" title="1.3 最终版完整原理图（可下载矢量 PDF）"></a>1.3 最终版完整原理图（可下载矢量 PDF）</h3><p>完整最终版原理图矢量 PDF 点击下载：<a href="schematic_final.pdf">schematic_final.pdf</a></p>
 <p><img src="/2026/12/26/three-port-cllc-pcb-design/schematic_preview.jpg" srcset="/img/loading.gif" lazyload alt="三端口 CLLC 最终版完整原理图"></p>
 <blockquote>
 <p><strong>复习提醒</strong>：原理图右下角注释区写有“T1 同名端 <code>1 / 2 / 8</code>”，而变压器封装与绕组接线为原边 <code>1–6</code>、副边一 <code>12–11</code>、副边二 <code>8–7</code>，因此实际同名端应核对 <strong><code>1 / 12 / 8</code></strong>（注释中的 <code>2</code> 可能是 <code>12</code> 的笔误，焊接前与首次低压上电务必用示波器或同名端测试法确认相位极性）。</p>
 </blockquote>
-<h3 id="1-3-四域隔离系统架构"><a href="#1-3-四域隔离系统架构" class="headerlink" title="1.3 四域隔离系统架构"></a>1.3 四域隔离系统架构</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><code class="hljs text">[100V DC 输入]<br>  DC_P1 ─┬─ F1(5A快熔) ─ VIN_FUSE ─ U14(CC6920BSO-5A) ─ VIN100 ─┬─ C6(47uF)//C5(100nF) ─ 原边全桥(Q1~Q4) ─ L4/C7,C9,C8<br>         │                           │ (3500Vrms隔离)           └─ R9(47k/1W泄放)        (参考地: GND-P)        │<br>         │                           ▼                                                                        │<br>         │                     R55(100Ω)/C1(1nF) → ADC_IIN                                              ┌─────┴─────┐<br>         │                                                                                              │  T1 三绕组 │<br>         │                                                                                              │  PQ35/35   │<br>         │                                                                                              │  14:14:14  │<br>         │                                                                                              └──┬─────┬──┘<br>         │                     ┌───────────────────────────────────────────────────────────────────────────┘     └─────────────────────────────────────────┐<br>         │                     ▼                                                                                                                           ▼<br>         │           L1/C10,C3,C4 ─ 副边1全桥(Q5~Q8) ─ C15(47uF)//C16(100nF) ─ OUT+1/OUT-1          L2/C13,C11,C12 ─ 副边2全桥(Q9~Q12) ─ C14(47uF)//C17(100nF) ─ OUT+2/OUT-2<br>         │                          (参考地: GND-S)           │                                                      (参考地: GND-D)           │<br>         │                                          R1(220k)+R2(220k) / R12(10k)                                                     R3(220k)+R11(220k) / R4(10k)<br>         │                                                    │                                                                                │<br>         │                                              U10(AMC1311B) ← U8(+5V_S)                                                        U11(AMC1311B) ← U9(+5V_D)<br>         │                                                    │ (隔离差分输出)                                                                  │ (隔离差分输出)<br>         │                                              U12(TLV9001) → R16/C62 → ADC_VO1                                                 U13(TLV9001) → R10/C70 → ADC_VO2<br>         │                                                    ▼                                                                                ▼<br>         └─────────────────── [控制域 SGND / AGND_DSP (仅在 R117 0Ω 处单点相连)] ← 6× NSi6602A 隔离驱动 (U1~U6) ← H1(2×25P) ← F28335<br></code></pre></td></tr></table></figure>
+<h3 id="1-4-四域隔离系统架构"><a href="#1-4-四域隔离系统架构" class="headerlink" title="1.4 四域隔离系统架构"></a>1.4 四域隔离系统架构</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><code class="hljs text">[100V DC 输入]<br>  DC_P1 ─┬─ F1(5A快熔) ─ VIN_FUSE ─ U14(CC6920BSO-5A) ─ VIN100 ─┬─ C6(47uF)//C5(100nF) ─ 原边全桥(Q1~Q4) ─ L4/C7,C9,C8<br>         │                           │ (3500Vrms隔离)           └─ R9(47k/1W泄放)        (参考地: GND-P)        │<br>         │                           ▼                                                                        │<br>         │                     R55(100Ω)/C1(1nF) → ADC_IIN                                              ┌─────┴─────┐<br>         │                                                                                              │  T1 三绕组 │<br>         │                                                                                              │  PQ35/35   │<br>         │                                                                                              │  14:14:14  │<br>         │                                                                                              └──┬─────┬──┘<br>         │                     ┌───────────────────────────────────────────────────────────────────────────┘     └─────────────────────────────────────────┐<br>         │                     ▼                                                                                                                           ▼<br>         │           L1/C10,C3,C4 ─ 副边1全桥(Q5~Q8) ─ C15(47uF)//C16(100nF) ─ OUT+1/OUT-1          L2/C13,C11,C12 ─ 副边2全桥(Q9~Q12) ─ C14(47uF)//C17(100nF) ─ OUT+2/OUT-2<br>         │                          (参考地: GND-S)           │                                                      (参考地: GND-D)           │<br>         │                                          R1(220k)+R2(220k) / R12(10k)                                                     R3(220k)+R11(220k) / R4(10k)<br>         │                                                    │                                                                                │<br>         │                                              U10(AMC1311B) ← U8(+5V_S)                                                        U11(AMC1311B) ← U9(+5V_D)<br>         │                                                    │ (隔离差分输出)                                                                  │ (隔离差分输出)<br>         │                                              U12(TLV9001) → R16/C62 → ADC_VO1                                                 U13(TLV9001) → R10/C70 → ADC_VO2<br>         │                                                    ▼                                                                                ▼<br>         └─────────────────── [控制域 SGND / AGND_DSP (仅在 R117 0Ω 处单点相连)] ← 6× NSi6602A 隔离驱动 (U1~U6) ← H1(2×25P) ← F28335<br></code></pre></td></tr></table></figure>
 
 <p>四个彼此电气隔离的参考地：</p>
 <ul>
@@ -378,10 +422,10 @@
 <li><strong><code>GND-D</code>（副边 2 功率地）</strong>：接 <code>OUT-2</code>、副边 2 下管 <code>Q10/Q12</code> 源极、驱动 <code>U5/U6</code> 副边地、<code>T6</code>（<code>+12V_D</code>）地、<code>U9</code>（<code>TLV76050</code>）地、<code>U11</code> 高压侧地。</li>
 <li><strong>控制域地（<code>SGND</code> 与 <code>AGND_DSP</code>）</strong>：<code>SGND</code> 接 <code>T7</code>（<code>3V3_DSP</code>）、<code>H1</code> 与 <code>U1–U6</code> 原边逻辑地；<code>AGND_DSP</code> 接 <code>U14</code>、<code>U10/U11</code> 输出侧与 <code>U12/U13</code> 模拟调理地。两者全板仅在 <strong><code>R117</code>（<code>0 Ω</code>）</strong> 处单点桥接，防止驱动数字开关噪声污染模拟采样基准。</li>
 </ul>
-<h3 id="1-4-基波等效分析（FHA）核心参数手算"><a href="#1-4-基波等效分析（FHA）核心参数手算" class="headerlink" title="1.4 基波等效分析（FHA）核心参数手算"></a>1.4 基波等效分析（FHA）核心参数手算</h3><p>复习 CLLC &#x2F; LLC 谐振变换器时，最直观的方法是用 <strong>基波近似法（First Harmonic Approximation, FHA）</strong> 把全桥方波等效为基波正弦源，把后级整流全桥和负载 <code>R_L</code> 等效为交流电阻 <code>R_ac</code>：</p>
+<h3 id="1-5-基波等效分析（FHA）核心参数手算"><a href="#1-5-基波等效分析（FHA）核心参数手算" class="headerlink" title="1.5 基波等效分析（FHA）核心参数手算"></a>1.5 基波等效分析（FHA）核心参数手算</h3><p>复习 CLLC &#x2F; LLC 谐振变换器时，最直观的方法是用 <strong>基波近似法（First Harmonic Approximation, FHA）</strong> 把全桥方波等效为基波正弦源，把后级整流全桥和负载 <code>R_L</code> 等效为交流电阻 <code>R_ac</code>：</p>
 <figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br></pre></td><td class="code"><pre><code class="hljs text">1) 串联谐振频率（不计励磁电感 L_m 参与）:<br>   f_r = 1 ÷ (2 × π × √(L_r × C_r))<br>       = 1 ÷ (2 × π × √(10 × 10⁻⁶ × 247 × 10⁻⁹))<br>       ≈ 101,268 Hz ≈ 101.3 kHz<br><br>2) 谐振槽特征阻抗 Z_0:<br>   Z_0 = √(L_r ÷ C_r)<br>       = √(10 × 10⁻⁶ ÷ 247 × 10⁻⁹)<br>       ≈ 6.36 Ω<br><br>3) 单路副边等效交流负载电阻 R_ac（全桥基波折算系数为 8/π² ≈ 0.8106）:<br>   以中间工作点 50 V / 100 W 为例:<br>   R_L = V_out² ÷ P_out = 50² ÷ 100 = 25 Ω<br>   R_ac = (8 ÷ π²) × R_L ≈ 0.8106 × 25 ≈ 20.26 Ω<br><br>   对比两端边界:<br>   - 40 V / 100 W: R_L = 16 Ω → R_ac ≈ 12.97 Ω<br>   - 60 V / 100 W: R_L = 36 Ω → R_ac ≈ 29.18 Ω<br><br>4) 品质因数 Q（反映负载轻重与增益曲线陡峭度）:<br>   Q = Z_0 ÷ R_ac<br>   - 50 V / 100 W: Q ≈ 6.36 ÷ 20.26 ≈ 0.314<br>   - 40 V / 100 W: Q ≈ 6.36 ÷ 12.97 ≈ 0.491（重载，曲线更陡，频率调节范围更宽）<br>   - 60 V / 100 W: Q ≈ 6.36 ÷ 29.18 ≈ 0.218（轻载，增益变化相对平缓）<br><br>5) 电感比 k（励磁电感与谐振电感之比）:<br>   k = L_m ÷ L_r<br>   若 L_m 选 80–150 µH、L_r = 10 µH，则 k ≈ 8–15<br>   - k 越小: 励磁电流越大，死区内抽干 MOS 结电容（实现 ZVS）越容易，但导通环流损耗越大；<br>   - k 越大: 环流小、效率高，但调频降增益范围变窄、轻载 ZVS 变难。<br></code></pre></td></tr></table></figure>
 
-<h3 id="1-5-三个工作区与-1-1-1-降压稳压原理"><a href="#1-5-三个工作区与-1-1-1-降压稳压原理" class="headerlink" title="1.5 三个工作区与 1 : 1 : 1 降压稳压原理"></a>1.5 三个工作区与 <code>1 : 1 : 1</code> 降压稳压原理</h3><p>很多初学者容易卡在：“<strong>变压器匝比明明是 1:1:1，输出怎么降成 40–60 V？</strong>”</p>
+<h3 id="1-6-三个工作区与-1-1-1-降压稳压原理"><a href="#1-6-三个工作区与-1-1-1-降压稳压原理" class="headerlink" title="1.6 三个工作区与 1 : 1 : 1 降压稳压原理"></a>1.6 三个工作区与 <code>1 : 1 : 1</code> 降压稳压原理</h3><p>很多初学者容易卡在：“<strong>变压器匝比明明是 1:1:1，输出怎么降成 40–60 V？</strong>”</p>
 <p>核心在于谐振变换器的增益 <code>M</code> 并不是固定的匝比 <code>n</code>，而是随归一化频率 <code>f_n = f_s / f_r</code> 和副边移相角变化的动态函数：</p>
 <table>
 <thead>
@@ -417,7 +461,7 @@
 <li>引入副边全控有源桥后，通过 <strong>PFM（决定整体能量基调并保 ZVS）+ 副边各桥相对于原边的外移相&#x2F;桥臂内移相（改变各自端口等效阻抗与功率流向）</strong>，就能在同一颗磁芯上实现 <strong>双路独立闭环稳压</strong>，同时完整保留三端口双向功率传输能力。</li>
 <li><strong>权衡复盘</strong>：<code>1:1:1</code> 适合双向实验与对称 CLLC 建模，但如果未来明确只做 <code>100 V → 40–60 V</code> 单向降压，把匝比改成 <code>1 : 0.5 : 0.5</code> 或 <code>1 : 0.6 : 0.6</code> 会让额定点贴近 <code>f_s ≈ f_r</code>，环流和磁损能大幅下降。</li>
 </ul>
-<h3 id="1-6-为什么原边只要-2-路-PWM，而每个副边要-4-路独立-PWM？"><a href="#1-6-为什么原边只要-2-路-PWM，而每个副边要-4-路独立-PWM？" class="headerlink" title="1.6 为什么原边只要 2 路 PWM，而每个副边要 4 路独立 PWM？"></a>1.6 为什么原边只要 2 路 PWM，而每个副边要 4 路独立 PWM？</h3><p>查看原理图 <code>U1–U6</code> 的输入信号就能立刻看懂控制自由度：</p>
+<h3 id="1-7-为什么原边只要-2-路-PWM，而每个副边要-4-路独立-PWM？"><a href="#1-7-为什么原边只要-2-路-PWM，而每个副边要-4-路独立-PWM？" class="headerlink" title="1.7 为什么原边只要 2 路 PWM，而每个副边要 4 路独立 PWM？"></a>1.7 为什么原边只要 2 路 PWM，而每个副边要 4 路独立 PWM？</h3><p>查看原理图 <code>U1–U6</code> 的输入信号就能立刻看懂控制自由度：</p>
 <ul>
 <li><strong>原边全桥（<code>U1/U2</code>）</strong>：始终以 <code>50%</code> 占空比固定对角互补导通（<code>Q1/Q4</code> 同组、<code>Q2/Q3</code> 同组），因此只需要 <strong><code>PWMQ1_4</code>、<code>PWMQ2_3</code></strong> 一对互补 PWM！</li>
 <li><strong>副边 1 全桥（<code>U3/U4</code>）与副边 2 全桥（<code>U5/U6</code>）</strong>：除了需要与原边同步移相，还要支持桥臂内移相（3 电平占空比调制，扩展软开关和宽调压范围），因此每路副边接了 <strong>4 路独立 PWM</strong>（<code>PWMS1–4</code>、<code>PWMD1–4</code>）。</li>
@@ -851,11 +895,11 @@
       
         <a href="/tags/%E7%A1%AC%E4%BB%B6%E8%AE%BE%E8%AE%A1/" class="print-no-link">#硬件设计</a>
       
+        <a href="/tags/PCB%E8%AE%BE%E8%AE%A1/" class="print-no-link">#PCB设计</a>
+      
         <a href="/tags/%E7%94%B5%E5%8A%9B%E7%94%B5%E5%AD%90/" class="print-no-link">#电力电子</a>
       
         <a href="/tags/CLLC/" class="print-no-link">#CLLC</a>
-      
-        <a href="/tags/PCB%E8%AE%BE%E8%AE%A1/" class="print-no-link">#PCB设计</a>
       
         <a href="/tags/%E5%BC%80%E5%85%B3%E7%94%B5%E6%BA%90/" class="print-no-link">#开关电源</a>
       
