@@ -128,17 +128,29 @@
       + '</g>';
   }
 
-  function drawBreaker(id, x, y, state, result) {
+  function drawBreaker(id, x, y, state, result, opts) {
+    opts = opts || {};
     var b = data.BREAKERS[id];
     var on = state.breakers[id] && state.breakers[id].closed && !(result.effectiveBreakers[id]);
     var trip = !!(result.effectiveBreakers[id]);
     var col = trip ? '#ef4444' : (on ? '#22c55e' : '#64748b');
     var topLbl = id + (trip ? ' 跳' : '');
+    var labelPos = opts.labelPos || 'tb';
+    var lblSvg = '';
+    if (labelPos === 'left') {
+      lblSvg = '<text class="probe-label" x="-30" y="-1" text-anchor="end">' + esc(topLbl) + '</text>'
+        + (b ? '<text class="probe-label" x="-30" y="11" text-anchor="end" style="font-size:8.5px;fill:#94a3b8;">' + esc(b.rating) + '</text>' : '');
+    } else if (labelPos === 'right') {
+      lblSvg = '<text class="probe-label" x="30" y="-1" text-anchor="start">' + esc(topLbl) + '</text>'
+        + (b ? '<text class="probe-label" x="30" y="11" text-anchor="start" style="font-size:8.5px;fill:#94a3b8;">' + esc(b.rating) + '</text>' : '');
+    } else {
+      lblSvg = '<text class="probe-label" y="-19" text-anchor="middle">' + esc(topLbl) + '</text>'
+        + (b ? '<text class="probe-label" y="25" text-anchor="middle" style="font-size:8.5px;fill:#94a3b8;">' + esc(b.rating) + '</text>' : '');
+    }
     return '<g class="probe-node" data-breaker-id="' + esc(id) + '" transform="translate(' + x + ',' + y + ')">'
       + '<rect x="-25" y="-14" width="50" height="28" rx="4" fill="' + (trip ? '#2e0d12' : '#0f172a') + '" stroke="' + col + '" stroke-width="1.6"/>'
       + '<line x1="-10" y1="0" x2="10" y2="' + (on ? '0' : '-7') + '" stroke="' + col + '" stroke-width="2.2"/>'
-      + '<text class="probe-label" y="-19" text-anchor="middle">' + esc(topLbl) + '</text>'
-      + (b ? '<text class="probe-label" y="25" text-anchor="middle" style="font-size:8.5px;fill:#94a3b8;">' + esc(b.rating) + '</text>' : '')
+      + lblSvg
       + '</g>';
   }
 
@@ -223,8 +235,8 @@
     s += drawWire('+111', [[160, 308], [244, 308]], result, { lx: 202, ly: 300 });
     s += drawWire('-111', [[160, 338], [244, 338]], result, { lx: 202, ly: 356, width: 3.4 });
     s += drawBox(244, 286, 146, 74, 'DC110V 控制母线', 'Q19/Q4/SA1/SA2', result.dc110.ctrl111Alive ? 'on' : 'fault');
-    s += drawWire('+112', [[317, 360], [317, 466], [490, 466]], result, { lx: 404, ly: 458 });
-    s += drawWire('-112', [[284, 360], [284, 496], [490, 496]], result, { lx: 404, ly: 514, width: 3.2 });
+    s += drawWire('+112', [[390, 326], [420, 326], [420, 466], [490, 466]], result, { lx: 454, ly: 458 });
+    s += drawWire('-112', [[390, 344], [406, 344], [406, 496], [490, 496]], result, { lx: 454, ly: 514, width: 3.2 });
     s += drawBox(490, 456, 166, 56, '空调控制回路', 'KA3/KA4/KM11~29', result.dc110.hvacCtrlAlive ? 'on' : 'fault');
 
     // DY1 与 PLC1/PLC2
@@ -254,7 +266,7 @@
     s += drawWire('+601', [[126, 122], [216, 122]], result, { lx: 171, ly: 113, showVolt: true });
     s += drawWire('-601', [[126, 158], [216, 158]], result, { lx: 171, ly: 175 });
     s += drawBreaker('Q1', 242, 140, state, result);
-    s += drawWire('+611', [[268, 122], [368, 122]], result, { lx: 318, ly: 113, showVolt: true });
+    s += drawWire('+611', [[268, 122], [368, 122]], result, { lx: 318, ly: 143, showVolt: true });
     s += drawWire('-611', [[268, 158], [368, 158]], result, { lx: 318, ly: 175 });
     s += '<g class="wire-group" data-wire-id="KM1_COIL"><title>KM1 I路主接触器 — 点击设定线圈断路/粘连/反馈故障</title>';
     s += drawBox(368, 104, 88, 72, 'KM1', result.dc600.km1On ? '吸合' : '释放', result.dc600.km1On ? 'on' : '');
@@ -274,12 +286,12 @@
     s += drawWire('-602', [[126, 280], [216, 280]], result, { lx: 171, ly: 297 });
     s += drawBreaker('Q2', 242, 262, state, result);
     s += drawWire('+621', [[268, 244], [368, 244]], result, { lx: 318, ly: 235, showVolt: true });
-    s += drawWire('-621', [[268, 280], [368, 280]], result, { lx: 318, ly: 297 });
+    s += drawWire('-621', [[268, 280], [368, 280]], result, { lx: 296, ly: 297 });
     s += drawBox(368, 226, 88, 72, 'KM2', result.dc600.km2On ? '吸合' : '释放', result.dc600.km2On ? 'on' : '');
 
     // 汇流母线 +600 / -600
     s += drawWire('+600', [[456, 122], [548, 122], [548, 244], [456, 244]], result, { lx: 502, ly: 112, width: 3.5, showVolt: true });
-    s += drawWire('-600', [[456, 158], [514, 158], [514, 280], [456, 280]], result, { lx: 486, ly: 175, width: 3.5 });
+    s += drawWire('-600', [[456, 158], [514, 158], [514, 280], [456, 280]], result, { lx: 486, ly: 175, anchor: 'end', width: 3.5 });
 
     // 分支: Q3 车下电源箱总开关(原图 2B: +631/-631 → Q3 → +603/-603 → NBQ1/NBQ2/CDQ)
     s += drawWire('+631', [[548, 122], [634, 122]], result, { lx: 590, ly: 113 });
@@ -329,7 +341,7 @@
     s += drawWire('200', [[376, 496], [376, 514], [120, 514], [120, 496]], result, { lx: 248, ly: 509 });
 
     s += drawProbePoint('+600', 548, 122, '', state._probes, 'top');
-    s += drawProbePoint('-600', 514, 158, '-600', state._probes, 'bottom');
+    s += drawProbePoint('-600', 514, 158, '', state._probes, 'bottom');
     s += drawProbePoint('PE', 44, 544, 'PE地', state._probes, 'right');
 
     return { vb: '0 0 900 560', svg: s };
@@ -349,9 +361,9 @@
 
     // 逆变器2 -> 隔离变压器
     s += drawBox(24, 118, 112, 114, '逆变器 NBQ2', 'DC600→AC380V', an.sourceOk ? 'on' : 'fault');
-    s += drawWire('U2', [[136, 138], [214, 138]], result, { lx: 175, ly: 130 });
-    s += drawWire('V2', [[136, 174], [214, 174]], result, { lx: 175, ly: 166 });
-    s += drawWire('W2', [[136, 210], [214, 210]], result, { lx: 175, ly: 202 });
+    s += drawWire('U2', [[136, 138], [214, 138]], result, { lx: 154, ly: 130 });
+    s += drawWire('V2', [[136, 174], [214, 174]], result, { lx: 154, ly: 166 });
+    s += drawWire('W2', [[136, 210], [214, 210]], result, { lx: 154, ly: 202 });
 
     s += drawBox(214, 114, 116, 152, '隔离变压器', '二次星形带N3', an.sourceOk ? 'on' : 'fault');
 
@@ -364,7 +376,7 @@
     // 支路 1: 排风机 PFJ (Q5 2极空开: U3->U7 与 N3->N7 均穿过 Q5! 原图 2D)
     s += '<line x1="522" y1="136" x2="522" y2="334" stroke="' + wireVisual('U3', result).color + '" stroke-width="2.6"/>';
     s += '<line x1="546" y1="252" x2="546" y2="334" stroke="' + wireVisual('N3', result).color + '" stroke-width="3"/>';
-    s += drawBreaker('Q5', 534, 348, state, result);
+    s += drawBreaker('Q5', 534, 348, state, result, { labelPos: 'left' });
     s += drawWire('U7', [[522, 362], [522, 424]], result, { lx: 514, ly: 400, anchor: 'end', width: 2.6 });
     s += drawWire('N7', [[546, 362], [546, 424]], result, { lx: 556, ly: 400, anchor: 'start', width: 2.8 });
     s += drawBox(484, 424, 114, 60, '排风机 PFJ', an.pfjRunning ? '运行 (220V)' : (an.pfjN7Voltage > 50 ? '停转! N7=220V' : '停机'), an.pfjN7Voltage > 50 ? 'warn' : (an.pfjRunning ? 'on' : ''));
@@ -374,7 +386,7 @@
     s += '<line x1="668" y1="174" x2="668" y2="334" stroke="' + wireVisual('V3', result).color + '" stroke-width="2.2"/>';
     s += '<line x1="680" y1="212" x2="680" y2="334" stroke="' + wireVisual('W3', result).color + '" stroke-width="2.2"/>';
     s += '<line x1="692" y1="252" x2="692" y2="334" stroke="' + wireVisual('N3', result).color + '" stroke-width="2.8"/>';
-    s += drawBreaker('Q17', 674, 348, state, result);
+    s += drawBreaker('Q17', 674, 348, state, result, { labelPos: 'left' });
     s += drawWire('U31', [[656, 362], [656, 424]], result, { hideLabel: true, width: 2.2 });
     s += drawWire('V31', [[668, 362], [668, 424]], result, { hideLabel: true, width: 2.2 });
     s += drawWire('W31', [[680, 362], [680, 424]], result, { hideLabel: true, width: 2.2 });
@@ -387,7 +399,7 @@
     s += '<line x1="808" y1="174" x2="808" y2="334" stroke="' + wireVisual('V3', result).color + '" stroke-width="2.2"/>';
     s += '<line x1="820" y1="212" x2="820" y2="334" stroke="' + wireVisual('W3', result).color + '" stroke-width="2.2"/>';
     s += '<line x1="832" y1="252" x2="832" y2="334" stroke="' + wireVisual('N3', result).color + '" stroke-width="2.8"/>';
-    s += drawBreaker('Q22', 814, 348, state, result);
+    s += drawBreaker('Q22', 814, 348, state, result, { labelPos: 'left' });
     s += drawWire('U32', [[796, 362], [796, 424]], result, { hideLabel: true, width: 2.2 });
     s += drawWire('V32', [[808, 362], [808, 424]], result, { hideLabel: true, width: 2.2 });
     s += drawWire('W32', [[820, 362], [820, 424]], result, { hideLabel: true, width: 2.2 });
@@ -399,13 +411,13 @@
     var q6UpUCol = wireVisual('U2', result).color;
     var q6UpVCol = wireVisual('V2', result).color;
     var q6UpWCol = wireVisual('W2', result).color;
-    s += '<path d="M168,138 L168,266" fill="none" stroke="' + q6UpUCol + '" stroke-width="2.2"/>';
-    s += '<path d="M178,174 L178,266" fill="none" stroke="' + q6UpVCol + '" stroke-width="2.2"/>';
-    s += '<path d="M188,210 L188,266" fill="none" stroke="' + q6UpWCol + '" stroke-width="2.2"/>';
-    s += drawBreaker('Q6', 178, 280, state, result);
-    s += drawWire('U34', [[168, 294], [168, 318], [142, 318]], result, { lx: 214, ly: 321, anchor: 'start', width: 2.2 });
-    s += drawWire('V34', [[178, 294], [178, 333], [142, 333]], result, { lx: 214, ly: 336, anchor: 'start', width: 2.2 });
-    s += drawWire('W34', [[188, 294], [188, 348], [142, 348]], result, { lx: 214, ly: 351, anchor: 'start', width: 2.2 });
+    s += '<path d="M176,138 L176,266" fill="none" stroke="' + q6UpUCol + '" stroke-width="2.2"/>';
+    s += '<path d="M186,174 L186,266" fill="none" stroke="' + q6UpVCol + '" stroke-width="2.2"/>';
+    s += '<path d="M196,210 L196,266" fill="none" stroke="' + q6UpWCol + '" stroke-width="2.2"/>';
+    s += drawBreaker('Q6', 186, 280, state, result, { labelPos: 'right' });
+    s += drawWire('U34', [[176, 294], [176, 318], [142, 318]], result, { lx: 214, ly: 321, anchor: 'start', width: 2.2 });
+    s += drawWire('V34', [[186, 294], [186, 333], [142, 333]], result, { lx: 214, ly: 336, anchor: 'start', width: 2.2 });
+    s += drawWire('W34', [[196, 294], [196, 348], [142, 348]], result, { lx: 214, ly: 351, anchor: 'start', width: 2.2 });
     s += drawBox(24, 304, 118, 62, '电开水炉', an.boilerOk ? '运行 (380V)' : '失电/分闸', an.boilerOk ? 'on' : 'warn');
 
     s += drawBox(24, 412, 134, 72, '单相逆变器', 'DC110→AC220V 1~', result.dc110.czPowerOk ? 'on' : 'warn');
@@ -441,13 +453,13 @@
 
     // 支路 1: 供电请求/允许 (原图 4A: 198 -> VD0 -> 198A -> KM3)
     s += '<line x1="94" y1="82" x2="94" y2="124" stroke="' + wireVisual('+111', result).color + '" stroke-width="2.5"/>';
-    s += drawBreaker('Q18', 94, 138, state, result);
+    s += drawBreaker('Q18', 94, 138, state, result, { labelPos: 'left' });
     s += drawWire('+141', [[94, 152], [94, 214]], result, { lx: 84, ly: 190, anchor: 'end' });
     s += drawBox(42, 214, 104, 50, 'VD1 / SB2', '去干线41请求', '');
     s += '<g class="wire-group" data-wire-id="VD0_DIODE"><title>VD0 隔离二极管 (198→198A) — 点击设开路</title>';
-    s += drawBox(158, 136, 64, 28, 'VD0', '198→198A', result.wireStatus.VD0_DIODE && result.wireStatus.VD0_DIODE.fault === 'open' ? 'fault' : '', 4);
+    s += drawBox(158, 136, 64, 34, 'VD0', '198→198A', result.wireStatus.VD0_DIODE && result.wireStatus.VD0_DIODE.fault === 'open' ? 'fault' : '', 4);
     s += '</g>';
-    s += drawWire('198A', [[190, 164], [190, 314]], result, { lx: 198, ly: 242, anchor: 'start' });
+    s += drawWire('198A', [[190, 170], [190, 314]], result, { lx: 198, ly: 242, anchor: 'start' });
     s += drawBox(142, 314, 96, 56, 'KM3 线圈', result.dc600.km3Energized ? '供电允许 ON' : '失电释放', result.dc600.km3Energized ? 'on' : 'fault');
     s += '<line x1="190" y1="370" x2="190" y2="482" stroke="' + wireVisual('-111', result).color + '" stroke-width="2.5"/>';
 
@@ -494,7 +506,7 @@
     s += drawProbePoint('KM1_A1', 258, 424, 'A1', state._probes, 'left');
     s += drawProbePoint('KM1_A2', 306, 464, 'A2', state._probes, 'left');
     s += drawProbePoint('Q4_3', 500, 104, 'Q4_3', state._probes, 'top');
-    s += drawProbePoint('Q4_4', 488, 188, 'Q4_4', state._probes, 'left');
+    s += drawProbePoint('Q4_4', 488, 188, 'Q4_4', state._probes, 'right');
     s += drawProbePoint('+112', 576, 206, '', state._probes, 'top');
     s += drawProbePoint('-112', 576, 412, '', state._probes, 'bottom');
     s += drawProbePoint('198A', 190, 196, '', state._probes, 'right');
@@ -522,21 +534,27 @@
       s += '<g class="wire-group" data-wire-id="' + wireId + '"><rect x="' + (x - 28) + '" y="' + (y - 9) + '" width="56" height="18" rx="3" fill="' + (ok ? '#0e221b' : '#18181b') + '" stroke="' + (ok ? '#22c55e' : '#64748b') + '" stroke-width="1.1"/><text x="' + x + '" y="' + (y + 3) + '" text-anchor="middle" fill="#e2e8f0" font-size="8" font-family="monospace">' + txt + '</text></g>';
     };
 
-    s += drawWire('U11', [[166, 126], [268, 126]], result, { hideLabel: true });
+    s += drawWire('U11', [[166, 126], [188, 126]], result, { hideLabel: true });
+    s += drawWire('U11', [[244, 126], [268, 126]], result, { hideLabel: true });
     drawHvacTag(216, 126, 'KM11/FR11', 'FR11_NC', cs.m11);
     s += drawBox(268, 102, 156, 44, 'M11/M12 通风机1', cs.m11 ? '运行中' : '停机', cs.m11 ? 'on' : '');
 
-    s += drawWire('U14', [[166, 182], [268, 182]], result, { hideLabel: true });
+    s += drawWire('U14', [[166, 182], [188, 182]], result, { hideLabel: true });
+    s += drawWire('U14', [[244, 182], [268, 182]], result, { hideLabel: true });
     drawHvacTag(216, 182, 'KM14/FR14', 'FR14_NC', cs.m14);
     s += drawBox(268, 160, 156, 44, 'M14 冷凝风机14', cs.m14 ? '运行中' : '停机', cs.m14 ? 'on' : '');
 
-    s += drawWire('U16', [[166, 228], [268, 228]], result, { hideLabel: true });
-    s += drawWire('V16', [[166, 238], [268, 238]], result, { hideLabel: true });
-    s += drawWire('W16', [[166, 248], [268, 248]], result, { hideLabel: true });
+    s += drawWire('U16', [[166, 228], [188, 228]], result, { hideLabel: true });
+    s += drawWire('U16', [[244, 228], [268, 228]], result, { hideLabel: true });
+    s += drawWire('V16', [[166, 238], [188, 238]], result, { hideLabel: true });
+    s += drawWire('V16', [[244, 238], [268, 238]], result, { hideLabel: true });
+    s += drawWire('W16', [[166, 248], [188, 248]], result, { hideLabel: true });
+    s += drawWire('W16', [[244, 248], [268, 248]], result, { hideLabel: true });
     drawHvacTag(216, 238, 'KM16/FA16', 'KM16_MAIN_U', cs.m16);
     s += drawBox(268, 216, 156, 44, 'M16 压缩机1-1', result.hvac.comp11Fault ? '缺相过载 ' + result.hvac.comp11Current.toFixed(1) + 'A!' : (cs.m16 ? '运行 8.2A' : '停机'), result.hvac.comp11Fault ? 'fault' : (cs.m16 ? 'on' : ''));
 
-    s += drawWire('U17', [[166, 288], [268, 288]], result, { hideLabel: true });
+    s += drawWire('U17', [[166, 288], [188, 288]], result, { hideLabel: true });
+    s += drawWire('U17', [[244, 288], [268, 288]], result, { hideLabel: true });
     drawHvacTag(216, 288, 'KM17/FA17', 'U17', cs.m17);
     s += drawBox(268, 268, 156, 40, 'M17 压缩机1-2', cs.m17 ? '运行' : '停机', cs.m17 ? 'on' : '');
 
@@ -549,24 +567,28 @@
     s += '<line x1="574" y1="126" x2="600" y2="126" stroke="' + q21BusCol + '" stroke-width="2.6"/>';
     s += '<line x1="600" y1="126" x2="600" y2="288" stroke="' + q21BusCol + '" stroke-width="2.6"/>';
 
-    s += '<line x1="600" y1="126" x2="702" y2="126" stroke="' + q21BusCol + '" stroke-width="2.2"/>';
+    s += '<line x1="600" y1="126" x2="622" y2="126" stroke="' + q21BusCol + '" stroke-width="2.2"/>';
+    s += '<line x1="678" y1="126" x2="702" y2="126" stroke="' + q21BusCol + '" stroke-width="2.2"/>';
     drawHvacTag(650, 126, 'KM21/FR21', 'FR21_NC', cs.m21);
     s += drawBox(702, 102, 156, 44, 'M21/M22 通风机2', cs.m21 ? '运行中' : '停机', cs.m21 ? 'on' : '');
-    s += '<line x1="600" y1="182" x2="702" y2="182" stroke="' + q21BusCol + '" stroke-width="2.2"/>';
+    s += '<line x1="600" y1="182" x2="622" y2="182" stroke="' + q21BusCol + '" stroke-width="2.2"/>';
+    s += '<line x1="678" y1="182" x2="702" y2="182" stroke="' + q21BusCol + '" stroke-width="2.2"/>';
     drawHvacTag(650, 182, 'KM24/FR24', 'FR24_NC', cs.m24);
     s += drawBox(702, 160, 156, 44, 'M24 冷凝风机24', cs.m24 ? '运行中' : '停机', cs.m24 ? 'on' : '');
-    s += drawWire('U26', [[600, 238], [702, 238]], result, { hideLabel: true });
+    s += drawWire('U26', [[600, 238], [622, 238]], result, { hideLabel: true });
+    s += drawWire('U26', [[678, 238], [702, 238]], result, { hideLabel: true });
     drawHvacTag(650, 238, 'KM26/FA26', 'KM26_MAIN_U', cs.m26);
     s += drawBox(702, 216, 156, 44, 'M26 压缩机2-1', cs.m26 ? '运行中' : '停机', cs.m26 ? 'on' : '');
-    s += drawWire('U27', [[600, 288], [702, 288]], result, { hideLabel: true });
+    s += drawWire('U27', [[600, 288], [622, 288]], result, { hideLabel: true });
+    s += drawWire('U27', [[678, 288], [702, 288]], result, { hideLabel: true });
     drawHvacTag(650, 288, 'KM27/FA27', 'U27', cs.m27);
     s += drawBox(702, 268, 156, 40, 'M27 压缩机2-2', cs.m27 ? '运行' : '停机', cs.m27 ? 'on' : '');
 
     // 底部: DY1 (在线 FU16(5A)) + PLC1 + PLC2 + PT100
     s += drawBox(24, 396, 134, 96, 'DY1 电源模块', 'DC110→±12/24V', result.plc.alive ? 'on' : 'fault');
     s += '<line x1="91" y1="320" x2="91" y2="338" stroke="' + wireVisual('+114', result).color + '" stroke-width="2.4"/>';
-    s += drawBreaker('FU16', 91, 352, state, result);
-    s += drawWire('+114', [[91, 366], [91, 396]], result, { lx: 122, ly: 384, anchor: 'start' });
+    s += drawBreaker('FU16', 91, 352, state, result, { labelPos: 'right' });
+    s += drawWire('+114', [[91, 366], [91, 396]], result, { lx: 82, ly: 384, anchor: 'end' });
     s += drawWire('+24V', [[158, 412], [312, 412]], result, { lx: 235, ly: 404, showVolt: true });
     s += drawWire('-24V', [[158, 444], [312, 444]], result, { lx: 235, ly: 436, width: 3.5 });
     s += drawWire('AGND', [[158, 476], [312, 476]], result, { lx: 235, ly: 494 });
@@ -641,7 +663,8 @@
     var col1Cold = s1.running ? '#38bdf8' : '#475569';
 
     s += '<path d="M210,92 L620,92" fill="none" stroke="' + col1Hot + '" stroke-width="3.2" class="' + pipe1Hot + '"/>';
-    s += '<path d="M620,142 L476,142 L476,166" fill="none" stroke="' + col1Liq + '" stroke-width="2.8" class="' + pipe1Liq + '"/>';
+    s += '<path d="M620,142 L588,142" fill="none" stroke="' + col1Liq + '" stroke-width="2.8" class="' + pipe1Liq + '"/>';
+    s += '<path d="M506,142 L476,142 L476,166" fill="none" stroke="' + col1Liq + '" stroke-width="2.8" class="' + pipe1Liq + '"/>';
     s += '<path d="M476,166 L440,166 L440,204" fill="none" stroke="' + col1Cold + '" stroke-width="2.8" class="' + pipe1Cold + '"/>';
     s += '<path d="M384,204 L384,152 L184,152 L184,118" fill="none" stroke="' + col1Cold + '" stroke-width="2.8" class="' + pipe1Cold + '"/>';
 
@@ -654,7 +677,8 @@
     var col2Cold = s2.running ? '#38bdf8' : '#475569';
 
     s += '<path d="M210,378 L620,378" fill="none" stroke="' + col2Hot + '" stroke-width="3.2" class="' + pipe2Hot + '"/>';
-    s += '<path d="M620,328 L476,328 L476,304" fill="none" stroke="' + col2Liq + '" stroke-width="2.8" class="' + pipe2Liq + '"/>';
+    s += '<path d="M620,328 L588,328" fill="none" stroke="' + col2Liq + '" stroke-width="2.8" class="' + pipe2Liq + '"/>';
+    s += '<path d="M506,328 L476,328 L476,304" fill="none" stroke="' + col2Liq + '" stroke-width="2.8" class="' + pipe2Liq + '"/>';
     s += '<path d="M476,304 L440,304 L440,266" fill="none" stroke="' + col2Cold + '" stroke-width="2.8" class="' + pipe2Cold + '"/>';
     s += '<path d="M384,266 L384,322 L184,322 L184,352" fill="none" stroke="' + col2Cold + '" stroke-width="2.8" class="' + pipe2Cold + '"/>';
 
@@ -746,7 +770,7 @@
 
     s += drawBox(24, 98, 114, 102, '蓄电池组', state.controls.battVoltage + 'V (<92V断开)', result.dc110.underVoltCutoff ? 'fault' : 'on');
     s += drawWire('+110', [[138, 122], [190, 122]], result, { lx: 164, ly: 112, width: 3.2 });
-    s += drawWire('-110', [[138, 176], [190, 176]], result, { lx: 164, ly: 192, width: 3.2 });
+    s += drawWire('-110', [[138, 176], [190, 176]], result, { lx: 152, ly: 192, anchor: 'end', width: 3.2 });
     s += drawBreaker('Q30', 216, 122, state, result);
     s += drawBreaker('Q20', 216, 176, state, result);
     s += drawWire('+142', [[242, 122], [292, 122]], result, { lx: 267, ly: 112, width: 3 });
@@ -763,20 +787,23 @@
     s += '<line x1="164" y1="122" x2="164" y2="240" stroke="' + wireVisual('+110', result).color + '" stroke-width="2.2"/>';
     s += drawBreaker('Q44', 216, 240, state, result);
     s += '<line x1="164" y1="240" x2="190" y2="240" stroke="' + wireVisual('+110', result).color + '" stroke-width="2.2"/>';
-    s += '<path d="M352,122 L352,158 L266,158 L266,240" fill="none" stroke="' + wireVisual('+121', result).color + '" stroke-width="2.2"/>';
-    s += '<circle cx="266" cy="240" r="3" fill="' + wireVisual('+113', result).color + '"/>';
-    s += drawWire('+113', [[242, 240], [288, 240]], result, { lx: 265, ly: 228 });
+    s += '<path d="M352,122 L352,158 L276,158 L276,240" fill="none" stroke="' + wireVisual('+121', result).color + '" stroke-width="2.2"/>';
+    s += '<circle cx="276" cy="240" r="3" fill="' + wireVisual('+113', result).color + '"/>';
+    s += drawWire('+113', [[242, 240], [288, 240]], result, { lx: 264, ly: 228, anchor: 'end' });
     s += drawBreaker('Q19', 314, 240, state, result);
     s += drawWire('+111', [[340, 240], [340, 200], [508, 200]], result, { lx: 368, ly: 214, width: 2.6 });
 
     // 上排支路: Q36/Q35 严格接在 +111 控制母线(y=200)；Q9/Q10/Q38 严格接在 +121 负载母线(y=122)!
     var drawLoadCol = function (x, topY, bkId, wirePosId, wireNegId, boxTitle, boxSub, boxCls, kmTag) {
       s += '<line x1="' + x + '" y1="' + topY + '" x2="' + x + '" y2="226" stroke="' + wireVisual(wirePosId, result).color + '" stroke-width="2.2"/>';
-      s += drawBreaker(bkId, x, 240, state, result);
-      s += '<line x1="' + x + '" y1="254" x2="' + x + '" y2="306" stroke="' + wireVisual(wirePosId, result).color + '" stroke-width="2.2"/>';
+      s += drawBreaker(bkId, x, 240, state, result, { labelPos: 'left' });
       if (kmTag) {
+        s += '<line x1="' + x + '" y1="254" x2="' + x + '" y2="274" stroke="' + wireVisual(wirePosId, result).color + '" stroke-width="2.2"/>';
         s += '<rect x="' + (x - 20) + '" y="274" width="40" height="16" rx="3" fill="#0f172a" stroke="#60a5fa" stroke-width="1.1"/>';
         s += '<text x="' + x + '" y="285" text-anchor="middle" fill="#bae6fd" font-size="8" font-family="monospace">' + kmTag + '</text>';
+        s += '<line x1="' + x + '" y1="290" x2="' + x + '" y2="306" stroke="' + wireVisual(wirePosId, result).color + '" stroke-width="2.2"/>';
+      } else {
+        s += '<line x1="' + x + '" y1="254" x2="' + x + '" y2="306" stroke="' + wireVisual(wirePosId, result).color + '" stroke-width="2.2"/>';
       }
       if (wireNegId) {
         s += '<line x1="' + (x + 28) + '" y1="176" x2="' + (x + 28) + '" y2="306" stroke="' + wireVisual(wireNegId, result).color + '" stroke-width="2.2"/>';
@@ -795,11 +822,12 @@
       var col = ok ? '#ef4444' : '#64748b';
       var openTag = bkId ? '<g class="probe-node" data-breaker-id="' + esc(bkId) + '"><title>' + esc(bkId) + ' — 点击合分/复位</title>' : '';
       var closeTag = bkId ? '</g>' : '';
-      s += '<line x1="' + cx + '" y1="368" x2="' + cx + '" y2="396" stroke="' + col + '" stroke-width="2"/>';
+      s += '<line x1="' + cx + '" y1="368" x2="' + cx + '" y2="374" stroke="' + col + '" stroke-width="2"/>';
       s += openTag;
       s += '<rect x="' + (cx - 18) + '" y="374" width="36" height="14" rx="3" fill="#0f172a" stroke="' + col + '" stroke-width="1.2"/>';
       s += '<text x="' + cx + '" y="384" text-anchor="middle" fill="' + (ok ? '#e2e8f0' : '#fca5a5') + '" font-size="8.5" font-family="monospace">' + esc(tag) + '</text>';
       s += closeTag;
+      s += '<line x1="' + cx + '" y1="388" x2="' + cx + '" y2="396" stroke="' + col + '" stroke-width="2"/>';
     };
 
     s += '<g class="wire-group" data-wire-id="FU15_FUSE"><title>FU15(3A) / DY2 尾灯48V电源 — 点击设故障</title>';
@@ -833,7 +861,7 @@
     s += drawProbePoint('+110', 160, 122, '', state._probes, 'top');
     s += drawProbePoint('-110', 160, 176, '', state._probes, 'bottom');
     s += drawProbePoint('+121', 456, 122, '+121', state._probes, 'top');
-    s += drawProbePoint('+113', 266, 240, '', state._probes, 'bottom');
+    s += drawProbePoint('+113', 276, 240, '', state._probes, 'bottom');
     s += drawProbePoint('+130', 404, 286, '+130', state._probes, 'right');
     s += drawProbePoint('+135', 508, 286, '+135', state._probes, 'right');
     s += drawProbePoint('+48V1', 100, 488, '+48V1', state._probes, 'bottom');
