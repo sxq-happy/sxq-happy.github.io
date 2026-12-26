@@ -1,0 +1,41 @@
+/* 首页大屏标语排版优化：放大字号、宽字距、星光微晕阴影 */
+.banner-text {
+  max-width: 1120px !important;
+  width: 90% !important;
+}
+
+.banner-text #subtitle,
+.banner-text .typed-cursor {
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: clamp(2.1rem, 3.6vw, 3.35rem) !important;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1.5;
+  color: #ffffff;
+  text-shadow:
+    0 2px 14px rgba(0, 0, 0, 0.8),
+    0 0 26px rgba(56, 189, 248, 0.55),
+    0 0 54px rgba(14, 165, 233, 0.30);
+}
+
+.banner-text .typed-cursor {
+  color: #38bdf8;
+  font-weight: 300;
+  margin-left: 0.15em;
+}
+
+@media (max-width: 767px) {
+  .banner-text #subtitle,
+  .banner-text .typed-cursor {
+    font-size: 1.75rem !important;
+    letter-spacing: 0.08em;
+  }
+}
+
+@media (max-width: 424px) {
+  .banner-text #subtitle,
+  .banner-text .typed-cursor {
+    font-size: 1.45rem !important;
+    letter-spacing: 0.06em;
+  }
+}
