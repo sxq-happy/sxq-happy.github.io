@@ -4,7 +4,7 @@
   
   
   <entry>
-    <title>??? CLLC ???????? PCB ????????100V ??? 40-60V / 200W?</title>
+    <title>三端口 CLLC 谐振变换器硬件与 PCB 全流程设计笔记（100V 转双路 40-60V / 200W）</title>
     <link href="/2026/12/26/three-port-cllc-pcb-design/"/>
     <url>/2026/12/26/three-port-cllc-pcb-design/</url>
     
@@ -13,18 +13,24 @@
     
     <categories>
       
-      <category>????</category>
+      <category>硬件相关</category>
       
     </categories>
     
     
     <tags>
       
-      <tag>????</tag>
+      <tag>硬件设计</tag>
+      
+      <tag>PCB设计</tag>
+      
+      <tag>电力电子</tag>
       
       <tag>CLLC</tag>
       
-      <tag>PCB??</tag>
+      <tag>开关电源</tag>
+      
+      <tag>爬电距离</tag>
       
     </tags>
     

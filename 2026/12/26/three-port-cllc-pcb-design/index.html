@@ -21,24 +21,27 @@
   
     <meta name="description" content="本文完整记录一块 100 V DC 输入 → 双路独立隔离 40–60 V（每路 100 W，总功率 200 W）三端口 CLLC 谐振变换器 实验板从拓扑原理、磁件与谐振槽计算、驱动&#x2F;采样&#x2F;过流保护设计，到 PCB 布局铺铜、爬电距离规范、禁铺铜区域及实板审查踩坑复盘的全过程。所有器件选型、嘉立创 C 编码、尺寸与铺铜参数均基于最终核验后的工程文件整理。   一、项目指标与三">
 <meta property="og:type" content="article">
-<meta property="og:title" content="??? CLLC ???????? PCB ????????100V ??? 40-60V &#x2F; 200W?">
+<meta property="og:title" content="三端口 CLLC 谐振变换器硬件与 PCB 全流程设计笔记（100V 转双路 40-60V &#x2F; 200W）">
 <meta property="og:url" content="http://example.com/2026/12/26/three-port-cllc-pcb-design/index.html">
 <meta property="og:site_name" content="SXQ">
 <meta property="og:description" content="本文完整记录一块 100 V DC 输入 → 双路独立隔离 40–60 V（每路 100 W，总功率 200 W）三端口 CLLC 谐振变换器 实验板从拓扑原理、磁件与谐振槽计算、驱动&#x2F;采样&#x2F;过流保护设计，到 PCB 布局铺铜、爬电距离规范、禁铺铜区域及实板审查踩坑复盘的全过程。所有器件选型、嘉立创 C 编码、尺寸与铺铜参数均基于最终核验后的工程文件整理。   一、项目指标与三">
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="http://example.com/img/bg/cllc_pcb_3d.jpg">
 <meta property="article:published_time" content="2026-12-26T14:55:00.000Z">
-<meta property="article:modified_time" content="2026-12-26T14:54:02.490Z">
+<meta property="article:modified_time" content="2026-12-26T15:06:26.808Z">
 <meta property="article:author" content="John Doe">
-<meta property="article:tag" content="????">
 <meta property="article:tag" content="CLLC">
-<meta property="article:tag" content="PCB??">
+<meta property="article:tag" content="PCB设计">
+<meta property="article:tag" content="开关电源">
+<meta property="article:tag" content="爬电距离">
+<meta property="article:tag" content="电力电子">
+<meta property="article:tag" content="硬件设计">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="http://example.com/img/bg/cllc_pcb_3d.jpg">
   
   
   
-  <title>??? CLLC ???????? PCB ????????100V ??? 40-60V / 200W? - SXQ</title>
+  <title>三端口 CLLC 谐振变换器硬件与 PCB 全流程设计笔记（100V 转双路 40-60V / 200W） - SXQ</title>
 
   <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
 
@@ -229,7 +232,7 @@
       <div class="banner-text text-center fade-in-up">
         <div class="h2">
           
-            <span id="subtitle" data-typed-text="??? CLLC ???????? PCB ????????100V ??? 40-60V / 200W?"></span>
+            <span id="subtitle" data-typed-text="三端口 CLLC 谐振变换器硬件与 PCB 全流程设计笔记（100V 转双路 40-60V / 200W）"></span>
           
         </div>
 
@@ -309,7 +312,7 @@
       <div class="container nopadding-x-md" id="board-ctn">
         <div id="board">
           <article class="post-content mx-auto">
-            <h1 id="seo-header">??? CLLC ???????? PCB ????????100V ??? 40-60V / 200W?</h1>
+            <h1 id="seo-header">三端口 CLLC 谐振变换器硬件与 PCB 全流程设计笔记（100V 转双路 40-60V / 200W）</h1>
             
             
               <div class="markdown-body">
@@ -866,7 +869,7 @@
     
       <span class="category-chain">
         
-  <a href="/categories/" class="category-chain-item">????</a>
+  <a href="/categories/%E7%A1%AC%E4%BB%B6%E7%9B%B8%E5%85%B3/" class="category-chain-item">硬件相关</a>
   
   
 
@@ -881,11 +884,17 @@
     <div class="post-meta">
       <i class="iconfont icon-tags"></i>
       
-        <a href="/tags/" class="print-no-link">#????</a>
+        <a href="/tags/%E7%A1%AC%E4%BB%B6%E8%AE%BE%E8%AE%A1/" class="print-no-link">#硬件设计</a>
+      
+        <a href="/tags/PCB%E8%AE%BE%E8%AE%A1/" class="print-no-link">#PCB设计</a>
+      
+        <a href="/tags/%E7%94%B5%E5%8A%9B%E7%94%B5%E5%AD%90/" class="print-no-link">#电力电子</a>
       
         <a href="/tags/CLLC/" class="print-no-link">#CLLC</a>
       
-        <a href="/tags/PCB/" class="print-no-link">#PCB??</a>
+        <a href="/tags/%E5%BC%80%E5%85%B3%E7%94%B5%E6%BA%90/" class="print-no-link">#开关电源</a>
+      
+        <a href="/tags/%E7%88%AC%E7%94%B5%E8%B7%9D%E7%A6%BB/" class="print-no-link">#爬电距离</a>
       
     </div>
   
@@ -897,7 +906,7 @@
 
   <div class="license-box my-3">
     <div class="license-title">
-      <div>??? CLLC ???????? PCB ????????100V ??? 40-60V / 200W?</div>
+      <div>三端口 CLLC 谐振变换器硬件与 PCB 全流程设计笔记（100V 转双路 40-60V / 200W）</div>
       <div>http://example.com/2026/12/26/three-port-cllc-pcb-design/</div>
     </div>
     <div class="license-meta">
