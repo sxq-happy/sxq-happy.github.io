@@ -28,7 +28,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="http://example.com/img/bg/turbine_flowmeter_pcb.jpg">
 <meta property="article:published_time" content="2026-12-22T15:55:00.000Z">
-<meta property="article:modified_time" content="2026-12-22T16:16:52.038Z">
+<meta property="article:modified_time" content="2026-12-26T15:05:59.436Z">
 <meta property="article:author" content="John Doe">
 <meta property="article:tag" content="4-20mA">
 <meta property="article:tag" content="PCB设计">
@@ -261,7 +261,7 @@
         <i class="iconfont icon-chart"></i>
         
           <!-- compatible with older versions-->
-          5.8k 字
+          7.9k 字
         
       </span>
     
@@ -273,7 +273,7 @@
         
         
           <!-- compatible with older versions-->
-          49 分钟
+          67 分钟
         
       </span>
     
@@ -355,24 +355,62 @@
 </li>
 </ol>
 <hr>
-<h3 id="3-低成本-LM358-实现高精度-4～20mA-有源恒流输出"><a href="#3-低成本-LM358-实现高精度-4～20mA-有源恒流输出" class="headerlink" title="3. 低成本 LM358 实现高精度 4～20mA 有源恒流输出"></a>3. 低成本 <code>LM358</code> 实现高精度 4～20mA 有源恒流输出</h3><p>本板最具代表性的模拟电路设计：用一颗几毛钱的通用双运放 <code>LM358DR2G</code> 替代昂贵小众的高压轨到轨运放 <code>TP2272</code>，实现带载 <code>0～500Ω</code> 稳定输出的 4～20mA 恒流源。</p>
+<h3 id="3-低成本-LM358-实现高精度-4～20mA-有源恒流输出（完整计算与原理）"><a href="#3-低成本-LM358-实现高精度-4～20mA-有源恒流输出（完整计算与原理）" class="headerlink" title="3. 低成本 LM358 实现高精度 4～20mA 有源恒流输出（完整计算与原理）"></a>3. 低成本 <code>LM358</code> 实现高精度 4～20mA 有源恒流输出（完整计算与原理）</h3><p>本板最具代表性的模拟电路设计：用一颗几毛钱的通用双运放 <code>LM358DR2G</code> + 一颗 3 分钱的稳压管 <code>BZT52C3V3</code>，替代昂贵小众的高压轨到轨运放 <code>TP2272</code>，实现带载 <code>0～500Ω</code> 稳定输出的 4～20mA 有源恒流源。</p>
+<h4 id="（1）两级-RC-滤波与-PWM-占空比定量计算"><a href="#（1）两级-RC-滤波与-PWM-占空比定量计算" class="headerlink" title="（1）两级 RC 滤波与 PWM 占空比定量计算"></a>（1）两级 RC 滤波与 PWM 占空比定量计算</h4><p>单片机先将涡轮频率换算为瞬时流量，再映射到 <strong>固定 <code>1 kHz</code></strong>、1600 级抖动细分的 PWM 占空比（<code>P1.7</code> 输出 <code>0 / 3.3V</code> 方波），经两级无源 RC 滤波（<code>R23 = R24 = 10kΩ</code>，<code>C4 = C5 = 100nF</code>）转为平滑直流控制电压 <code>V_pwm</code>：</p>
+<ul>
+<li><strong>单级截止频率</strong>：<br>$$f_c &#x3D; \frac{1}{2\pi R C} &#x3D; \frac{1}{2\pi \times 10,\text{k}\Omega \times 100,\text{nF}} \approx 159.2,\text{Hz}$$</li>
+<li><strong>两级衰减效果</strong>：在 <code>1 kHz</code> 基波处，单级衰减倍数为 $\frac{1}{\sqrt{1 + (1000&#x2F;159.2)^2}} \approx \frac{1}{6.36}$，两级级联衰减约 $\frac{1}{40.5}$（<code>-32 dB</code>），输出直流纹波 <code>&lt; 20 mV</code>。</li>
+<li><strong>占空比与电流对应关系</strong>（后级增益 $I_{\text{out}} &#x3D; V_{\text{pwm}} &#x2F; 100,\Omega$）：<ul>
+<li>输出 <strong><code>4.00 mA</code></strong>：需 $V_{\text{pwm}} &#x3D; 4,\text{mA} \times 100,\Omega &#x3D; 0.400,\text{V}$ → 占空比 $D &#x3D; \frac{0.400}{3.3} &#x3D; \mathbf{12.12%}$</li>
+<li>输出 <strong><code>12.00 mA</code></strong>：需 $V_{\text{pwm}} &#x3D; 1.200,\text{V}$ → 占空比 $D &#x3D; \frac{1.200}{3.3} &#x3D; \mathbf{36.36%}$</li>
+<li>输出 <strong><code>20.00 mA</code></strong>：需 $V_{\text{pwm}} &#x3D; 2.000,\text{V}$ → 占空比 $D &#x3D; \frac{2.000}{3.3} &#x3D; \mathbf{60.61%}$</li>
+</ul>
+</li>
+</ul>
+<h4 id="（2）两级运放-NPN-PNP-闭环恒流推导"><a href="#（2）两级运放-NPN-PNP-闭环恒流推导" class="headerlink" title="（2）两级运放 + NPN&#x2F;PNP 闭环恒流推导"></a>（2）两级运放 + NPN&#x2F;PNP 闭环恒流推导</h4><p>整个压控恒流（V&#x2F;I 转换）由两级深度负反馈级联完成：</p>
 <ol>
-<li><strong>两级 RC 滤波（PWM → 直流电压）</strong>：<ul>
-<li>单片机 <code>P1.7</code> 输出 <code>1 kHz</code>、1600 级抖动细分 PWM（幅值 <code>3.3V</code>），经过两级 <code>10kΩ + 100nF</code> RC 滤波（单级截止频率 $f_c &#x3D; \frac{1}{2\pi \cdot 10,\text{k}\Omega \cdot 100,\text{nF}} \approx 159,\text{Hz}$），对 <code>1 kHz</code> 基波纹波衰减超过 <code>-32 dB</code>，输出平滑的 <code>0.40V ～ 2.00V</code> 控制电压 <code>V_pwm</code>：<ul>
-<li><code>4.00 mA</code> → 占空比 <code>12.125%</code> → <code>V_pwm = 0.400 V</code></li>
-<li><code>20.00 mA</code> → 占空比 <code>60.625%</code> → <code>V_pwm = 2.000 V</code></li>
+<li><strong>第一级低端压控电流源（<code>U9.1</code> + <code>Q2 S8050</code> + <code>R26 1kΩ</code> + <code>R27 1kΩ</code>）</strong>：<ul>
+<li><code>U9.1</code> 同相端（3 脚）接 <code>V_pwm</code>，反相端（2 脚）接 <code>Q2</code> 发射极与 <code>R26</code> 上端。深度负反馈建立“虚短”，迫使 $V_2 &#x3D; V_3 &#x3D; V_{\text{pwm}}$；</li>
+<li>流过 <code>R26</code> 的基准电流为：<br>$$I_1 &#x3D; \frac{V_{\text{pwm}}}{R_{26}} &#x3D; \frac{V_{\text{pwm}}}{1,\text{k}\Omega}$$</li>
+<li>忽略三极管微弱基极电流（$I_C \approx I_E$），该电流从高端 <code>R27 (1kΩ)</code> 经 <code>Q2</code> 集电极流下，在 <code>R27</code> 两端复制出与 <code>V_pwm</code> 严格相等的压降：<br>$$\Delta V_{R27} &#x3D; I_1 \times R_{27} &#x3D; V_{\text{pwm}}$$</li>
+<li>于是 <code>R27</code> 下端（接第二级 <code>U9.2</code> 5 脚 <code>+INB</code>）的电位为：$V_5 &#x3D; V_{\text{rail}} - V_{\text{pwm}}$。</li>
 </ul>
 </li>
+<li><strong>第二级高端 10 倍电流镜（<code>U9.2</code> + <code>Q4 BCX53-16</code> + <code>R28 100Ω</code> + <code>D1 B5819WS</code>）</strong>：<ul>
+<li><code>U9.2</code> 同相端（5 脚）接 <code>R27</code> 下端，反相端（6 脚）接 <code>R28</code> 下端，输出端（7 脚）经 <code>R29 (1kΩ)</code> 驱动 PNP 功率管 <code>Q4 (BCX53-16)</code> 的基极，形成闭环负反馈：<ul>
+<li>若输出电流偏小 → <code>R28</code> 压降偏小 → 6 脚电位高于 5 脚 → 运放 7 脚<strong>自动下拉</strong>，增大 <code>Q4</code> 的 $V_{EB}$ 使其导通加深，电流回升；</li>
+<li>若输出电流偏大 → 6 脚电位低于 5 脚 → 运放 7 脚<strong>自动上抬</strong>，减小 <code>Q4</code> 导通程度，电流回落；</li>
+<li>最终系统“刹车”稳态停在 <strong>$V_6 &#x3D; V_5$</strong>（例如 <code>V_rail = 20.6V</code>、输出 <code>4mA</code> 时，5&#x2F;6 脚稳在 <code>20.2V</code>，7 脚自动稳在约 <code>19.3V</code>，维持 <code>Q4</code> 工作在放大区而非关断）。</li>
 </ul>
 </li>
-<li><strong>两级运放闭环恒流推导</strong>：<ul>
-<li><strong>第一级（<code>U9.1</code> + <code>Q2 S8050</code>）</strong>：运放虚短迫使 <code>R26 (1kΩ)</code> 上端电压等于 <code>V_pwm</code>，建立精确基准电流 $I_1 &#x3D; \frac{V_{\text{pwm}}}{1,\text{k}\Omega}$；该电流同时流过集电极高端电阻 <code>R27 (1kΩ)</code>，在 <code>R27</code> 两端形成精准压降 $\Delta V_{R27} &#x3D; I_1 \cdot R_{27} &#x3D; V_{\text{pwm}}$。</li>
-<li><strong>第二级（<code>U9.2</code> + <code>Q4 BCX53-16</code>）</strong>：运放同相端接 <code>R27</code> 下端，反相端接 <code>R28 (100Ω)</code> 下端；闭环负反馈自动调节 PNP 功率管 <code>BCX53-16</code> 的基极电位，迫使 <code>R28</code> 两端压降严格等于 <code>R27</code> 压降（$\Delta V_{R28} &#x3D; V_{\text{pwm}}$），从而输出恒定电流：<br>$$I_{\text{out}} &#x3D; \frac{\Delta V_{R28}}{R_{28}} &#x3D; \frac{V_{\text{pwm}}}{100,\Omega} &#x3D; 10 \times I_1$$</li>
-<li>输出端串联 <code>D1 (B5819WS)</code> 防止外部回路反灌，当外部负载在 <code>0～500Ω</code> 变化时，只要 <code>Q4</code> 未进入饱和区，输出电流完全不受负载波动影响。</li>
+<li>稳态下 $\Delta V_{R28} &#x3D; \Delta V_{R27} &#x3D; V_{\text{pwm}}$，因此最终输出恒流为：<br>$$I_{\text{out}} &#x3D; \frac{\Delta V_{R28}}{R_{28}} &#x3D; \frac{V_{\text{pwm}}}{100,\Omega} &#x3D; 10 \times I_1$$</li>
 </ul>
 </li>
-<li><strong>关键设计：串入 <code>BZT52C3V3</code> 消除 <code>LM358</code> 高端共模盲区</strong>（详见第四章排障实录）。</li>
+<li><strong>最大带载能力核算</strong>：<ul>
+<li><code>V_rail ≈ 20.6V</code>，满量程 <code>20 mA</code> 时内部压降总计：<code>R28 (2.0V) + Q4 Vce_sat (~0.3V) + 防反灌二极管 D1 (~0.4V) = 2.7V</code>；</li>
+<li>留给外部负载的电压裕量约 <code>17.9V</code>，最大带载电阻 $R_{L,\max} &#x3D; \frac{17.9,\text{V}}{20,\text{mA}} \approx \mathbf{895,\Omega}$，远超工业标准的 <code>≤ 500Ω</code> 要求。</li>
+</ul>
+</li>
 </ol>
+<h4 id="（3）什么是“轨到轨（Rail-to-Rail）”？为什么之前直挂-24V-不行？"><a href="#（3）什么是“轨到轨（Rail-to-Rail）”？为什么之前直挂-24V-不行？" class="headerlink" title="（3）什么是“轨到轨（Rail-to-Rail）”？为什么之前直挂 24V 不行？"></a>（3）什么是“轨到轨（Rail-to-Rail）”？为什么之前直挂 24V 不行？</h4><ul>
+<li><strong>轨到轨（Rail-to-Rail）概念</strong>：运放的正负供电电压（本板为 <code>GND = 0V</code> 和 <code>VCC = 24V</code>）称为“电源轨”。<ul>
+<li><strong>输入轨到轨（RRI）</strong>：允许输入引脚的共模电压一直贴到 <code>0V</code> 和 <code>24V</code> 都能正常放大；</li>
+<li><strong>输出轨到轨（RRO）</strong>：输出引脚摆幅能贴近 <code>0V</code> 和 <code>24V</code>。</li>
+</ul>
+</li>
+<li><strong>为什么之前用 <code>TP2272</code> 和 <code>LM358</code> 直接挂 24V 都不行</strong>：<ul>
+<li><code>LM358</code> 和 <code>TP2272</code> 都<strong>不是正电源输入轨到轨运放</strong>！查手册可知，它们的输入共模电压上限约为 <strong><code>VCC - 1.5V ~ VCC - 2.0V</code></strong>。</li>
+<li>在 <code>24V</code> 单电源供电下，<strong><code>22.0V ～ 24.0V</code> 是运放的输入共模盲区</strong>。当 <code>R27/R28</code> 直接接 <code>24V</code>、输出 <code>4 mA</code> 时，<code>R27</code> 压降只有 <code>0.4V</code>，导致 5&#x2F;6 脚电位高达 <strong><code>24V - 0.4V = 23.6V</code></strong>，直接一头扎进共模盲区！</li>
+<li>一旦落入盲区，运放内部输入差分对截止，“虚短”失效，闭环失控，输出电流怎么调都会向上飘（具体排障数据见第三章坑 1）。</li>
+</ul>
+</li>
+<li><strong>低成本解法（串联 <code>BZT52C3V3</code> 稳压管）</strong>：<ul>
+<li>保持 <code>LM358</code> 的 8 脚 <code>VCC</code> <strong>仍接 <code>24V</code></strong>，但在 <code>24V</code> 与 <code>R27/R28</code> 顶节点之间串联一颗 <strong><code>U6 (BZT52C3V3)</code> 3.3V 稳压管</strong>；</li>
+<li><strong>导通验证</strong>：流过 <code>U6</code> 的电流等于两级电流之和 $I_Z &#x3D; I_1 + I_{\text{out}} &#x3D; 4.4,\text{mA} \sim 22,\text{mA}$，全程远大于 <code>BZT52C3V3</code> 的最小稳压膝点电流（<code>~1mA</code>），能可靠导通并将顶节点拉低到 <strong><code>~20.6V</code></strong>；</li>
+<li><strong>共模裕量</strong>：此时 <code>4mA ～ 20mA</code> 全量程内，运放 5&#x2F;6 脚电位落在 <strong><code>20.2V ～ 18.6V</code></strong>，距离 <code>24V</code> 电源轨有 <strong><code>3.8V ～ 5.4V</code></strong> 的充裕安全区，彻底避开盲区，用廉价 <code>LM358</code> 即可做到高精度恒流！</li>
+</ul>
+</li>
+</ul>
 <hr>
 <h3 id="4-RS485-自动收发、光耦隔离脉冲与继电器驱动"><a href="#4-RS485-自动收发、光耦隔离脉冲与继电器驱动" class="headerlink" title="4. RS485 自动收发、光耦隔离脉冲与继电器驱动"></a>4. RS485 自动收发、光耦隔离脉冲与继电器驱动</h3><ul>
 <li><strong>免方向脚 RS485 自动收发（<code>SP3485EN</code> + <code>Q1 S8050</code>）</strong>：<ul>
@@ -458,21 +496,15 @@
 </tbody></table>
 <hr>
 <h2 id="三、硬件实战踩坑与排障全复盘（核心干货）"><a href="#三、硬件实战踩坑与排障全复盘（核心干货）" class="headerlink" title="三、硬件实战踩坑与排障全复盘（核心干货）"></a>三、硬件实战踩坑与排障全复盘（核心干货）</h2><p>这个项目最有价值的收获都来自实测排障，下面记录 5 个非常典型的硬件问题定位与解决过程：</p>
-<h3 id="坑-1：4mA-恒流输出卡死在-5-58mA（运放输入共模上限盲区）"><a href="#坑-1：4mA-恒流输出卡死在-5-58mA（运放输入共模上限盲区）" class="headerlink" title="坑 1：4mA 恒流输出卡死在 5.58mA（运放输入共模上限盲区）"></a>坑 1：4mA 恒流输出卡死在 5.58mA（运放输入共模上限盲区）</h3><ul>
-<li><strong>现象</strong>：无流量时在 <code>I+</code> 与 <code>GND</code> 之间焊入 <code>1kΩ</code> 采样电阻，正常应测得 <code>4.00V</code>（4mA），但实测电压卡在 <strong><code>5.58V</code>（甚至 <code>6.5V</code>）</strong> 怎么调都下不去。</li>
-<li><strong>逐点定位</strong>：<ol>
-<li>测 RC 滤波输出 <code>V_pwm = 0.404V</code>（正常）；</li>
-<li>测第一级 <code>R26</code> 两端 <code>0.396V</code>、<code>R27</code> 两端 <code>0.396V</code>（第一级恒流完全正常）；</li>
-<li>测第二级 <code>R28 (100Ω)</code> 两端却是 <strong><code>0.56V</code></strong>，明显违背运放“虚短”！</li>
+<h3 id="坑-1：4mA-恒流输出卡死在-5-58V-6-5V（运放共模盲区实测定位）"><a href="#坑-1：4mA-恒流输出卡死在-5-58V-6-5V（运放共模盲区实测定位）" class="headerlink" title="坑 1：4mA 恒流输出卡死在 5.58V &#x2F; 6.5V（运放共模盲区实测定位）"></a>坑 1：4mA 恒流输出卡死在 5.58V &#x2F; 6.5V（运放共模盲区实测定位）</h3><ul>
+<li><strong>现象</strong>：无流量时在 <code>I+</code> 与 <code>GND</code> 之间焊入 <code>1kΩ</code> 采样电阻，正常应测得 <code>4.00V</code>（4mA），但初版用 <code>TP2272</code> 直挂 <code>24V</code> 时，实测电压卡在 <strong><code>6.5V</code> &#x2F; <code>5.58V</code></strong> 怎么调都下不去。</li>
+<li><strong>万用表逐点定位</strong>：<ol>
+<li>测 RC 滤波输出 <code>V_pwm = 0.404V</code>（PWM 与滤波完全正常）；</li>
+<li>测第一级 <code>R26</code> 两端 <strong><code>0.396V</code></strong>、<code>R27</code> 两端 <strong><code>0.396V</code></strong>（第一级低端恒流完全正常）；</li>
+<li>测第二级 <code>R28 (100Ω)</code> 两端却是 <strong><code>0.56V</code></strong>——明明 <code>R27</code> 只有 <code>0.396V</code>，<code>R28</code> 却高出 <code>0.16V</code>，说明第二级运放的“虚短”已经彻底失效！</li>
 </ol>
 </li>
-<li><strong>根因分析</strong>：查看运放数据手册，普通运放（乃至部分非轨到轨输入运放）的输入共模电压上限约为 $V_{CC} - 1.5\text{V} \sim V_{CC} - 2.0\text{V}$。<code>24V</code> 供电下，共模盲区在 <code>22.5V～24V</code>。当输出 4mA 时，<code>R27</code> 下端电位高达 <code>24V - 0.4V = 23.6V</code>，直接落入运放输入盲区，输入级差分对截止，反馈环失控导致输出电流上飘。</li>
-<li><strong>硬件解法</strong>：在 <code>24V</code> 与 <code>R27/R28</code> 公共顶节点之间串联一颗 <strong><code>U6 (BZT52C3V3)</code> 3.3V 稳压管</strong>，而 <code>LM358</code> 的 8 脚 <code>VCC</code> 仍直接接 <code>24V</code>：<ul>
-<li><code>R27/R28</code> 顶节点被稳稳拉低到 <code>~20.6V</code>（稳压管流过 <code>I_1 + I_out = 4.4mA ~ 22mA</code>，全程可靠导通稳压）；</li>
-<li><code>LM358</code> 的 5&#x2F;6 脚永远工作在 <code>18.6V～20.2V</code>，距离 <code>24V</code> 供电轨有近 <code>4V</code> 的安全裕量；</li>
-<li><strong>实测结果</strong>：改完后用廉价 <code>LM358DR2G</code> 替代高价 <code>TP2272</code>，<code>1kΩ</code> 采样电阻实测稳稳落在 <strong><code>3.96V</code>（3.96mA）</strong>，配合软件两点微调后全量程误差 <code>&lt; 0.02mA</code>。</li>
-</ul>
-</li>
+<li><strong>根因与实测验证</strong>：按第二章第 3 节分析，<code>R27</code> 下端电位 <code>23.6V</code> 落入了非输入轨到轨运放的 <code>22.0V～24.0V</code> 共模盲区。在 <code>24V</code> 与 <code>R27/R28</code> 顶部串入 <code>U6 (BZT52C3V3)</code> 将共模拉低到 <code>20.6V</code>、并将运放换为通用廉价的 <strong><code>LM358DR2G</code></strong> 后，<code>1kΩ</code> 负载实测电压立刻精准稳在 <strong><code>3.96V</code>（3.96mA）</strong>，彻底解决盲区问题并大幅降低了单板成本。</li>
 </ul>
 <h3 id="坑-2：加完稳压管后-I-突然无输出（BCX53-16-管脚与焊接排查）"><a href="#坑-2：加完稳压管后-I-突然无输出（BCX53-16-管脚与焊接排查）" class="headerlink" title="坑 2：加完稳压管后 I+ 突然无输出（BCX53-16 管脚与焊接排查）"></a>坑 2：加完稳压管后 <code>I+</code> 突然无输出（<code>BCX53-16</code> 管脚与焊接排查）</h3><ul>
 <li><strong>现象</strong>：焊上 <code>BZT52C3V3</code> 后，<code>U6</code> 正极实测 <code>20.58V</code> 正常，但 <code>I+</code> 接 <code>1kΩ</code> 电阻几乎没电压（仅 <code>221mV</code>）。</li>
@@ -503,6 +535,15 @@
 <h3 id="坑-5：上电瞬间偶发多出-0-001-L-累计流量"><a href="#坑-5：上电瞬间偶发多出-0-001-L-累计流量" class="headerlink" title="坑 5：上电瞬间偶发多出 0.001 L 累计流量"></a>坑 5：上电瞬间偶发多出 <code>0.001 L</code> 累计流量</h3><ul>
 <li><strong>现象</strong>：每次重新接通 24V，即使没接传感器，累计流量偶尔也会多出 <code>0.001 L</code>（1 个假脉冲）。</li>
 <li><strong>根因</strong>：<code>C16 (1µF)</code> 与 <code>R16 (100kΩ)</code>、<code>C18 (1µF)</code> 与 <code>R18 (10kΩ)</code> 上电建立 <code>+1.65V</code> 直流偏置的时间常数约为 <code>τ ≈ 100 ms</code>，上电后前几百毫秒内运放输出会经历一次翻转跳变，被 <code>T0</code> 硬件计数器误记为有效脉冲。在硬件稳态建立期间由软件设置 <code>1000 ms</code> 上电消隐窗口，彻底消除上电误计数。</li>
+</ul>
+<h3 id="坑-6：直接拔-24V-断电保存与纯贴片-MLCC-直流偏压降容设计"><a href="#坑-6：直接拔-24V-断电保存与纯贴片-MLCC-直流偏压降容设计" class="headerlink" title="坑 6：直接拔 24V 断电保存与纯贴片 MLCC 直流偏压降容设计"></a>坑 6：直接拔 24V 断电保存与纯贴片 MLCC 直流偏压降容设计</h3><ul>
+<li><strong>问题</strong>：若靠软件定时写片内 Flash，高频写入会缩短 Flash 寿命；而圆形小表头又放不下高大的直插大电解电容，20 脚单片机也无多余引脚外挂 I2C FRAM。</li>
+<li><strong>纯贴片硬件瞬存方案</strong>：<ol>
+<li><strong>24V 提前掉电检测</strong>：用 <code>100kΩ / 15kΩ + 10nF</code> 分压接空闲的第 7 脚 <code>P5.4</code>（24V 正常时 <code>3.13V</code> 为高，拔电 <code>&lt; 1ms</code> 即被背光等 24V 外设拉低变 <code>0</code>）；</li>
+<li><strong>5V 级防倒灌 + 贴片 MLCC 储能</strong>：在 <code>LM317G</code> 输出后串一颗 <code>B5819WS</code> 防倒灌（并将 <code>ME6211</code> 的 <code>CE</code> 脚改接到二极管后方），后级并联 <strong>2～3 颗 <code>1206</code> 封装 <code>47µF / 16V</code>（X5R）陶瓷电容</strong>。</li>
+<li><strong>直流偏压降容核算</strong>：X5R 陶瓷电容在 <code>4.7V</code> 直流偏压下会显著降容，必须选用 <strong>16V 耐压（1206）</strong> 而非 6.3V（<code>3 × 47µF/16V</code> 在 <code>4.7V</code> 下有效容值约 <code>100µF</code>）；拔电瞬间关断屏显与外设后整板功耗仅 <code>~8mA</code>，在 <code>4.7V → 3.5V</code> 满压稳压期内即可维持 <strong><code>~15 ms</code></strong>（至 <code>2.5V</code> 总窗口 <code>~27 ms</code>），从容覆盖 <code>2.3～7.3 ms</code> 的 EEPROM 擦写时间，实现平时 0 写入、拔电零丢失。</li>
+</ol>
+</li>
 </ul>
 <hr>
 <h2 id="四、配套固件与上位机简介"><a href="#四、配套固件与上位机简介" class="headerlink" title="四、配套固件与上位机简介"></a>四、配套固件与上位机简介</h2><p>为配合整板硬件测试与现场标定，同步完成了轻量化底层固件与调试上位机：</p>
