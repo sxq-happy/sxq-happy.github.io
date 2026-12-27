@@ -28,7 +28,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="http://example.com/img/bg/turbine_flowmeter_pcb.jpg">
 <meta property="article:published_time" content="2026-12-22T15:55:00.000Z">
-<meta property="article:modified_time" content="2026-12-27T04:52:42.118Z">
+<meta property="article:modified_time" content="2026-12-27T04:56:50.100Z">
 <meta property="article:author" content="John Doe">
 <meta property="article:tag" content="4-20mA">
 <meta property="article:tag" content="PCB设计">
@@ -265,7 +265,7 @@
         <i class="iconfont icon-chart"></i>
         
           <!-- compatible with older versions-->
-          9.6k 字
+          9.7k 字
         
       </span>
     
@@ -277,7 +277,7 @@
         
         
           <!-- compatible with older versions-->
-          81 分钟
+          82 分钟
         
       </span>
     
@@ -353,11 +353,11 @@
 </ul>
 </li>
 <li><strong>第二级反相施密特滞回比较器（<code>U2.1</code>）</strong>：<ul>
-<li>**反相端（6 脚）**直接接收第一级 <code>U2.2</code>（1 脚）放大后的信号；</li>
-<li>**同相端（5 脚）**经 <code>R19 (10kΩ)</code> 接 <code>+1.65V</code> 参考基准，并由 <code>R20 (100kΩ)</code> 从输出端（7 脚）引入正反馈构成对称滞回窗口：<ul>
-<li>7 脚输出 <code>3.3V</code> 时，上翻门槛：<code>V_TH+ = 1.65V + 1.65V × R19 / (R19 + R20) = 1.65V + 0.15V = 1.80V</code></li>
-<li>7 脚输出 <code>0V</code> 时，下翻门槛：<code>V_TH- = 1.65V - 1.65V × R19 / (R19 + R20) = 1.65V - 0.15V = 1.50V</code></li>
-<li>滞回窗口宽度：<code>±150 mV</code>（总带宽 <code>300 mV</code>），整形后的 3.3V 干净方波经 <code>R21 (100Ω)</code> 送入单片机 <code>P3.4 (T0)</code> 硬件计数引脚。</li>
+<li><strong>反相端（6 脚）</strong>：直接接收第一级 <code>U2.2</code>（1 脚）放大后的信号；</li>
+<li><strong>同相端（5 脚）</strong>：经 <code>R19 (10kΩ)</code> 接 <code>+1.65V</code> 参考基准，并由 <code>R20 (100kΩ)</code> 从输出端（7 脚）引入正反馈构成对称滞回窗口（利用叠加原理&#x2F;分压公式完整推导）：<ul>
+<li>当 7 脚输出高电平 <code>3.3V</code> 时，上翻门槛电压：<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">V_TH+ = 1.65V + (3.3V - 1.65V) × R19 / (R19 + R20)<br>      = 1.65V + 1.65V × 10kΩ / (10kΩ + 100kΩ)<br>      = 1.65V + 0.15V = 1.80V<br></code></pre></td></tr></table></figure></li>
+<li>当 7 脚输出低电平 <code>0V</code> 时，下翻门槛电压：<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">V_TH- = 1.65V - (1.65V - 0V) × R19 / (R19 + R20)<br>      = 1.65V - 1.65V × 10kΩ / (10kΩ + 100kΩ)<br>      = 1.65V - 0.15V = 1.50V<br></code></pre></td></tr></table></figure></li>
+<li>滞回窗口宽度：<code>±150 mV</code>（总迟滞带宽 <code>V_TH+ - V_TH- = 300 mV</code>），整形后的 3.3V 干净方波经 <code>R21 (100Ω)</code> 送入单片机 <code>P3.4 (T0)</code> 硬件计数引脚。</li>
 </ul>
 </li>
 </ul>
