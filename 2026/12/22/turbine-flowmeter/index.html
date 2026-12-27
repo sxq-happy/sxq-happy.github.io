@@ -28,7 +28,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="http://example.com/img/bg/turbine_flowmeter_pcb.jpg">
 <meta property="article:published_time" content="2026-12-22T15:55:00.000Z">
-<meta property="article:modified_time" content="2026-12-26T15:11:47.706Z">
+<meta property="article:modified_time" content="2026-12-27T04:27:54.672Z">
 <meta property="article:author" content="John Doe">
 <meta property="article:tag" content="4-20mA">
 <meta property="article:tag" content="PCB设计">
@@ -265,7 +265,7 @@
         <i class="iconfont icon-chart"></i>
         
           <!-- compatible with older versions-->
-          11k 字
+          9.4k 字
         
       </span>
     
@@ -277,7 +277,7 @@
         
         
           <!-- compatible with older versions-->
-          89 分钟
+          79 分钟
         
       </span>
     
@@ -333,7 +333,7 @@
 <h2 id="二、核心硬件电路设计与参数计算"><a href="#二、核心硬件电路设计与参数计算" class="headerlink" title="二、核心硬件电路设计与参数计算"></a>二、核心硬件电路设计与参数计算</h2><h3 id="1-工业-24V-防护与二级稳压供电架构"><a href="#1-工业-24V-防护与二级稳压供电架构" class="headerlink" title="1. 工业 24V 防护与二级稳压供电架构"></a>1. 工业 24V 防护与二级稳压供电架构</h3><ul>
 <li><strong>入口防护</strong>：<code>24V</code> 电源入口串联肖特基二极管 <code>D7 (B5819WS)</code> 实现防反接保护，并联双向&#x2F;单向瞬态抑制管 <code>D5 (SMBJ26A)</code> 吸收工业现场感性负载通断产生的浪涌尖峰。</li>
 <li><strong>二级降压（<code>24V → 5V → 3.3V</code>）</strong>：<ul>
-<li>第一级采用 <code>LM317G</code> 线性稳压器，反馈电阻 <code>R35 = 1kΩ</code>、<code>R36 = 3kΩ</code>，输出电压：<br>$$V_{\text{out}} &#x3D; 1.25,\text{V} \times \left(1 + \frac{R_{36}}{R_{35}}\right) &#x3D; 1.25 \times (1 + 3) &#x3D; 5.0,\text{V}$$</li>
+<li>第一级采用 <code>LM317G</code> 线性稳压器，反馈电阻 <code>R35 = 1kΩ</code>、<code>R36 = 3kΩ</code>，输出电压：<br><code>V_out = 1.25V × (1 + R36 / R35) = 1.25V × (1 + 3k / 1k) = 5.0V</code></li>
 <li>第二级采用低噪声 LDO <code>ME6211C33M5G-N</code> 将 <code>5V</code> 降至 <code>+3.3V</code> 供单片机、前端运放 <code>MCP6002</code> 与 <code>SP3485EN</code>。</li>
 </ul>
 </li>
@@ -348,12 +348,12 @@
 </ul>
 </li>
 <li><strong>第一级同相交流放大（<code>U2.2</code>）</strong>：<ul>
-<li>反馈网络 <code>R17 = 200kΩ</code>、<code>R18 = 10kΩ</code>（经 <code>C18 = 1µF</code> 接 <code>+1.65V</code> 实现直流单位增益、交流高增益）：<br>$$A_v &#x3D; 1 + \frac{R_{17}}{R_{18}} &#x3D; 1 + \frac{200,\text{k}\Omega}{10,\text{k}\Omega} &#x3D; 21\text{ 倍}$$</li>
-<li><code>R17</code> 两端并联 <code>C17 (100pF)</code> 构成低通滤波，截止频率 $f_c &#x3D; \frac{1}{2\pi \cdot 200,\text{k}\Omega \cdot 100,\text{pF}} \approx 7.96,\text{kHz}$，有效滤除高频开关干扰。</li>
+<li>反馈网络 <code>R17 = 200kΩ</code>、<code>R18 = 10kΩ</code>（经 <code>C18 = 1µF</code> 接 <code>+1.65V</code> 实现直流单位增益、交流高增益）：<br><code>Av = 1 + R17 / R18 = 1 + 200kΩ / 10kΩ = 21 倍</code></li>
+<li><code>R17</code> 两端并联 <code>C17 (100pF)</code> 构成低通滤波，截止频率 <code>fc = 1 / (2π × 200kΩ × 100pF) ≈ 7.96 kHz</code>，有效滤除高频开关干扰。</li>
 </ul>
 </li>
 <li><strong>第二级施密特滞回比较器（<code>U2.1</code>）</strong>：<ul>
-<li>反相端（6 脚）接 <code>+1.65V</code> 参考基准，同相端（5 脚）经 <code>R19 (10kΩ)</code> 接收放大信号，并由 <code>R20</code> 引入正反馈构成滞回窗口：<br>$$\Delta V_{\text{hyst}} &#x3D; \pm 1.65,\text{V} \times \frac{R_{19}}{R_{20}}$$</li>
+<li>反相端（6 脚）接 <code>+1.65V</code> 参考基准，同相端（5 脚）经 <code>R19 (10kΩ)</code> 接收放大信号，并由 <code>R20</code> 引入正反馈构成滞回窗口：<br><code>ΔV_hyst = ±1.65V × (R19 / R20)</code></li>
 <li>整形后的 3.3V 干净方波经 <code>R21 (100Ω)</code> 送入单片机 <code>P3.4 (T0)</code> 硬件计数引脚。</li>
 </ul>
 </li>
@@ -366,9 +366,9 @@
 <li><strong>两级 RC 到底是怎么滤掉交流纹波、留下直流的？</strong><ul>
 <li><strong>时域物理过程</strong>：第一级 <code>R23 (10kΩ) + C4 (100nF)</code> 对陡峭的 <code>3.3V</code> 方波进行积分充放电，将其削平为幅值几百毫伏的三角波；第二级 <code>R24 (10kΩ) + C5 (100nF)</code> 再对这个已经变缓的三角波进行<strong>二次积分平滑</strong>，将残留纹波再压低一个数量级，输出极其平滑的直流控制电压 <code>V_pwm</code>。</li>
 <li><strong>频域传递函数（含级联负载效应，硬件面试高频考点）</strong>：<ul>
-<li>单级 RC 截止频率：<br>$$f_c &#x3D; \frac{1}{2\pi R C} &#x3D; \frac{1}{2\pi \times 10,\text{k}\Omega \times 100,\text{nF}} \approx 159.2,\text{Hz}$$</li>
+<li>单级 RC 截止频率：<br><code>fc = 1 / (2π × R × C) = 1 / (2π × 10kΩ × 100nF) ≈ 159.2 Hz</code></li>
 <li>一阶滤波滚降斜率只有 <code>-20 dB/十倍频</code>，在 <code>1 kHz</code> 处仅衰减 <code>1/6.36</code>（<code>-16 dB</code>），方波基波仍残留 <code>~500 mVpp</code> 纹波，会导致输出电流剧烈抖动；</li>
-<li>两级无源 RC 直接级联（中间未加运放跟随器隔离）时，由于第二级对第一级存在分流负载效应，精确二阶传递函数为：<br>$$H(s) &#x3D; \frac{1}{1 + 3 R C s + (R C s)^2}$$<br>注意分母一次项系数是 <strong><code>3RC</code> 而非 <code>2RC</code></strong>（阻尼比 $\zeta &#x3D; 1.5 &gt; 1$，属于过阻尼系统，阶跃响应无过冲、无谐振峰），高频滚降斜率翻倍至 <strong><code>-40 dB/十倍频</code></strong>。在 <code>1 kHz</code> 处衰减超过 <strong><code>-32 dB</code></strong>（约 <code>1/40</code>），实测直流纹波 <code>&lt; 15 mV</code>，同时阶跃建立时间仅约 <code>15 ms</code>，远快于流量计 <code>250 ms</code> 的刷新节拍。</li>
+<li>两级无源 RC 直接级联（中间未加运放跟随器隔离）时，由于第二级对第一级存在分流负载效应，精确二阶传递函数为：<br><code>H(s) = 1 / [1 + 3RCs + (RCs)²]</code><br>注意分母一次项系数是 <strong><code>3RC</code> 而非 <code>2RC</code></strong>（阻尼比 <code>ζ = 1.5 &gt; 1</code>，属于过阻尼系统，阶跃响应无过冲、无谐振峰），高频滚降斜率翻倍至 <strong><code>-40 dB/十倍频</code></strong>。在 <code>1 kHz</code> 处衰减超过 <strong><code>-32 dB</code></strong>（约 <code>1/40</code>），实测直流纹波 <code>&lt; 15 mV</code>，同时阶跃建立时间仅约 <code>15 ms</code>，远快于流量计 <code>250 ms</code> 的刷新节拍。</li>
 </ul>
 </li>
 <li><strong>为什么阻容选 <code>10kΩ + 100nF</code>（而不是 <code>100Ω</code> 或 <code>1MΩ</code>）？</strong><ul>
@@ -379,35 +379,35 @@
 </li>
 </ul>
 </li>
-<li><strong>占空比与电流对应关系</strong>（后级增益 $I_{\text{out}} &#x3D; V_{\text{pwm}} &#x2F; 100,\Omega$）：<ul>
-<li>输出 <strong><code>4.00 mA</code></strong>：需 $V_{\text{pwm}} &#x3D; 4,\text{mA} \times 100,\Omega &#x3D; 0.400,\text{V}$ → 占空比 $D &#x3D; \frac{0.400}{3.3} &#x3D; \mathbf{12.12%}$</li>
-<li>输出 <strong><code>12.00 mA</code></strong>：需 $V_{\text{pwm}} &#x3D; 1.200,\text{V}$ → 占空比 $D &#x3D; \frac{1.200}{3.3} &#x3D; \mathbf{36.36%}$</li>
-<li>输出 <strong><code>20.00 mA</code></strong>：需 $V_{\text{pwm}} &#x3D; 2.000,\text{V}$ → 占空比 $D &#x3D; \frac{2.000}{3.3} &#x3D; \mathbf{60.61%}$</li>
+<li><strong>占空比与电流对应关系</strong>（后级增益 <code>I_out = V_pwm / 100Ω</code>）：<ul>
+<li>输出 <strong><code>4.00 mA</code></strong>：需 <code>V_pwm = 4mA × 100Ω = 0.400V</code> → 占空比 <code>D = 0.400 / 3.3 = 12.12%</code></li>
+<li>输出 <strong><code>12.00 mA</code></strong>：需 <code>V_pwm = 1.200V</code> → 占空比 <code>D = 1.200 / 3.3 = 36.36%</code></li>
+<li>输出 <strong><code>20.00 mA</code></strong>：需 <code>V_pwm = 2.000V</code> → 占空比 <code>D = 2.000 / 3.3 = 60.61%</code></li>
 </ul>
 </li>
 </ul>
 <h4 id="（2）两级运放-NPN-PNP-闭环恒流推导"><a href="#（2）两级运放-NPN-PNP-闭环恒流推导" class="headerlink" title="（2）两级运放 + NPN&#x2F;PNP 闭环恒流推导"></a>（2）两级运放 + NPN&#x2F;PNP 闭环恒流推导</h4><p>整个压控恒流（V&#x2F;I 转换）由两级深度负反馈级联完成：</p>
 <ol>
 <li><strong>第一级低端压控电流源（<code>U9.1</code> + <code>Q2 S8050</code> + <code>R26 1kΩ</code> + <code>R27 1kΩ</code>）</strong>：<ul>
-<li><code>U9.1</code> 同相端（3 脚）接 <code>V_pwm</code>，反相端（2 脚）接 <code>Q2</code> 发射极与 <code>R26</code> 上端。深度负反馈建立“虚短”，迫使 $V_2 &#x3D; V_3 &#x3D; V_{\text{pwm}}$；</li>
-<li>流过 <code>R26</code> 的基准电流为：<br>$$I_1 &#x3D; \frac{V_{\text{pwm}}}{R_{26}} &#x3D; \frac{V_{\text{pwm}}}{1,\text{k}\Omega}$$</li>
-<li>忽略三极管微弱基极电流（$I_C \approx I_E$），该电流从高端 <code>R27 (1kΩ)</code> 经 <code>Q2</code> 集电极流下，在 <code>R27</code> 两端复制出与 <code>V_pwm</code> 严格相等的压降：<br>$$\Delta V_{R27} &#x3D; I_1 \times R_{27} &#x3D; V_{\text{pwm}}$$</li>
-<li>于是 <code>R27</code> 下端（接第二级 <code>U9.2</code> 5 脚 <code>+INB</code>）的电位为：$V_5 &#x3D; V_{\text{rail}} - V_{\text{pwm}}$。</li>
+<li><code>U9.1</code> 同相端（3 脚）接 <code>V_pwm</code>，反相端（2 脚）接 <code>Q2</code> 发射极与 <code>R26</code> 上端。深度负反馈建立“虚短”，迫使 <code>V2 = V3 = V_pwm</code>；</li>
+<li>流过 <code>R26</code> 的基准电流为：<br><code>I1 = V_pwm / R26 = V_pwm / 1kΩ</code></li>
+<li>忽略三极管微弱基极电流（<code>IC ≈ IE</code>），该电流从高端 <code>R27 (1kΩ)</code> 经 <code>Q2</code> 集电极流下，在 <code>R27</code> 两端复制出与 <code>V_pwm</code> 严格相等的压降：<br><code>ΔV_R27 = I1 × R27 = V_pwm</code></li>
+<li>于是 <code>R27</code> 下端（接第二级 <code>U9.2</code> 5 脚 <code>+INB</code>）的电位为：<code>V5 = V_rail - V_pwm</code>。</li>
 </ul>
 </li>
 <li><strong>第二级高端 10 倍电流镜（<code>U9.2</code> + <code>Q4 BCX53-16</code> + <code>R28 100Ω</code> + <code>D1 B5819WS</code>）</strong>：<ul>
 <li><code>U9.2</code> 同相端（5 脚）接 <code>R27</code> 下端，反相端（6 脚）接 <code>R28</code> 下端，输出端（7 脚）经 <code>R29 (1kΩ)</code> 驱动 PNP 功率管 <code>Q4 (BCX53-16)</code> 的基极，形成闭环负反馈：<ul>
-<li>若输出电流偏小 → <code>R28</code> 压降偏小 → 6 脚电位高于 5 脚 → 运放 7 脚<strong>自动下拉</strong>，增大 <code>Q4</code> 的 $V_{EB}$ 使其导通加深，电流回升；</li>
+<li>若输出电流偏小 → <code>R28</code> 压降偏小 → 6 脚电位高于 5 脚 → 运放 7 脚<strong>自动下拉</strong>，增大 <code>Q4</code> 的 <code>V_EB</code> 使其导通加深，电流回升；</li>
 <li>若输出电流偏大 → 6 脚电位低于 5 脚 → 运放 7 脚<strong>自动上抬</strong>，减小 <code>Q4</code> 导通程度，电流回落；</li>
-<li>最终系统“刹车”稳态停在 <strong>$V_6 &#x3D; V_5$</strong>（例如 <code>V_rail = 20.6V</code>、输出 <code>4mA</code> 时，5&#x2F;6 脚稳在 <code>20.2V</code>，7 脚自动稳在约 <code>19.3V</code>，维持 <code>Q4</code> 工作在放大区而非关断）。</li>
+<li>最终系统“刹车”稳态停在 <strong><code>V6 = V5</code></strong>（例如 <code>V_rail = 20.6V</code>、输出 <code>4mA</code> 时，5&#x2F;6 脚稳在 <code>20.2V</code>，7 脚自动稳在约 <code>19.3V</code>，维持 <code>Q4</code> 工作在放大区而非关断）。</li>
 </ul>
 </li>
-<li>稳态下 $\Delta V_{R28} &#x3D; \Delta V_{R27} &#x3D; V_{\text{pwm}}$，因此最终输出恒流为：<br>$$I_{\text{out}} &#x3D; \frac{\Delta V_{R28}}{R_{28}} &#x3D; \frac{V_{\text{pwm}}}{100,\Omega} &#x3D; 10 \times I_1$$</li>
+<li>稳态下 <code>ΔV_R28 = ΔV_R27 = V_pwm</code>，因此最终输出恒流为：<br><code>I_out = ΔV_R28 / R28 = V_pwm / 100Ω = 10 × I1</code></li>
 </ul>
 </li>
 <li><strong>最大带载能力核算</strong>：<ul>
 <li><code>V_rail ≈ 20.6V</code>，满量程 <code>20 mA</code> 时内部压降总计：<code>R28 (2.0V) + Q4 Vce_sat (~0.3V) + 防反灌二极管 D1 (~0.4V) = 2.7V</code>；</li>
-<li>留给外部负载的电压裕量约 <code>17.9V</code>，最大带载电阻 $R_{L,\max} &#x3D; \frac{17.9,\text{V}}{20,\text{mA}} \approx \mathbf{895,\Omega}$，远超工业标准的 <code>≤ 500Ω</code> 要求。</li>
+<li>留给外部负载的电压裕量约 <code>17.9V</code>，最大带载电阻 <code>R_L(max) = 17.9V / 20mA ≈ 895Ω</code>，远超工业标准的 <code>≤ 500Ω</code> 要求。</li>
 </ul>
 </li>
 </ol>
@@ -425,7 +425,7 @@
 </li>
 <li><strong>低成本解法（串联 <code>BZT52C3V3</code> 稳压管）</strong>：<ul>
 <li>保持 <code>LM358</code> 的 8 脚 <code>VCC</code> <strong>仍接 <code>24V</code></strong>，但在 <code>24V</code> 与 <code>R27/R28</code> 顶节点之间串联一颗 <strong><code>U6 (BZT52C3V3)</code> 3.3V 稳压管</strong>；</li>
-<li><strong>导通验证</strong>：流过 <code>U6</code> 的电流等于两级电流之和 $I_Z &#x3D; I_1 + I_{\text{out}} &#x3D; 4.4,\text{mA} \sim 22,\text{mA}$，全程远大于 <code>BZT52C3V3</code> 的最小稳压膝点电流（<code>~1mA</code>），能可靠导通并将顶节点拉低到 <strong><code>~20.6V</code></strong>；</li>
+<li><strong>导通验证</strong>：流过 <code>U6</code> 的电流等于两级电流之和 <code>I_Z = I1 + I_out = 4.4mA ~ 22mA</code>，全程远大于 <code>BZT52C3V3</code> 的最小稳压膝点电流（<code>~1mA</code>），能可靠导通并将顶节点拉低到 <strong><code>~20.6V</code></strong>；</li>
 <li><strong>共模裕量</strong>：此时 <code>4mA ～ 20mA</code> 全量程内，运放 5&#x2F;6 脚电位落在 <strong><code>20.2V ～ 18.6V</code></strong>，距离 <code>24V</code> 电源轨有 <strong><code>3.8V ～ 5.4V</code></strong> 的充裕安全区，彻底避开盲区，用廉价 <code>LM358</code> 即可做到高精度恒流！</li>
 </ul>
 </li>
@@ -435,17 +435,17 @@
 <li><strong>免方向脚 RS485 自动收发（<code>SP3485EN</code> + <code>Q1 S8050</code>）</strong>：<ul>
 <li><code>TX2</code> 空闲为高电平 → <code>Q1</code> 导通将 <code>DE / RE#</code> 拉低 → 默认处于<strong>接收态</strong>；</li>
 <li><code>TX2</code> 发送起始位（低电平）→ <code>Q1</code> 截止 → <code>R4 (10kΩ)</code> 将 <code>DE / RE#</code> 拉高进入<strong>发送态</strong>，同时 <code>C7 (10nF)</code> 与 <code>R5/R9 (10kΩ)</code> 提供微秒级延时，保证发送高电平 bit 期间总线不提前释放；</li>
-<li><code>A+ / B-</code> 总线配置 <code>R6 / R5 (10kΩ)</code> 上下拉偏置电阻，确保总线空闲时 $V_A - V_B &gt; +200,\text{mV}$ 稳定识别为逻辑 <code>1</code>，入口加 <code>D4 (SM712-02HTG)</code> 专用 485 防雷 TVS。</li>
+<li><code>A+ / B-</code> 总线配置 <code>R6 / R5 (10kΩ)</code> 上下拉偏置电阻，确保总线空闲时 <code>VA - VB &gt; +200mV</code> 稳定识别为逻辑 <code>1</code>，入口加 <code>D4 (SM712-02HTG)</code> 专用 485 防雷 TVS。</li>
 </ul>
 </li>
 <li><strong>24V 光耦隔离脉冲输出（<code>EL357N</code> + CTR 核算）</strong>：<ul>
 <li>现场外部计数器&#x2F;PLC 与流量计之间常存在地电位差或强电干扰，<code>EL357N</code> 提供 <code>&gt; 3750 Vrms</code> 电气隔离；</li>
-<li>原边限流电阻 <code>R8 (330Ω)</code> 计算：$I_F &#x3D; \frac{3.3,\text{V} - 1.2,\text{V}}{330,\Omega} \approx 6.4,\text{mA}$；按 <code>EL357N(C)</code> 电流传输比 <code>CTR = 200%～400%</code> 核算，副边饱和驱动能力达 <code>12.8～25.6 mA</code>，驱动 <code>24V / R31(10kΩ) = 2.4 mA</code> 负载深度饱和，输出干净陡峭的 <code>24V</code> 工业方波。</li>
+<li>原边限流电阻 <code>R8 (330Ω)</code> 计算：<code>I_F = (3.3V - 1.2V) / 330Ω ≈ 6.4 mA</code>；按 <code>EL357N(C)</code> 电流传输比 <code>CTR = 200%～400%</code> 核算，副边饱和驱动能力达 <code>12.8～25.6 mA</code>，驱动 <code>24V / R31(10kΩ) = 2.4 mA</code> 负载深度饱和，输出干净陡峭的 <code>24V</code> 工业方波。</li>
 </ul>
 </li>
 <li><strong>继电器报警输出（<code>HF32F-G/024-HT</code>）</strong>：<ul>
 <li><code>P3.7</code> 经 <code>R30 (1kΩ)</code> 驱动 <code>Q5 (S8050)</code> 进入饱和开关区，基极增加 <code>R7 (10kΩ)</code> 下拉电阻防止单片机上电复位瞬间 I&#x2F;O 浮空导致继电器误吸合；</li>
-<li>线圈反向并联 <code>D6 (1N4148W)</code> 续流二极管，吸收线圈关断瞬间 $V &#x3D; L \frac{di}{dt}$ 产生的上百伏反峰，保护 <code>Q5</code> 的 C-E 结不被击穿，输出 <code>ALM+ / COM / GND</code> 无源干接点。</li>
+<li>线圈反向并联 <code>D6 (1N4148W)</code> 续流二极管，吸收线圈关断瞬间 <code>V = L × (di/dt)</code> 产生的上百伏反峰，保护 <code>Q5</code> 的 C-E 结不被击穿，输出 <code>ALM+ / COM / GND</code> 无源干接点。</li>
 </ul>
 </li>
 </ul>
@@ -516,7 +516,7 @@
 <td align="left"><code>Q4</code><br><code>BCX53-16</code></td>
 <td align="left">PNP 中功率<br>(<strong>SOT-89</strong>)</td>
 <td align="left"><strong>线性放大区</strong>（恒流）</td>
-<td align="left"><strong>为什么不用普通 SOT-23 <code>S8550</code>？</strong> 当外部负载短路（<code>RL = 0Ω</code>）且满载 <code>20 mA</code> 时，约 <code>18.2V</code> 压降全落在 <code>Q4</code> 上，最大功耗 $P_{\max} &#x3D; 18.2,\text{V} \times 20,\text{mA} &#x3D; \mathbf{364,\text{mW}}$，超过 SOT-23（<code>300 mW</code>）极限会过热漂移；<strong>SOT-89 封装额定功耗达 <code>1W</code></strong>（靠中间大焊盘散热），且 <code>-16</code> 档高放大倍数（$h_{FE} &#x3D; 100 \sim 250$）把基极电流压到 <code>&lt; 0.2 mA</code>，大幅减轻运放输出负担</td>
+<td align="left"><strong>为什么不用普通 SOT-23 <code>S8550</code>？</strong> 当外部负载短路（<code>RL = 0Ω</code>）且满载 <code>20 mA</code> 时，约 <code>18.2V</code> 压降全落在 <code>Q4</code> 上，最大功耗 <code>P_max = 18.2V × 20mA = 364 mW</code>，超过 SOT-23（<code>300 mW</code>）极限会过热漂移；<strong>SOT-89 封装额定功耗达 <code>1W</code></strong>（靠中间大焊盘散热），且 <code>-16</code> 档高放大倍数（<code>hFE = 100 ~ 250</code>）把基极电流压到 <code>&lt; 0.2 mA</code>，大幅减轻运放输出负担</td>
 </tr>
 <tr>
 <td align="left"><code>Q1 / Q5</code><br><code>S8050</code></td>
@@ -527,7 +527,7 @@
 </tbody></table>
 <h4 id="（3）电容选型要点（退耦-隔直-滤波-直流偏压降容）"><a href="#（3）电容选型要点（退耦-隔直-滤波-直流偏压降容）" class="headerlink" title="（3）电容选型要点（退耦 &#x2F; 隔直 &#x2F; 滤波 &#x2F; 直流偏压降容）"></a>（3）电容选型要点（退耦 &#x2F; 隔直 &#x2F; 滤波 &#x2F; 直流偏压降容）</h4><ul>
 <li><strong>高频退耦（<code>C13/C14/C6/C8 = 100nF, 0603 X7R</code>）</strong>：紧贴芯片 <code>VCC/GND</code> 脚摆放，提供纳秒级瞬态电流，抑制数字开关噪声串入电源轨。</li>
-<li><strong>交流耦合隔直（<code>C16/C18 = 1µF</code>）</strong>：与 <code>R16 (100kΩ)</code> 构成高通截止 $f_L &#x3D; \frac{1}{2\pi \cdot 100\text{k}\Omega \cdot 1\mu\text{F}} \approx 1.6,\text{Hz}$，保证低流速涡轮信号无衰减通过，同时隔离传感器直流偏置。</li>
+<li><strong>交流耦合隔直（<code>C16/C18 = 1µF</code>）</strong>：与 <code>R16 (100kΩ)</code> 构成高通截止 <code>fL = 1 / (2π × 100kΩ × 1µF) ≈ 1.6 Hz</code>，保证低流速涡轮信号无衰减通过，同时隔离传感器直流偏置。</li>
 <li><strong>模拟参考中点滤波（<code>C15 = 10µF</code>）</strong>：原设计 <code>100nF</code> 对 <code>+1.65V</code> 偏置仅滤到 <code>32 Hz</code>，升级为 <code>10µF</code> 后截止频率降至 <code>0.3 Hz</code>，彻底消除 3.3V 纹波对比较器基准的串扰。</li>
 <li><strong>贴片陶瓷电容（MLCC）直流偏压降容</strong>：<code>X5R</code> 高容值 MLCC 在施加接近额定耐压的直流电压时，实际有效容值会暴跌 <code>50%～70%</code>；因此做 5V 级断电储能时，<strong>耐压必须选 <code>16V</code> 以上、封装优先选 <code>1206</code></strong>（如 <code>3 × 47µF/16V 1206</code> 在 <code>4.7V</code> 下有效容值才可保住 <code>~100µF</code>），切忌贪小选 <code>0603/6.3V</code>。</li>
 </ul>
@@ -604,7 +604,7 @@
 </tr>
 </tbody></table>
 <hr>
-<h2 id="三、硬件实战踩坑与排障全复盘（核心干货）"><a href="#三、硬件实战踩坑与排障全复盘（核心干货）" class="headerlink" title="三、硬件实战踩坑与排障全复盘（核心干货）"></a>三、硬件实战踩坑与排障全复盘（核心干货）</h2><p>这个项目最有价值的收获都来自实测排障，下面记录 5 个非常典型的硬件问题定位与解决过程：</p>
+<h2 id="三、硬件实战踩坑与排障全复盘（核心干货）"><a href="#三、硬件实战踩坑与排障全复盘（核心干货）" class="headerlink" title="三、硬件实战踩坑与排障全复盘（核心干货）"></a>三、硬件实战踩坑与排障全复盘（核心干货）</h2><p>这个项目最有价值的收获都来自实测排障，下面记录 6 个非常典型的硬件问题定位与解决过程：</p>
 <h3 id="坑-1：4mA-恒流输出卡死在-5-58V-6-5V（运放共模盲区实测定位）"><a href="#坑-1：4mA-恒流输出卡死在-5-58V-6-5V（运放共模盲区实测定位）" class="headerlink" title="坑 1：4mA 恒流输出卡死在 5.58V &#x2F; 6.5V（运放共模盲区实测定位）"></a>坑 1：4mA 恒流输出卡死在 5.58V &#x2F; 6.5V（运放共模盲区实测定位）</h3><ul>
 <li><strong>现象</strong>：无流量时在 <code>I+</code> 与 <code>GND</code> 之间焊入 <code>1kΩ</code> 采样电阻，正常应测得 <code>4.00V</code>（4mA），但初版用 <code>TP2272</code> 直挂 <code>24V</code> 时，实测电压卡在 <strong><code>6.5V</code> &#x2F; <code>5.58V</code></strong> 怎么调都下不去。</li>
 <li><strong>万用表逐点定位</strong>：<ol>
