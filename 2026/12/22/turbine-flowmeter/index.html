@@ -28,7 +28,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="http://example.com/img/bg/turbine_flowmeter_pcb.jpg">
 <meta property="article:published_time" content="2026-12-22T15:55:00.000Z">
-<meta property="article:modified_time" content="2026-12-27T04:56:50.100Z">
+<meta property="article:modified_time" content="2026-12-27T07:37:24.359Z">
 <meta property="article:author" content="John Doe">
 <meta property="article:tag" content="4-20mA">
 <meta property="article:tag" content="PCB设计">
@@ -363,6 +363,7 @@
 </ul>
 </li>
 </ol>
+<p><img src="/2026/12/22/turbine-flowmeter/mcp6002_current_flow.png" srcset="/img/loading.gif" lazyload alt="涡轮前端调理电路：电流流向与 21 倍放大&#x2F;滞回门槛公式推导"></p>
 <hr>
 <h3 id="3-低成本-LM358-实现高精度-4～20mA-有源恒流输出（完整计算与原理）"><a href="#3-低成本-LM358-实现高精度-4～20mA-有源恒流输出（完整计算与原理）" class="headerlink" title="3. 低成本 LM358 实现高精度 4～20mA 有源恒流输出（完整计算与原理）"></a>3. 低成本 <code>LM358</code> 实现高精度 4～20mA 有源恒流输出（完整计算与原理）</h3><p>本板最具代表性的模拟电路设计：用一颗几毛钱的通用双运放 <code>LM358DR2G</code> + 一颗 3 分钱的稳压管 <code>BZT52C3V3</code>，替代昂贵小众的高压轨到轨运放 <code>TP2272</code>，实现带载 <code>0～500Ω</code> 稳定输出的 4～20mA 有源恒流源。</p>
 <h4 id="（1）两级无源-RC-低通滤波原理与-PWM-占空比定量计算"><a href="#（1）两级无源-RC-低通滤波原理与-PWM-占空比定量计算" class="headerlink" title="（1）两级无源 RC 低通滤波原理与 PWM 占空比定量计算"></a>（1）两级无源 RC 低通滤波原理与 PWM 占空比定量计算</h4><p>很多初学者会问：<strong>为什么一定要用两级 RC 滤波，不能只用一级？电阻电容值怎么定？</strong></p>
@@ -416,6 +417,7 @@
 </ul>
 </li>
 </ol>
+<p><img src="/2026/12/22/turbine-flowmeter/lm358_4_20ma_current_flow.png" srcset="/img/loading.gif" lazyload alt="4～20mA 两级运放恒流源：电流流向与 4mA 闭环推导"></p>
 <h4 id="（3）什么是“轨到轨（Rail-to-Rail）”？为什么之前直挂-24V-不行？"><a href="#（3）什么是“轨到轨（Rail-to-Rail）”？为什么之前直挂-24V-不行？" class="headerlink" title="（3）什么是“轨到轨（Rail-to-Rail）”？为什么之前直挂 24V 不行？"></a>（3）什么是“轨到轨（Rail-to-Rail）”？为什么之前直挂 24V 不行？</h4><ul>
 <li><strong>轨到轨（Rail-to-Rail）概念</strong>：运放的正负供电电压（本板为 <code>GND = 0V</code> 和 <code>VCC = 24V</code>）称为“电源轨”。<ul>
 <li><strong>输入轨到轨（RRI）</strong>：允许输入引脚的共模电压一直贴到 <code>0V</code> 和 <code>24V</code> 都能正常放大；</li>
