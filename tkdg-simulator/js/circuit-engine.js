@@ -325,12 +325,12 @@
     var negGnd = isGround(state, '-600') || isGround(state, '-601') || isGround(state, '-602');
     var v600PosToPE = dc600BusOk ? (posGnd ? 5 : (negGnd ? dc600BusV - 5 : dc600BusV / 2)) : 0;
     var v600NegToPE = dc600BusOk ? (negGnd ? -5 : (posGnd ? -(dc600BusV - 5) : -dc600BusV / 2)) : 0;
-    var leakCurrentMa = (posGnd || negGnd) ? 85 : (ctrl.sb1 && !isOpen(state, '+118') ? 66 : 2.1);
+    var leakCurrentMa = (posGnd || negGnd) ? 118 : (ctrl.sb1 && !isOpen(state, '+118') ? 108 : 2.1);
     var insulFault = (posGnd || negGnd || ctrl.sb1) && !isOpen(state, '200');
     var insulRawFault = posGnd || negGnd;
 
     if (posGnd || negGnd) {
-      addAlarm('danger', 'DC600V 系统接地故障', (posGnd ? '正极' : '负极') + '发生对车体接地，正对地电压偏移为 ' + v600PosToPE.toFixed(0) + 'V，JK8 漏电流 ' + leakCurrentMa.toFixed(1) + 'mA，HL5 绝缘故障红灯点亮！', '3A', '逐路分断 Q15/Q16/Q3 及空调支路，配合绝缘表确认接地支路。');
+      addAlarm('danger', 'DC600V 系统接地故障', (posGnd ? '正极' : '负极') + '发生对车体接地，正对地电压偏移为 ' + v600PosToPE.toFixed(0) + 'V，JK8 漏电流 ' + leakCurrentMa.toFixed(1) + 'mA（超 JYJC 100mA 保护阈值），HL5 绝缘故障红灯点亮！', '3A', '逐路分断 Q15/Q16/Q3 及空调支路，配合绝缘表确认接地支路。');
       addAffected('JYJC', 'DC600V绝缘检测', '报警(HL5亮)', 'danger');
     }
 
@@ -650,20 +650,20 @@
       addAffected('FP11', '压力开关FP11', '断开闭锁M16', 'warn');
     }
     if (lp1Leak) {
-      addAlarm('danger', '系统1冷媒泄漏 / 低压保护 LP1 动作！', '系统1低压跌至 0.15MPa（正常≈0.46MPa），LP1(FP11) 断开切断 KM16，风机照转但吹自然风不制冷。', '制冷1', '测 187=110V、189=0V，配合压力表查漏补氟（R407C/R22 按铭牌）。');
-      addAffected('LP1', '系统1低压开关', '动作(0.15MPa)', 'danger');
+      addAlarm('danger', '系统1冷媒泄漏 / 低压保护 LP1 动作！', '系统1低压跌至 0.14MPa（KLD-29 LP保护: 0.19±0.05MPa断开 / 0.32±0.05MPa接通），LP1(FP11) 断开切断 KM16，风机照转但吹自然风不制冷。', '制冷1', '测 187=110V、189=0V，配合压力表查漏补氟（R407C/R22 按铭牌）。');
+      addAffected('LP1', '系统1低压开关', '动作(0.14MPa)', 'danger');
     }
     if (hp1Dirty) {
-      addAlarm('danger', '冷凝器1脏堵 / 高压保护 HP1 动作！', '系统1散热不良高压飙升至 2.72MPa（正常≈1.68MPa），HP1(FP11) 断开保护压缩机。', '制冷1', '测 187=110V、189=0V，清洗冷凝器1翅片并核查冷凝风机转向与风量。');
-      addAffected('HP1', '系统1高压开关', '动作(2.72MPa)', 'danger');
+      addAlarm('danger', '冷凝器1脏堵 / 高压保护 HP1 动作！', '系统1散热不良高压飙升至 3.02MPa（KLD-29 HP保护: 2.9±0.1MPa断开 / 2.4±0.15MPa接通），HP1(FP11) 断开保护压缩机。', '制冷1', '测 187=110V、189=0V，清洗冷凝器1翅片并核查冷凝风机转向与风量。');
+      addAffected('HP1', '系统1高压开关', '动作(3.02MPa)', 'danger');
     }
     if (filter1Clog) {
-      addAlarm('warn', '系统1干燥过滤器 / 毛细管冰堵脏堵', '节流受阻致高压偏高(2.35MPa)且低压骤降(0.14MPa)，触发 LP1 停机。', '制冷1', '检查干燥过滤器前后温差（正常不应结霜），必要时抽真空更换过滤器。');
-      addAffected('Filter1', '干燥过滤器1', '堵塞(0.14MPa)', 'warn');
+      addAlarm('warn', '系统1干燥过滤器 / 毛细管冰堵脏堵', '节流受阻致高压偏高(2.55MPa)且低压骤降(0.13MPa)，触发 LP1(0.19±0.05MPa) 停机。', '制冷1', '检查干燥过滤器前后温差（正常不应结霜），必要时抽真空更换过滤器。');
+      addAffected('Filter1', '干燥过滤器1', '堵塞(0.13MPa)', 'warn');
     }
     if (lp2Leak) {
-      addAlarm('danger', '系统2冷媒泄漏 / 低压保护 LP2 动作', '系统2低压跌至 0.15MPa，LP2(FP12) 断开切断压缩机1-2 KM17。', '制冷2', '测 287=110V、289=0V，查漏保压修复。');
-      addAffected('LP2', '系统2低压开关', '动作(0.15MPa)', 'danger');
+      addAlarm('danger', '系统2冷媒泄漏 / 低压保护 LP2 动作', '系统2低压跌至 0.14MPa（LP: 0.19±0.05MPa断开），LP2(FP12) 断开切断压缩机1-2 KM17。', '制冷1', '测 287=110V、289=0V，查漏保压修复。');
+      addAffected('LP2', '系统2低压开关', '动作(0.14MPa)', 'danger');
     }
     if (hp2SwOpen) {
       addAlarm('warn', '系统2高压开关 HP2(FP12) 误断开', '系统2压力正常但 HP2 开关触点开路，闭锁压缩机1-2 KM17。', '7A', '断电 Ω 档测 287↔289 为 OL，更换压力开关。');
@@ -682,41 +682,102 @@
       var missing11 = bkQ11Ph || km16MainU || isOpen(state, 'U16') || isOpen(state, 'V16') || isOpen(state, 'W16');
       if (missing11) {
         comp11Fault = true;
-        comp11Current = 8.2 * 1.732; // 缺相放大 1.73倍
+        comp11Current = 8.0 * 1.732; // KLD-29 额定8.0A，缺相放大 1.73倍 = 13.9A > 热继13.2A
         var causeTxt = bkQ11Ph ? 'Q11 V相触头烧蚀' : (km16MainU ? 'KM16 U相主触点烧蚀' : '压缩机缺相(甩线)');
-        addAlarm('danger', '压缩机1-1 缺相过载！FA16 跳闸 (' + causeTxt + ')', '压缩机 M16 三相电源缺相（当前电流升至 ' + comp11Current.toFixed(1) + 'A，约为额定值 1.73 倍），热继电器 FA16 积分发热跳闸切断 KM16！', '4B', '断电测 Q11/KM16 上下口及 M16 三相绕组与 U16/V16/W16 通断。');
+        addAlarm('danger', '压缩机1-1 缺相过载！FA16 跳闸 (' + causeTxt + ')', '压缩机 M16 三相电源缺相（当前电流升至 ' + comp11Current.toFixed(1) + 'A，超 KLD-29 热继 13.2A 整定值），热继电器 FA16 积分发热跳闸切断 KM16！', '4B', '断电测 Q11/KM16 上下口及 M16 三相绕组与 U16/V16/W16 通断。');
         addAffected('M16', '压缩机1-1', '缺相跳闸(' + comp11Current.toFixed(1) + 'A)', 'danger');
         addAffected('FA16', '热继电器FA16', '过载动作', 'danger');
       } else {
-        comp11Current = 8.2;
+        comp11Current = 8.0;
       }
     }
 
-    // 2号空调机组对称联锁
+    // 2号空调机组对称联锁 (KLD-29)
     var fr21Open = isOpen(state, 'FR21_NC');
+    var fr22Open = isOpen(state, 'FR22_NC');
     var fr24Open = isOpen(state, 'FR24_NC');
     var km24CoilOpen = isOpen(state, 'KM24_COIL');
     var km26MainU = isOpen(state, 'KM26_MAIN_U');
     var fp21Open = isOpen(state, 'FP21_SW');
+    var lp3Leak = isOpen(state, 'HVAC_LP3_LEAK');
+    var hp3Dirty = isOpen(state, 'HVAC_HP3_DIRTY');
+    var filter3Clog = isOpen(state, 'HVAC_FILTER3_CLOG');
+    var lp4Leak = isOpen(state, 'HVAC_LP4_LEAK');
+    var hp4SwOpen = isOpen(state, 'HVAC_HP4_SW');
     var ft23Open = isOpen(state, 'HVAC_FT23_OT');
-    var m21Running = !!(hvacCtrlAlive && (cmd.ventWeak2 || cmd.ventStrong2) && q21On && !fr21Open);
-    var m24Running = !!(hvacCtrlAlive && m21Running && cmd.cond2 && q21On && !fr24Open && !km24CoilOpen);
+    var ft24Open = isOpen(state, 'HVAC_FT24_OT');
+
+    var fp21Tripped = !!(fp21Open || lp3Leak || hp3Dirty || filter3Clog);
+    var fp22Tripped = !!(lp4Leak || hp4SwOpen);
+
+    var m21Weak = !!(hvacCtrlAlive && cmd.ventWeak2 && q21On && !fr21Open);
+    var m22Strong = !!(hvacCtrlAlive && cmd.ventStrong2 && q21On && !fr21Open && !fr22Open);
+    var m21Running = m21Weak || m22Strong;
+    var m24Running = !!(hvacCtrlAlive && m22Strong && cmd.cond2 && q21On && !fr24Open && !km24CoilOpen);
+
+    var comp21Fault = false;
+    var comp21Current = 0;
+
+    if (fr21Open || fr22Open || fr24Open || km24CoilOpen || fp21Tripped || fp22Tripped || km26MainU || ft23Open || ft24Open) {
+      hvacFault = true;
+    }
+
     if (fr21Open) {
       addAlarm('danger', '通风机2热继电器 FR21 断开 (报509)', '机组2蒸发风机停转并电气联锁切断整台机组2。', '8C', '排查 FR21 常闭触点与 564→KM21。');
       addAffected('FR21', '通风机2热继电器', '断开(机组2停)', 'danger');
     }
+    if (fr22Open && cmd.ventStrong2) {
+      addAlarm('danger', '通风机2强风热继电器 FR22 断开 (报511)', '机组2强风 KM22 断开，联锁闭锁冷凝风机 M24 及压缩机 M26/M27！', '8C', '查 FR22 常闭触点及 565→KM22 回路。');
+      addAffected('FR22', '强风2热继电器', '断开(联锁停冷机)', 'danger');
+    }
     if ((fr24Open || km24CoilOpen) && m21Running && cmd.cond2) {
-      addAlarm('danger', '机组2冷凝风机故障 (' + (fr24Open ? 'FR24断开/报531' : 'KM24线圈断路') + ')', '冷凝风机24停转，电气联锁闭锁压缩机2-1/2-2！', '8C', '排查 566→FR24→KM24 回路。');
+      addAlarm('danger', '机组2冷凝风机故障 (' + (fr24Open ? 'FR24断开/报531' : 'KM24线圈断路') + ')', '冷凝风机24(4.3A)停转，电气联锁闭锁压缩机2-1/2-2！', '8C', '排查 566→FR24→KM24 回路。');
       addAffected(fr24Open ? 'FR24' : 'KM24', '冷凝风机24保护', '联锁停压机2', 'danger');
     }
     if (fp21Open && m24Running && cmd.comp21) {
       addAlarm('warn', '压缩机2-1压力开关 FP21 断开', '387→389 断开闭锁 KM26，压缩机2-1无法启动。', '7A', '排查 FP21 压力开关与冷媒压力。');
+      addAffected('FP21', '压力开关FP21', '断开闭锁M26', 'warn');
     }
-    if (km26MainU && m24Running && cmd.comp21) {
-      addAlarm('danger', '压缩机2-1接触器 KM26 U相主触点烧蚀', 'M26 缺相过载触发 FA26 保护动作。', '4C', '断电排查 KM26 上下口 U 相接触情况。');
+    if (lp3Leak) {
+      addAlarm('danger', '系统3冷媒泄漏 / 低压保护 LP3 动作！', '2号机组系统3低压跌至 0.14MPa（KLD-29 LP保护: 0.19±0.05MPa断开 / 0.32±0.05MPa接通），LP3(FP21) 断开切断 KM26。', '制冷2', '测 387=110V、389=0V，查漏补氟。');
+      addAffected('LP3', '系统3低压开关', '动作(0.14MPa)', 'danger');
+    }
+    if (hp3Dirty) {
+      addAlarm('danger', '冷凝器3脏堵 / 高压保护 HP3 动作！', '2号机组冷凝器3散热不良高压飙升至 3.02MPa（KLD-29 HP保护: 2.9±0.1MPa断开 / 2.4±0.15MPa接通），HP3(FP21) 断开保护压缩机。', '制冷2', '测 387=110V、389=0V，清洗冷凝器3翅片并核查 M24 冷凝风机风量。');
+      addAffected('HP3', '系统3高压开关', '动作(3.02MPa)', 'danger');
+    }
+    if (filter3Clog) {
+      addAlarm('warn', '系统3干燥过滤器 / 毛细管冰堵脏堵', '2号机组节流受阻致高压偏高(2.55MPa)且低压骤降(0.13MPa)，触发 LP3(0.19±0.05MPa) 停机。', '制冷2', '检查干燥过滤器3前后温差，必要时抽真空更换。');
+      addAffected('Filter3', '干燥过滤器3', '堵塞(0.13MPa)', 'warn');
+    }
+    if (lp4Leak) {
+      addAlarm('danger', '系统4冷媒泄漏 / 低压保护 LP4 动作', '2号机组系统4低压跌至 0.14MPa（LP: 0.19±0.05MPa断开），LP4(FP22) 断开切断压缩机2-2 KM27。', '制冷2', '测 487=110V、489=0V，查漏保压修复。');
+      addAffected('LP4', '系统4低压开关', '动作(0.14MPa)', 'danger');
+    }
+    if (hp4SwOpen) {
+      addAlarm('warn', '系统4高压开关 HP4(FP22) 误断开', '2号机组系统4压力正常但 HP4 开关触点开路，闭锁压缩机2-2 KM27。', '7A', '断电 Ω 档测 487↔489 为 OL，更换压力开关。');
+      addAffected('HP4', '系统4高压开关', '触点开路', 'warn');
     }
     if (ft23Open && m21Running && cmd.heat21) {
       addAlarm('warn', '预热器2-1超温保护 FT23 动作', '67→68 断开停止 DR21 加热。', '7A', '检查预热器2-1风道与 FT23。');
+      addAffected('FT23', '超温保护FT23', '断开(停DR21)', 'warn');
+    }
+    if (ft24Open && m21Running && cmd.heat22) {
+      addAlarm('warn', '预热器2-2超温保护 FT24 动作', '47→48 断开停止 DR22 加热。', '7A', '检查预热器2-2风道与 FT24。');
+      addAffected('FT24', '超温保护FT24', '断开(停DR22)', 'warn');
+    }
+
+    if (cmd.comp21 && q21On && m24Running && !fp21Tripped) {
+      var missing21 = km26MainU || isOpen(state, 'U26');
+      if (missing21) {
+        comp21Fault = true;
+        comp21Current = 8.0 * 1.732;
+        addAlarm('danger', '压缩机2-1 缺相过载！FA26 跳闸 (' + (km26MainU ? 'KM26 U相主触点烧蚀' : '压缩机缺相(甩线)') + ')', '压缩机 M26 三相电源缺相（当前电流升至 ' + comp21Current.toFixed(1) + 'A，超 KLD-29 热继 13.2A 整定值），热继电器 FA26 积分发热跳闸切断 KM26！', '4C', '断电测 Q21/KM26 上下口及 M26 三相绕组与 U26 通断。');
+        addAffected('M26', '压缩机2-1', '缺相跳闸(' + comp21Current.toFixed(1) + 'A)', 'danger');
+        addAffected('FA26', '热继电器FA26', '过载动作', 'danger');
+      } else {
+        comp21Current = 8.0;
+      }
     }
 
     var compStatus = {
@@ -726,21 +787,21 @@
       m17: !!(cmd.comp12 && q11On && m14Running && !fp12Tripped && !isOpen(state, 'U17')),
       m21: m21Running,
       m24: m24Running,
-      m26: !!(m24Running && cmd.comp21 && !fp21Open && !km26MainU && !isOpen(state, 'U26')),
-      m27: !!(m24Running && cmd.comp22 && !isOpen(state, 'U27')),
+      m26: !!(cmd.comp21 && q21On && m24Running && !fp21Tripped && !comp21Fault),
+      m27: !!(cmd.comp22 && q21On && m24Running && !fp22Tripped && !isOpen(state, 'U27')),
       dr11: !!(m11Weak && !m14Running && cmd.heat11 && q11On && brOn('Q13') && !ft13Open && !isOpen(state, 'U18')),
       dr12: !!(m11Weak && !m14Running && cmd.heat12 && q11On && brOn('Q14') && !ft14Open && !isOpen(state, 'U19')),
-      dr21: !!(m21Running && !m24Running && cmd.heat21 && q21On && brOn('Q23') && !ft23Open && !isOpen(state, 'U28')),
-      dr22: !!(m21Running && !m24Running && cmd.heat22 && q21On && brOn('Q24') && !isOpen(state, 'U29')),
+      dr21: !!(m21Weak && !m24Running && cmd.heat21 && q21On && brOn('Q23') && !ft23Open && !isOpen(state, 'U28')),
+      dr22: !!(m21Weak && !m24Running && cmd.heat22 && q21On && brOn('Q24') && !ft24Open && !isOpen(state, 'U29')),
       dr15: !!(cmd.dr15 && !isOpen(state, '+615') && !isOpen(state, '-615')),
       dr16: !!(cmd.dr16 && !isOpen(state, '+616') && !isOpen(state, '-616'))
     };
 
-    // 制冷循环实时物理参数 (系统1 / 系统2)
-    var sys1Hp = hp1Dirty ? 2.72 : (filter1Clog ? 2.35 : (lp1Leak ? 0.45 : (compStatus.m16 ? 1.68 : 0.85)));
-    var sys1Lp = lp1Leak ? 0.15 : (filter1Clog ? 0.14 : (hp1Dirty ? 0.62 : (compStatus.m16 ? 0.46 : 0.85)));
+    // 制冷循环实时物理参数 (KLD-29 1号机组: 系统1 / 系统2)
+    var sys1Hp = hp1Dirty ? 3.02 : (filter1Clog ? 2.55 : (lp1Leak ? 0.45 : (compStatus.m16 ? 1.68 : 0.85)));
+    var sys1Lp = lp1Leak ? 0.14 : (filter1Clog ? 0.13 : (hp1Dirty ? 0.62 : (compStatus.m16 ? 0.46 : 0.85)));
     var sys2Hp = lp2Leak ? 0.45 : (compStatus.m17 ? 1.66 : 0.85);
-    var sys2Lp = lp2Leak ? 0.15 : (compStatus.m17 ? 0.47 : 0.85);
+    var sys2Lp = lp2Leak ? 0.14 : (compStatus.m17 ? 0.47 : 0.85);
     var activeCoolCount = (compStatus.m16 ? 1 : 0) + (compStatus.m17 ? 1 : 0);
     var activeHeatCount = (compStatus.dr11 ? 1 : 0) + (compStatus.dr12 ? 1 : 0);
     var supplyTempC = ctrl.indoorTemp;
@@ -776,11 +837,51 @@
       }
     };
 
+    // 制冷循环实时物理参数 (KLD-29 2号机组: 系统3 / 系统4)
+    var sys3Hp = hp3Dirty ? 3.02 : (filter3Clog ? 2.55 : (lp3Leak ? 0.45 : (compStatus.m26 ? 1.68 : 0.85)));
+    var sys3Lp = lp3Leak ? 0.14 : (filter3Clog ? 0.13 : (hp3Dirty ? 0.62 : (compStatus.m26 ? 0.46 : 0.85)));
+    var sys4Hp = lp4Leak ? 0.45 : (compStatus.m27 ? 1.66 : 0.85);
+    var sys4Lp = lp4Leak ? 0.14 : (compStatus.m27 ? 0.47 : 0.85);
+    var activeCoolCount2 = (compStatus.m26 ? 1 : 0) + (compStatus.m27 ? 1 : 0);
+    var activeHeatCount2 = (compStatus.dr21 ? 1 : 0) + (compStatus.dr22 ? 1 : 0);
+    var supplyTemp2C = ctrl.indoorTemp;
+    if (m21Running) {
+      if (activeCoolCount2 === 2) supplyTemp2C = ctrl.indoorTemp - 10.5;
+      else if (activeCoolCount2 === 1) supplyTemp2C = ctrl.indoorTemp - 5.5;
+      else if (activeHeatCount2 === 2) supplyTemp2C = ctrl.indoorTemp + 13.0;
+      else if (activeHeatCount2 === 1) supplyTemp2C = ctrl.indoorTemp + 6.8;
+    }
+    var refrigeration2 = {
+      evapFanSpeed: m21Running ? (cmd.ventStrong2 ? 2 : 1) : 0,
+      condFanOn: m24Running,
+      preheat1On: compStatus.dr21,
+      preheat2On: compStatus.dr22,
+      supplyTempC: supplyTemp2C,
+      sys1: {
+        running: compStatus.m26,
+        hpMPa: sys3Hp,
+        lpMPa: sys3Lp,
+        hpSwitchClosed: !hp3Dirty && !fp21Open,
+        lpSwitchClosed: !lp3Leak && !filter3Clog && !fp21Open,
+        clogged: !!filter3Clog,
+        leaked: !!lp3Leak,
+        dirty: !!hp3Dirty
+      },
+      sys2: {
+        running: compStatus.m27,
+        hpMPa: sys4Hp,
+        lpMPa: sys4Lp,
+        hpSwitchClosed: !hp4SwOpen,
+        lpSwitchClosed: !lp4Leak,
+        leaked: !!lp4Leak
+      }
+    };
+
     if (isOpen(state, 'U17') && cmd.comp12) {
       addAlarm('danger', '压缩机1-2 缺相 (甩 U17)', 'M17 缺相运行，热继电器 FA17 保护动作。', '4B', '检查 U17 接线端子。');
       addAffected('M17', '压缩机1-2', '缺相停机', 'danger');
     }
-    if (isOpen(state, 'U26') && cmd.comp21) {
+    if (isOpen(state, 'U26') && cmd.comp21 && !comp21Fault) {
       addAlarm('danger', '压缩机2-1 缺相 (甩 U26)', 'M26 缺相运行，热继电器 FA26 保护动作。', '4C', '检查 U26 接线端子。');
       addAffected('M26', '压缩机2-1', '缺相停机', 'danger');
     }
@@ -1128,6 +1229,13 @@
       '289': { label: '289 (FP12后→KM17)', mode: 'DC', val: (hvacCtrlPosOk && m14Running && cmd.comp12 && !fp12Tripped) ? effective110V : 0 },
       '63': { label: '63 (预热1-1/FT13前)', mode: 'DC', val: (hvacCtrlPosOk && m11Running && cmd.heat11) ? effective110V : 0 },
       '64': { label: '64 (FT13后→KM18)', mode: 'DC', val: (hvacCtrlPosOk && m11Running && cmd.heat11 && !ft13Open) ? effective110V : 0 },
+      '566': { label: '566 (冷凝风机24控制)', mode: 'DC', val: (hvacCtrlPosOk && m21Running && cmd.cond2) ? effective110V : 0 },
+      '387': { label: '387 (压缩机2-1/FP21前)', mode: 'DC', val: (hvacCtrlPosOk && m24Running && cmd.comp21) ? effective110V : 0 },
+      '389': { label: '389 (FP21后→KM26)', mode: 'DC', val: (hvacCtrlPosOk && m24Running && cmd.comp21 && !fp21Tripped) ? effective110V : 0 },
+      '487': { label: '487 (压缩机2-2/FP22前)', mode: 'DC', val: (hvacCtrlPosOk && m24Running && cmd.comp22) ? effective110V : 0 },
+      '489': { label: '489 (FP22后→KM27)', mode: 'DC', val: (hvacCtrlPosOk && m24Running && cmd.comp22 && !fp22Tripped) ? effective110V : 0 },
+      '67': { label: '67 (预热2-1/FT23前)', mode: 'DC', val: (hvacCtrlPosOk && m21Running && cmd.heat21) ? effective110V : 0 },
+      '68': { label: '68 (FT23后→KM28)', mode: 'DC', val: (hvacCtrlPosOk && m21Running && cmd.heat21 && !ft23Open) ? effective110V : 0 },
       '+130': { label: '+130 (充电机控制)', mode: 'DC', val: cdqCtrlOk ? effective110V : 0 },
       '+135': { label: '+135 (逆变器控制)', mode: 'DC', val: nbqCtrlOk ? effective110V : 0 },
       '+48V1': { label: '+48V1 (尾灯电源输出)', mode: 'DC', val: dy2OutOk ? 48.0 : 0 },
@@ -1211,10 +1319,13 @@
         compStatus: compStatus,
         comp11Fault: comp11Fault,
         comp11Current: comp11Current,
+        comp21Fault: comp21Fault,
+        comp21Current: comp21Current,
         q11On: q11On,
         q21On: q21On
       },
       refrigeration: refrigeration,
+      refrigeration2: refrigeration2,
       hl: hl,
       wireStatus: wireStatus,
       testPoints: testPoints,
@@ -1315,6 +1426,21 @@
     if (pair === '63|64') {
       if (isOpen(state, 'HVAC_FT13_OT')) return { mode: 'Ω', value: null, text: 'OL', note: blindMode ? '保护开关断开 (开路)' : 'FT13 超温保护已动作断开！' };
       return { mode: 'Ω', value: 0.2, text: '0.2 Ω 🔊', note: 'FT13 保护开关闭合导通' };
+    }
+    // 4.6 2号机组空调压力开关 FP21(387-389) / FP22(487-489) / 超温保护 FT23(67-68)
+    if (pair === '387|389') {
+      var fp21Trip = isOpen(state, 'FP21_SW') || isOpen(state, 'HVAC_LP3_LEAK') || isOpen(state, 'HVAC_HP3_DIRTY') || isOpen(state, 'HVAC_FILTER3_CLOG');
+      if (fp21Trip) return { mode: 'Ω', value: null, text: 'OL', note: blindMode ? '压力开关断开 (开路)' : 'FP21(HP3/LP3) 已断开！' };
+      return { mode: 'Ω', value: 0.2, text: '0.2 Ω 🔊', note: 'FP21 压力开关闭合导通' };
+    }
+    if (pair === '487|489') {
+      var fp22Trip = isOpen(state, 'HVAC_LP4_LEAK') || isOpen(state, 'HVAC_HP4_SW');
+      if (fp22Trip) return { mode: 'Ω', value: null, text: 'OL', note: blindMode ? '压力开关断开 (开路)' : 'FP22(HP4/LP4) 已断开！' };
+      return { mode: 'Ω', value: 0.2, text: '0.2 Ω 🔊', note: 'FP22 压力开关闭合导通' };
+    }
+    if (pair === '67|68') {
+      if (isOpen(state, 'HVAC_FT23_OT')) return { mode: 'Ω', value: null, text: 'OL', note: blindMode ? '保护开关断开 (开路)' : 'FT23 超温保护已动作断开！' };
+      return { mode: 'Ω', value: 0.2, text: '0.2 Ω 🔊', note: 'FT23 保护开关闭合导通' };
     }
     // 5. 其他常规线号通断
     var shortCheck = isShort(state, 'U212') && (pair === 'N212|U212' || pair === 'PE|U212');

@@ -167,11 +167,11 @@
     { id: 'VD0_DIODE', label: 'VD0二极管', name: '供电允许续流/隔离二极管开路', type: 'contactor_fault', system: 'dc110', zone: '4A', from: '干线198', to: '198A→KM3', upstream: null, desc: '外部198信号正常，但VD0开路导致198A无电、KM3不吸合。' },
     { id: 'FP11_SW', label: 'FP11压力', name: '压缩机1-1压力开关断开', type: 'contactor_fault', system: 'hvac', zone: '7A', from: '187', to: 'KM16线圈', upstream: null, desc: '通风机运行正常，但FP11高/低压压力开关断开闭锁KM16，仅压缩机1-1不启动。' },
 
-    // ==================== 8. 空调制冷循环与机电联动故障 (依据用户空调原理图) ====================
-    { id: 'HVAC_LP1_LEAK', label: 'LP1/缺氟1', name: '系统1冷媒泄漏/低压保护', type: 'hvac_mech', system: 'hvac', zone: '制冷1', from: '蒸发器', to: 'LP1(FP11)', upstream: null, desc: '系统1冷媒泄漏导致低压跌至<0.18MPa，触发低压压力开关LP1(FP11)断开切断KM16，风机照转但吹自然风不制冷。' },
-    { id: 'HVAC_HP1_DIRTY', label: 'HP1/脏堵1', name: '冷凝器1脏堵/高压保护', type: 'hvac_mech', system: 'hvac', zone: '制冷1', from: '冷凝器1', to: 'HP1(FP11)', upstream: null, desc: '冷凝器1散热不良脏堵，高压飙升至>2.65MPa，触发高压压力开关HP1(FP11)断开切断KM16。' },
-    { id: 'HVAC_FILTER1_CLOG', label: '冰堵/过滤1', name: '干燥过滤器/毛细管冰堵', type: 'hvac_mech', system: 'hvac', zone: '制冷1', from: '干燥过滤1', to: '毛细管1', upstream: null, desc: '系统1干燥过滤器脏堵或毛细管冰堵，高压偏高(2.35MPa)且低压骤降(0.14MPa)，触发LP1停机。' },
-    { id: 'HVAC_LP2_LEAK', label: 'LP2/缺氟2', name: '系统2冷媒泄漏/低压保护', type: 'hvac_mech', system: 'hvac', zone: '制冷2', from: '蒸发器', to: 'LP2(FP12)', upstream: null, desc: '系统2冷媒泄漏触发LP2(FP12)断开，切断压缩机1-2 KM17。' },
+    // ==================== 8. 空调制冷循环与机电联动故障 (KLD-29 1号机组) ====================
+    { id: 'HVAC_LP1_LEAK', label: 'LP1/缺氟1', name: '系统1冷媒泄漏/低压保护', type: 'hvac_mech', system: 'hvac', zone: '制冷1', from: '蒸发器', to: 'LP1(FP11)', upstream: null, desc: '系统1冷媒泄漏导致低压跌至 0.14MPa（KLD-29 LP保护: 0.19±0.05MPa断开 / 0.32±0.05MPa接通），触发LP1(FP11)断开切断KM16，风机照转但吹自然风不制冷。' },
+    { id: 'HVAC_HP1_DIRTY', label: 'HP1/脏堵1', name: '冷凝器1脏堵/高压保护', type: 'hvac_mech', system: 'hvac', zone: '制冷1', from: '冷凝器1', to: 'HP1(FP11)', upstream: null, desc: '冷凝器1散热不良脏堵，高压飙升至 3.02MPa（KLD-29 HP保护: 2.9±0.1MPa断开 / 2.4±0.15MPa接通），触发HP1(FP11)断开切断KM16。' },
+    { id: 'HVAC_FILTER1_CLOG', label: '冰堵/过滤1', name: '干燥过滤器/毛细管冰堵', type: 'hvac_mech', system: 'hvac', zone: '制冷1', from: '干燥过滤1', to: '毛细管1', upstream: null, desc: '系统1干燥过滤器脏堵或毛细管冰堵，高压偏高(2.55MPa)且低压骤降(0.13MPa)，触发LP1(0.19±0.05MPa)停机。' },
+    { id: 'HVAC_LP2_LEAK', label: 'LP2/缺氟2', name: '系统2冷媒泄漏/低压保护', type: 'hvac_mech', system: 'hvac', zone: '制冷1', from: '蒸发器', to: 'LP2(FP12)', upstream: null, desc: '系统2冷媒泄漏致低压跌至 0.14MPa（KLD-29 LP: 0.19±0.05MPa断开），触发LP2(FP12)断开切断压缩机1-2 KM17。' },
     { id: 'HVAC_HP2_SW', label: 'HP2开关', name: '系统2高压开关误断开', type: 'hvac_mech', system: 'hvac', zone: '7A', from: '287', to: '289→KM17', upstream: null, desc: '系统2压力正常但高压开关HP2(FP12)触点开路，闭锁压缩机1-2 KM17。' },
     { id: 'HVAC_FT13_OT', label: 'FT13超温', name: '预热器1-1超温保护动作', type: 'hvac_mech', system: 'hvac', zone: '7A', from: '63', to: '64→KM18', upstream: null, desc: '空气预热器1-1超温保护FT13断开，制暖工况下切断63→64→KM18，预热器DR11停止加热。' },
     { id: 'HVAC_FT14_OT', label: 'FT14超温', name: '预热器1-2超温保护动作', type: 'hvac_mech', system: 'hvac', zone: '7A', from: '43', to: '44→KM19', upstream: null, desc: '空气预热器1-2超温保护FT14断开，制暖工况下切断43→44→KM19，预热器DR12停止加热。' },
@@ -180,13 +180,20 @@
     { id: 'FR11_NC', label: 'FR11热继', name: '通风机1热继电器断开', type: 'hvac_mech', system: 'hvac', zone: '8C', from: '554', to: 'KM11/508', upstream: null, desc: 'FR11断开切断通风机KM11，联锁切断整台机组1（冷凝/压缩机/预热全停），经508报“1号机组弱风故障”。' },
     { id: 'FR12_NC', label: 'FR12热继', name: '通风机1强风热继电器断开', type: 'hvac_mech', system: 'hvac', zone: '8C', from: '555', to: 'KM12/510', upstream: 'Q4', desc: 'FR12过载断开切断强风KM12，联锁闭锁冷凝风机M14与压缩机M16/M17，经510报“1号机组强风故障”。' },
 
-    // ==================== 9. 2号空调机组对称控制与制冷故障 ====================
-    { id: 'FR21_NC', label: 'FR21热继', name: '通风机2热继电器断开', type: 'hvac_mech', system: 'hvac', zone: '8C', from: '564', to: 'KM21/509', upstream: null, desc: 'FR21断开切断2号机组通风机KM21，联锁切断机组2（冷凝风机24/压缩机2-1·2-2/预热2-1全停），经509报故障。' },
-    { id: 'FR24_NC', label: 'FR24热继', name: '冷凝风机24热继电器断开', type: 'hvac_mech', system: 'hvac', zone: '8C', from: '566', to: 'KM24/531', upstream: null, desc: 'FR24过载断开切断KM24，联锁闭锁压缩机2-1/2-2，经531报“2号机组冷凝故障”。' },
+    // ==================== 9. 2号空调机组对称控制与制冷故障 (KLD-29) ====================
+    { id: 'FR21_NC', label: 'FR21热继', name: '通风机2热继电器断开', type: 'hvac_mech', system: 'hvac', zone: '8C', from: '564', to: 'KM21/509', upstream: null, desc: 'FR21断开切断2号机组通风机KM21，联锁切断机组2（冷凝风机24/压缩机2-1·2-2/预热2-1·2-2全停），经509报故障。' },
+    { id: 'FR22_NC', label: 'FR22热继', name: '通风机2强风热继电器断开', type: 'hvac_mech', system: 'hvac', zone: '8C', from: '565', to: 'KM22/511', upstream: 'Q4', desc: 'FR22过载断开切断2号机组强风KM22，联锁闭锁冷凝风机M24与压缩机M26/M27，经511报“2号机组强风故障”。' },
+    { id: 'FR24_NC', label: 'FR24热继', name: '冷凝风机24热继电器断开', type: 'hvac_mech', system: 'hvac', zone: '8C', from: '566', to: 'KM24/531', upstream: null, desc: 'FR24(4.3A)过载断开切断KM24，联锁闭锁压缩机2-1/2-2，经531报“2号机组冷凝故障”。' },
     { id: 'KM24_COIL', label: 'KM24线圈', name: '冷凝风机24接触器线圈断路', type: 'contactor_fault', system: 'hvac', zone: '8C', from: '566', to: 'KM24(-112)', upstream: null, desc: 'KM24线圈断路致冷凝风机24停转，电气联锁闭锁压缩机2-1/2-2。' },
-    { id: 'KM26_MAIN_U', label: 'KM26(U相)', name: '压缩机2-1主触点U相烧蚀', type: 'contactor_fault', system: 'hvac', zone: '4C', from: 'KM26(1: U2)', to: 'KM26(2: U26)', upstream: null, desc: 'KM26主触点烧蚀致压缩机M26缺相运行，电流放大触发FA26过载跳闸。' },
+    { id: 'KM26_MAIN_U', label: 'KM26(U相)', name: '压缩机2-1主触点U相烧蚀', type: 'contactor_fault', system: 'hvac', zone: '4C', from: 'KM26(1: U2)', to: 'KM26(2: U26)', upstream: null, desc: 'KM26主触点烧蚀致压缩机M26缺相运行，电流飙至~13.9A（超热继13.2A整定值）触发FA26过载跳闸。' },
     { id: 'FP21_SW', label: 'FP21压力', name: '压缩机2-1压力开关断开', type: 'hvac_mech', system: 'hvac', zone: '7A', from: '387', to: '389→KM26', upstream: null, desc: '2号机组压力开关FP21动作/开路，闭锁压缩机2-1 KM26。' },
+    { id: 'HVAC_LP3_LEAK', label: 'LP3/缺氟3', name: '系统3冷媒泄漏/低压保护', type: 'hvac_mech', system: 'hvac', zone: '制冷2', from: '蒸发器2', to: 'LP3(FP21)', upstream: null, desc: '2号机组系统3冷媒泄漏致低压跌至 0.14MPa（KLD-29 LP保护: 0.19±0.05MPa断开 / 0.32±0.05MPa接通），LP3(FP21)断开切断KM26。' },
+    { id: 'HVAC_HP3_DIRTY', label: 'HP3/脏堵3', name: '冷凝器3脏堵/高压保护', type: 'hvac_mech', system: 'hvac', zone: '制冷2', from: '冷凝器3', to: 'HP3(FP21)', upstream: null, desc: '2号机组冷凝器3散热不良脏堵，高压飙升至 3.02MPa（KLD-29 HP保护: 2.9±0.1MPa断开 / 2.4±0.15MPa接通），HP3(FP21)断开切断KM26。' },
+    { id: 'HVAC_FILTER3_CLOG', label: '冰堵/过滤3', name: '干燥过滤器3/毛细管冰堵', type: 'hvac_mech', system: 'hvac', zone: '制冷2', from: '干燥过滤3', to: '毛细管3', upstream: null, desc: '2号机组干燥过滤器脏堵或毛细管冰堵，高压偏高(2.55MPa)且低压骤降(0.13MPa)，触发LP3(0.19±0.05MPa)停机。' },
+    { id: 'HVAC_LP4_LEAK', label: 'LP4/缺氟4', name: '系统4冷媒泄漏/低压保护', type: 'hvac_mech', system: 'hvac', zone: '制冷2', from: '蒸发器2', to: 'LP4(FP22)', upstream: null, desc: '2号机组系统4冷媒泄漏致低压跌至 0.14MPa（LP: 0.19±0.05MPa断开），触发LP4(FP22)断开切断压缩机2-2 KM27。' },
+    { id: 'HVAC_HP4_SW', label: 'HP4开关', name: '系统4高压开关误断开', type: 'hvac_mech', system: 'hvac', zone: '7A', from: '487', to: '489→KM27', upstream: null, desc: '2号机组系统4压力正常但高压开关HP4(FP22)触点开路，闭锁压缩机2-2 KM27。' },
     { id: 'HVAC_FT23_OT', label: 'FT23超温', name: '预热器2-1超温保护动作', type: 'hvac_mech', system: 'hvac', zone: '7A', from: '67', to: '68→KM28', upstream: null, desc: '制暖工况下预热器2-1超温保护FT23断开，停止DR21加热。' },
+    { id: 'HVAC_FT24_OT', label: 'FT24超温', name: '预热器2-2超温保护动作', type: 'hvac_mech', system: 'hvac', zone: '7A', from: '47', to: '48→KM29', upstream: null, desc: '制暖工况下预热器2-2超温保护FT24断开，停止DR22加热。' },
 
     // ==================== 10. 测量/电源熔断器与 DC110V 全部辅助回路 ====================
     { id: 'FU6_FUSE', label: 'FU6(1A)', name: 'II路电压测量熔断器熔断', type: 'contactor_fault', system: 'dc600', zone: '2A', from: '+620', to: 'JK2(A2)', upstream: null, desc: 'II路主回路600V正常，但1A测量保险FU6熔断致JK2采样为0，PLC2误判II路失压。' },
@@ -407,7 +414,7 @@
       name: '空调系统1冷媒泄漏 (LP1保护)',
       badge: '制冷',
       tagClass: 'warn',
-      desc: '系统1缺氟致低压跌至 0.15MPa，触发 LP1(FP11) 断开切断压缩机1-1，风机正常吹自然风。',
+      desc: '系统1缺氟致低压跌至 0.14MPa（KLD-29 LP保护: 0.19±0.05MPa断开），触发 LP1(FP11) 断开切断压缩机1-1，风机正常吹自然风。',
       faults: { HVAC_LP1_LEAK: { type: 'open' } },
       controls: { sa1: 'auto', sa2: 'auto', indoorTemp: 29, setTemp: 24 }
     },

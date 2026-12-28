@@ -550,7 +550,7 @@
     s += drawWire('W16', [[166, 244], [188, 244]], result, { hideLabel: true });
     s += drawWire('W16', [[244, 244], [268, 244]], result, { hideLabel: true });
     drawHvacTag(216, 234, 'KM16/FA16', 'KM16_MAIN_U', cs.m16);
-    s += drawBox(268, 212, 156, 44, 'M16 压缩机1-1', result.hvac.comp11Fault ? '缺相过载 ' + result.hvac.comp11Current.toFixed(1) + 'A!' : (cs.m16 ? '运行 8.2A' : '停机'), result.hvac.comp11Fault ? 'fault' : (cs.m16 ? 'on' : ''));
+    s += drawBox(268, 212, 156, 44, 'M16 压缩机1-1', result.hvac.comp11Fault ? '缺相过载 ' + result.hvac.comp11Current.toFixed(1) + 'A!' : (cs.m16 ? '运行 8.0A' : '停机'), result.hvac.comp11Fault ? 'fault' : (cs.m16 ? 'on' : ''));
 
     s += drawWire('U17', [[166, 284], [188, 284]], result, { hideLabel: true });
     s += drawWire('U17', [[244, 284], [268, 284]], result, { hideLabel: true });
@@ -577,7 +577,7 @@
     s += drawWire('U26', [[600, 234], [622, 234]], result, { hideLabel: true });
     s += drawWire('U26', [[678, 234], [702, 234]], result, { hideLabel: true });
     drawHvacTag(650, 234, 'KM26/FA26', 'KM26_MAIN_U', cs.m26);
-    s += drawBox(702, 212, 156, 44, 'M26 压缩机2-1', cs.m26 ? '运行中' : '停机', cs.m26 ? 'on' : '');
+    s += drawBox(702, 212, 156, 44, 'M26 压缩机2-1', result.hvac.comp21Fault ? '缺相过载 ' + result.hvac.comp21Current.toFixed(1) + 'A!' : (cs.m26 ? '运行 8.0A' : '停机'), result.hvac.comp21Fault ? 'fault' : (cs.m26 ? 'on' : ''));
     s += drawWire('U27', [[600, 284], [622, 284]], result, { hideLabel: true });
     s += drawWire('U27', [[678, 284], [702, 284]], result, { hideLabel: true });
     drawHvacTag(650, 284, 'KM27/FA27', 'U27', cs.m27);
@@ -795,17 +795,84 @@
     return '<g class="wire-group" data-wire-id="' + esc(wireId) + '" transform="translate(' + x + ',' + y + ')">'
       + '<title>' + esc(label + ' — ' + mpa.toFixed(2) + ' MPa — 点击设定故障') + '</title>'
       + '<rect x="-26" y="-14" width="52" height="28" rx="4" fill="' + bg + '" stroke="' + stroke + '" stroke-width="1.5"/>'
-      + '<text y="-1" text-anchor="middle" fill="' + (warn ? '#fca5a5' : '#bbf7d0') + '" font-size="9.5" font-weight="700" font-family="monospace">' + esc(tag) + '</text>'
-      + '<text y="11" text-anchor="middle" fill="#e2e8f0" font-size="8.5" font-family="monospace">' + mpa.toFixed(2) + 'M</text>'
+      + '<text y="-2" text-anchor="middle" fill="' + (warn ? '#fca5a5' : '#bbf7d0') + '" font-size="9.5" font-weight="700" font-family="monospace">' + esc(tag) + '</text>'
+      + '<text y="10" text-anchor="middle" fill="#e2e8f0" font-size="8.5" font-family="monospace">' + mpa.toFixed(2) + 'M</text>'
       + '</g>';
   }
 
-  function renderHvacCycle(state, result) {
-    var ref = result.refrigeration;
+  function renderHvacCycleUnit(state, result, unitNo) {
+    var isU2 = unitNo === 2;
+    var ref = isU2 ? result.refrigeration2 : result.refrigeration;
     var s1 = ref.sys1;
     var s2 = ref.sys2;
+    var cfg = isU2 ? {
+      title: '2号空调机组制冷循环与机电联锁图 (KLD-29)',
+      cond1Title: '冷凝器 3 (系统3)',
+      cond2Title: '冷凝器 4 (系统4)',
+      cond1Wire: 'HVAC_HP3_DIRTY',
+      condFanTitle: '冷凝风机 (M24)',
+      condFanWire: 'FR24_NC',
+      condFanTip: '冷凝风机 M24 / FR24 (4.3A) — 点击设定故障',
+      filter1Wire: 'HVAC_FILTER3_CLOG',
+      filter1Name: '干燥过滤3',
+      cap1Name: '毛细管3',
+      filter2Name: '干燥过滤4',
+      cap2Name: '毛细管4',
+      sep1Name: '气液分离3',
+      sep2Name: '气液分离4',
+      evapFanName: '蒸发风机 (M21/M22)',
+      evapFanWire: 'FR21_NC',
+      evapFanTip: '蒸发风机 M21/M22 / FR21 — 点击设定故障',
+      preheatWire: 'HVAC_FT23_OT',
+      preheatTip: '空气预热器 DR21/DR22 & FT23超温 — 点击设定故障',
+      comp1Name: '压缩机2-1 (M26)',
+      comp1Wire: 'KM26_MAIN_U',
+      comp1Fault: result.hvac.comp21Fault,
+      comp1Current: result.hvac.comp21Current,
+      comp2Name: '压缩机2-2 (M27)',
+      comp2Wire: 'HVAC_LP4_LEAK',
+      hp1Tag: 'HP3', hp1Wire: 'HVAC_HP3_DIRTY', hp1Tip: '高压压力开关HP3 (2.9±0.1MPa断 / 2.4±0.15MPa通)',
+      lp1Tag: 'LP3', lp1Wire: 'HVAC_LP3_LEAK', lp1Tip: '低压压力开关LP3 (0.19±0.05MPa断 / 0.32±0.05MPa通)',
+      hp2Tag: 'HP4', hp2Wire: 'HVAC_HP4_SW', hp2Tip: '高压压力开关HP4 (2.9±0.1MPa断 / 2.4±0.15MPa通)',
+      lp2Tag: 'LP4', lp2Wire: 'HVAC_LP4_LEAK', lp2Tip: '低压压力开关LP4 (0.19±0.05MPa断 / 0.32±0.05MPa通)',
+      chainText: 'M24: 566 → FR24 → KM24   ｜   M26: 387 → FP21(HP3/LP3) → 389 → KM26   ｜   DR21: 67 → FT23 → 68 → KM28',
+      probes: ['566', '387', '389', '487', '489', '67', '68', 'PE']
+    } : {
+      title: '1号空调机组制冷循环与机电联锁图 (KLD-29)',
+      cond1Title: '冷凝器 1 (系统1)',
+      cond2Title: '冷凝器 2 (系统2)',
+      cond1Wire: 'HVAC_HP1_DIRTY',
+      condFanTitle: '冷凝风机 (M14)',
+      condFanWire: 'FR14_NC',
+      condFanTip: '冷凝风机 M14 / FR14 (4.3A) — 点击设定故障',
+      filter1Wire: 'HVAC_FILTER1_CLOG',
+      filter1Name: '干燥过滤1',
+      cap1Name: '毛细管1',
+      filter2Name: '干燥过滤2',
+      cap2Name: '毛细管2',
+      sep1Name: '气液分离1',
+      sep2Name: '气液分离2',
+      evapFanName: '蒸发风机 (M11/M12)',
+      evapFanWire: 'FR11_NC',
+      evapFanTip: '蒸发风机 M11/M12 / FR11 — 点击设定故障',
+      preheatWire: 'HVAC_FT13_OT',
+      preheatTip: '空气预热器 DR11/DR12 & FT13超温 — 点击设定故障',
+      comp1Name: '压缩机1-1 (M16)',
+      comp1Wire: 'KM16_MAIN_U',
+      comp1Fault: result.hvac.comp11Fault,
+      comp1Current: result.hvac.comp11Current,
+      comp2Name: '压缩机1-2 (M17)',
+      comp2Wire: 'HVAC_LP2_LEAK',
+      hp1Tag: 'HP1', hp1Wire: 'HVAC_HP1_DIRTY', hp1Tip: '高压压力开关HP1 (2.9±0.1MPa断 / 2.4±0.15MPa通)',
+      lp1Tag: 'LP1', lp1Wire: 'HVAC_LP1_LEAK', lp1Tip: '低压压力开关LP1 (0.19±0.05MPa断 / 0.32±0.05MPa通)',
+      hp2Tag: 'HP2', hp2Wire: 'HVAC_HP2_SW', hp2Tip: '高压压力开关HP2 (2.9±0.1MPa断 / 2.4±0.15MPa通)',
+      lp2Tag: 'LP2', lp2Wire: 'HVAC_LP2_LEAK', lp2Tip: '低压压力开关LP2 (0.19±0.05MPa断 / 0.32±0.05MPa通)',
+      chainText: 'M14: 556 → FR14 → KM14   ｜   M16: 187 → FP11(HP1/LP1) → 189 → KM16   ｜   DR11: 63 → FT13 → 64 → KM18',
+      probes: ['556', '187', '189', '287', '289', '63', '64', 'PE']
+    };
+
     var s = '';
-    s += drawZoneTitle('空调双制冷循环与机电控制联锁图', '依据空调原理图 / 双独立制冷系统(M16·M17) + 蒸发风机 + 预热器 + 冷凝风机');
+    s += drawZoneTitle(cfg.title);
 
     // 系统1管路 (上回路)
     var pipe1Hot = s1.running ? 'pipe-flow-hot' : '';
@@ -835,84 +902,87 @@
     s += '<path d="M476,304 L440,304 L440,266" fill="none" stroke="' + col2Cold + '" stroke-width="2.8" class="' + pipe2Cold + '"/>';
     s += '<path d="M384,266 L384,322 L184,322 L184,352" fill="none" stroke="' + col2Cold + '" stroke-width="2.8" class="' + pipe2Cold + '"/>';
 
-    // 冷凝器 1 & 2
+    // 冷凝器
     var cond1Col = (!_blindMode && s1.dirty) ? 'fault' : (s1.running ? 'on' : '');
-    s += '<g class="wire-group" data-wire-id="HVAC_HP1_DIRTY"><title>冷凝器1 — 点击设定脏堵高压故障</title>';
-    s += drawBox(620, 74, 210, 78, '冷凝器 1 (系统1)', (!_blindMode && s1.dirty) ? '脏堵散热不良!' : ('HP ' + s1.hpMPa.toFixed(2) + ' MPa'), cond1Col);
+    s += '<g class="wire-group" data-wire-id="' + cfg.cond1Wire + '"><title>' + cfg.cond1Title + ' — 点击设定脏堵高压故障</title>';
+    s += drawBox(620, 74, 210, 78, cfg.cond1Title, (!_blindMode && s1.dirty) ? '脏堵散热不良!' : ('HP ' + s1.hpMPa.toFixed(2) + ' MPa'), cond1Col);
     s += '</g>';
     for (var cx1 = 656; cx1 <= 796; cx1 += 35) {
       s += '<line x1="' + cx1 + '" y1="80" x2="' + cx1 + '" y2="146" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>';
     }
-    s += drawBox(620, 318, 210, 78, '冷凝器 2 (系统2)', 'HP ' + s2.hpMPa.toFixed(2) + ' MPa', s2.running ? 'on' : '');
+    s += drawBox(620, 318, 210, 78, cfg.cond2Title, 'HP ' + s2.hpMPa.toFixed(2) + ' MPa', s2.running ? 'on' : '');
     for (var cx2 = 656; cx2 <= 796; cx2 += 35) {
       s += '<line x1="' + cx2 + '" y1="324" x2="' + cx2 + '" y2="390" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>';
     }
 
-    // 右侧双冷凝风机 (M14)
+    // KLD-29 单台冷凝风机居中布置 (cx=725, cy=224, r=38)
     var condSpin = ref.condFanOn ? 'fan-spin-fast' : '';
-    s += '<g class="wire-group" data-wire-id="FR14_NC"><title>冷凝风机 M14 / FR14 — 点击设定故障</title>';
-    s += drawFanIcon(672, 224, 33, condSpin, '冷凝风机1', ref.condFanOn ? 'M14运行' : '停转', ref.condFanOn);
-    s += drawFanIcon(776, 224, 33, condSpin, '冷凝风机2', ref.condFanOn ? 'M14运行' : '停转', ref.condFanOn);
+    s += '<g class="wire-group" data-wire-id="' + cfg.condFanWire + '"><title>' + cfg.condFanTip + '</title>';
+    s += drawFanIcon(725, 224, 38, condSpin, cfg.condFanTitle, ref.condFanOn ? '运行 (4.3A)' : '停转', ref.condFanOn);
     s += '</g>';
 
-    // 干燥过滤器 & 毛细管 (标签统一放在右侧空区，绝不压竖管!)
-    s += '<g class="wire-group" data-wire-id="HVAC_FILTER1_CLOG"><title>干燥过滤器1 / 毛细管1 — 点击设定冰堵脏堵</title>';
-    s += drawBox(506, 127, 82, 30, '干燥过滤1', (!_blindMode && s1.clogged) ? '堵塞!' : '', (!_blindMode && s1.clogged) ? 'warn' : '', 4);
+    // 干燥过滤器 & 毛细管
+    s += '<g class="wire-group" data-wire-id="' + cfg.filter1Wire + '"><title>' + cfg.filter1Name + ' / ' + cfg.cap1Name + ' — 点击设定冰堵脏堵</title>';
+    s += drawBox(506, 127, 82, 30, cfg.filter1Name, (!_blindMode && s1.clogged) ? '堵塞!' : '', (!_blindMode && s1.clogged) ? 'warn' : '', 4);
     s += '<circle cx="476" cy="176" r="9" fill="#0b1322" stroke="' + col1Cold + '" stroke-width="1.8"/>';
-    s += '<text class="probe-label" x="492" y="180" text-anchor="start" style="font-size:9.5px;fill:#94a3b8;">毛细管1</text></g>';
+    s += '<text class="probe-label" x="492" y="180" text-anchor="start" style="font-size:9.5px;fill:#94a3b8;">' + cfg.cap1Name + '</text></g>';
 
-    s += drawBox(506, 313, 82, 30, '干燥过滤2', '', '', 4);
+    s += drawBox(506, 313, 82, 30, cfg.filter2Name, '', '', 4);
     s += '<circle cx="476" cy="294" r="9" fill="#0b1322" stroke="' + col2Cold + '" stroke-width="1.8"/>';
-    s += '<text class="probe-label" x="492" y="298" text-anchor="start" style="font-size:9.5px;fill:#94a3b8;">毛细管2</text>';
+    s += '<text class="probe-label" x="492" y="298" text-anchor="start" style="font-size:9.5px;fill:#94a3b8;">' + cfg.cap2Name + '</text>';
 
     // 中央蒸发器
     var evapCls = (ref.preheat1On || ref.preheat2On) ? 'warn' : ((s1.running || s2.running) ? 'on' : '');
     s += drawBox(362, 204, 102, 62, '蒸发器', '出风 ' + ref.supplyTempC.toFixed(1) + '℃', evapCls, 6);
 
-    // 气液分离器 1 & 2 (标签分别置上/置下，留足净空)
-    s += '<g transform="translate(326,152)"><polygon points="-14,-13 14,-13 14,5 0,15 -14,5" fill="#0f172a" stroke="' + col1Cold + '" stroke-width="1.6"/><text class="probe-label" y="-19" text-anchor="middle" style="font-size:9px;fill:#94a3b8;">气液分离1</text></g>';
-    s += '<g transform="translate(326,322)"><polygon points="-14,-13 14,-13 14,5 0,15 -14,5" fill="#0f172a" stroke="' + col2Cold + '" stroke-width="1.6"/><text class="probe-label" y="28" text-anchor="middle" style="font-size:9px;fill:#94a3b8;">气液分离2</text></g>';
+    // 气液分离器
+    s += '<g transform="translate(326,152)"><polygon points="-14,-13 14,-13 14,5 0,15 -14,5" fill="#0f172a" stroke="' + col1Cold + '" stroke-width="1.6"/><text class="probe-label" y="-19" text-anchor="middle" style="font-size:9px;fill:#94a3b8;">' + cfg.sep1Name + '</text></g>';
+    s += '<g transform="translate(326,322)"><polygon points="-14,-13 14,-13 14,5 0,15 -14,5" fill="#0f172a" stroke="' + col2Cold + '" stroke-width="1.6"/><text class="probe-label" y="28" text-anchor="middle" style="font-size:9px;fill:#94a3b8;">' + cfg.sep2Name + '</text></g>';
 
-    // 空气预热器 DR11/DR12 (高度略收紧，文字距下方蓝管 25px+ 净空!)
+    // 空气预热器
     var phOn = ref.preheat1On || ref.preheat2On;
     var phStroke = phOn ? '#ef4444' : '#64748b';
-    s += '<g class="wire-group" data-wire-id="HVAC_FT13_OT"><title>空气预热器 DR11/DR12 & FT13超温 — 点击设定故障</title>';
+    s += '<g class="wire-group" data-wire-id="' + cfg.preheatWire + '"><title>' + cfg.preheatTip + '</title>';
     s += '<rect x="232" y="182" width="38" height="82" rx="6" fill="' + (phOn ? 'rgba(239,68,68,0.16)' : '#0f172a') + '" stroke="' + phStroke + '" stroke-width="1.6"/>';
     s += '<path d="M242,193 L260,204 L242,215 L260,226 L242,237 L260,248 L242,254" fill="none" stroke="' + phStroke + '" stroke-width="2.1"/>';
     s += '<text class="probe-label" x="251" y="281" text-anchor="middle" style="font-size:10px;">预热器</text>';
     s += '<text class="probe-label" x="251" y="295" text-anchor="middle" style="font-size:8.5px;fill:' + (phOn ? '#fca5a5' : '#94a3b8') + ';">' + (phOn ? '加热中' : '未投入') + '</text></g>';
 
-    // 左侧蒸发风机 M11/M12
+    // 左侧蒸发风机
     var evapSpin = ref.evapFanSpeed === 2 ? 'fan-spin-fast' : (ref.evapFanSpeed === 1 ? 'fan-spin-slow' : '');
     var evapLbl = ref.evapFanSpeed === 2 ? '强风运行' : (ref.evapFanSpeed === 1 ? '弱风运行' : '停机');
-    s += '<g class="wire-group" data-wire-id="FR11_NC"><title>蒸发风机 M11/M12 / FR11 — 点击设定故障</title>';
-    s += drawFanIcon(92, 232, 42, evapSpin, '蒸发风机 (M11/M12)', evapLbl, ref.evapFanSpeed > 0);
+    s += '<g class="wire-group" data-wire-id="' + cfg.evapFanWire + '"><title>' + cfg.evapFanTip + '</title>';
+    s += drawFanIcon(92, 232, 42, evapSpin, cfg.evapFanName, evapLbl, ref.evapFanSpeed > 0);
     s += '</g>';
 
-    // 双涡旋压缩机 (名称在左) + HP/LP 压力开关 (充分间距零重叠)
-    s += drawScrollComp(184, 92, 26, '压缩机1-1 (M16)', result.hvac.comp11Fault ? ('缺相 ' + result.hvac.comp11Current.toFixed(1) + 'A!') : (s1.running ? '运行 8.2A' : '停机'), s1.running, result.hvac.comp11Fault, 'KM16_MAIN_U');
-    s += drawPressureSwitch(296, 92, 'HP1', s1.hpMPa, s1.hpSwitchClosed, 'HVAC_HP1_DIRTY', '高压压力开关HP1');
-    s += drawPressureSwitch(244, 152, 'LP1', s1.lpMPa, s1.lpSwitchClosed, 'HVAC_LP1_LEAK', '低压压力开关LP1');
+    // 双涡旋压缩机 + HP/LP 压力开关 (KLD-29 额定 8.0A)
+    s += drawScrollComp(184, 92, 26, cfg.comp1Name, cfg.comp1Fault ? ('缺相 ' + cfg.comp1Current.toFixed(1) + 'A!') : (s1.running ? '运行 8.0A' : '停机'), s1.running, cfg.comp1Fault, cfg.comp1Wire);
+    s += drawPressureSwitch(296, 92, cfg.hp1Tag, s1.hpMPa, s1.hpSwitchClosed, cfg.hp1Wire, cfg.hp1Tip);
+    s += drawPressureSwitch(244, 152, cfg.lp1Tag, s1.lpMPa, s1.lpSwitchClosed, cfg.lp1Wire, cfg.lp1Tip);
 
-    s += drawScrollComp(184, 378, 26, '压缩机1-2 (M17)', s2.running ? '运行 8.2A' : '停机', s2.running, false, 'HVAC_LP2_LEAK');
-    s += drawPressureSwitch(296, 378, 'HP2', s2.hpMPa, s2.hpSwitchClosed, 'HVAC_HP2_SW', '高压压力开关HP2');
-    s += drawPressureSwitch(244, 322, 'LP2', s2.lpMPa, s2.lpSwitchClosed, 'HVAC_LP2_LEAK', '低压压力开关LP2');
+    s += drawScrollComp(184, 378, 26, cfg.comp2Name, s2.running ? '运行 8.0A' : '停机', s2.running, false, cfg.comp2Wire);
+    s += drawPressureSwitch(296, 378, cfg.hp2Tag, s2.hpMPa, s2.hpSwitchClosed, cfg.hp2Wire, cfg.hp2Tip);
+    s += drawPressureSwitch(244, 322, cfg.lp2Tag, s2.lpMPa, s2.lpSwitchClosed, cfg.lp2Wire, cfg.lp2Tip);
 
-    // 底部电气联锁测点条 (三行宽敞排版，零重叠!)
+    // 底部 KLD-29 保护阈值与电气联锁测点条
     s += '<rect x="24" y="436" width="852" height="106" rx="8" fill="rgba(15,23,42,0.92)" stroke="#334155"/>';
-    s += '<text x="42" y="458" fill="#7dd3fc" font-size="11.5" font-weight="700">电气联锁测点条：通风机 M11 → 冷凝风机 M14 → FP11/FP12/FT13 → 压缩机/预热器</text>';
-    s += '<text x="42" y="481" fill="#cbd5e1" font-size="10.5" font-family="monospace">M14: 556 → FR14 → KM14   ｜   M16: 187 → FP11(HP1/LP1) → 189 → KM16   ｜   DR11: 63 → FT13 → 64 → KM18</text>';
+    s += '<text x="42" y="458" fill="#7dd3fc" font-size="11" font-weight="700">HP: 2.9±0.1MPa断 / 2.4±0.15MPa通  ｜  LP: 0.19±0.05MPa断 / 0.32±0.05MPa通  ｜  压机额定8.0A(热继13.2A)</text>';
+    s += '<text x="42" y="481" fill="#cbd5e1" font-size="10.5" font-family="monospace">' + cfg.chainText + '</text>';
 
-    s += drawProbePoint('556', 90, 508, '556', state._probes, 'bottom');
-    s += drawProbePoint('187', 190, 508, '187', state._probes, 'bottom');
-    s += drawProbePoint('189', 290, 508, '189', state._probes, 'bottom');
-    s += drawProbePoint('287', 390, 508, '287', state._probes, 'bottom');
-    s += drawProbePoint('289', 490, 508, '289', state._probes, 'bottom');
-    s += drawProbePoint('63', 590, 508, '63', state._probes, 'bottom');
-    s += drawProbePoint('64', 690, 508, '64', state._probes, 'bottom');
-    s += drawProbePoint('PE', 790, 508, 'PE地', state._probes, 'bottom');
+    for (var pi = 0; pi < cfg.probes.length; pi++) {
+      var pid = cfg.probes[pi];
+      s += drawProbePoint(pid, 90 + pi * 100, 508, pid === 'PE' ? 'PE地' : pid, state._probes, 'bottom');
+    }
 
     return { vb: '0 0 900 560', svg: s };
+  }
+
+  function renderHvacCycle(state, result) {
+    return renderHvacCycleUnit(state, result, 1);
+  }
+
+  function renderHvacCycle2(state, result) {
+    return renderHvacCycleUnit(state, result, 2);
   }
 
   // ==================== 视图 7: DC110V 母线分段 (+142 / +113 / +121 / +111) 与辅助电源 (1E-8E) ====================
@@ -1038,6 +1108,7 @@
       case 'dc24': res = renderDc24(state, result); break;
       case 'dc12': res = renderDc12(state, result); break;
       case 'hvac_cycle': res = renderHvacCycle(state, result); break;
+      case 'hvac_cycle2': res = renderHvacCycle2(state, result); break;
       default: res = renderOverview(state, result); break;
     }
     _blindMode = false;

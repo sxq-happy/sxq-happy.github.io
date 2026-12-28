@@ -32,12 +32,18 @@
     '+122': 1, '+129': 1, '+117A': 1,
     FU15_FUSE: 1, FU24_FUSE: 1, FU12_FUSE: 1, BK_Q19_TRIP: 1
   };
-  var HVAC_PLC_MECH = { FR21_NC: 1, FR24_NC: 1, KM24_COIL: 1, KM26_MAIN_U: 1 };
+  var HVAC_UNIT2_CYCLE_WIRES = {
+    HVAC_LP3_LEAK: 1, HVAC_HP3_DIRTY: 1, HVAC_FILTER3_CLOG: 1,
+    HVAC_LP4_LEAK: 1, HVAC_HP4_SW: 1, HVAC_FT23_OT: 1, HVAC_FT24_OT: 1,
+    FP21_SW: 1, FR21_NC: 1, FR22_NC: 1, FR24_NC: 1, KM24_COIL: 1
+  };
+  var HVAC_PLC_MECH = { KM26_MAIN_U: 1 };
 
   function getPrimaryViewForWire(w) {
     if (!w) return 'overview';
+    if (HVAC_UNIT2_CYCLE_WIRES[w.id]) return 'hvac_cycle2';
     if (HVAC_PLC_MECH[w.id]) return 'ac380';
-    if (w.type === 'hvac_mech' || w.id === 'FP11_SW' || w.id === 'FP21_SW') return 'hvac_cycle';
+    if (w.type === 'hvac_mech' || w.id === 'FP11_SW') return 'hvac_cycle';
     if (w.system === 'dc600' || w.id === '200') return 'dc600';
     if (w.system === 'dc48') return 'dc48';
     if (w.system === 'dc12') return 'dc12';
@@ -157,7 +163,7 @@
       'DC600V母线: ' + r.dc600.busV.toFixed(0) + 'V (' + r.dc600.sourceLabel + ')',
       'DC110V母线: ' + r.dc110.voltage.toFixed(1) + 'V',
       'AC三相相电压: U=' + r.acNeutral.vU.toFixed(1) + 'V, V=' + r.acNeutral.vV.toFixed(1) + 'V, W=' + r.acNeutral.vW.toFixed(1) + 'V, VN偏移=' + r.acNeutral.vNMag.toFixed(1) + 'V',
-      '空调工况: ' + r.plc.hvacLabel + ' | 系统1 HP=' + r.refrigeration.sys1.hpMPa.toFixed(2) + 'MPa LP=' + r.refrigeration.sys1.lpMPa.toFixed(2) + 'MPa | 出风=' + r.refrigeration.supplyTempC.toFixed(1) + '℃',
+      '空调工况: ' + r.plc.hvacLabel + ' | 1号机组(KLD-29) HP1=' + r.refrigeration.sys1.hpMPa.toFixed(2) + 'MPa LP1=' + r.refrigeration.sys1.lpMPa.toFixed(2) + 'MPa 出风=' + r.refrigeration.supplyTempC.toFixed(1) + '℃ | 2号机组 HP3=' + r.refrigeration2.sys1.hpMPa.toFixed(2) + 'MPa LP3=' + r.refrigeration2.sys1.lpMPa.toFixed(2) + 'MPa 出风=' + r.refrigeration2.supplyTempC.toFixed(1) + '℃',
       '注入故障(' + fKeys.length + '处): ' + (fKeys.length ? fKeys.join(', ') : '无'),
       '告警详情:'
     ];
