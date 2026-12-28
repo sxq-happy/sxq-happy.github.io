@@ -26,6 +26,12 @@
   function cAbs(a) { return Math.sqrt(a.re * a.re + a.im * a.im); }
   function cAng(a) { return (Math.atan2(a.im, a.re) * 180) / Math.PI; }
 
+  // R407C/R22 近似饱和表压 (MPa, Clausius-Clapeyron 拟合)
+  function satPressureMPa(tempC) {
+    var pAbs = Math.exp(8.3935 - 2482 / (tempC + 273.15));
+    return Math.max(0.02, Number((pAbs - 0.1013).toFixed(2)));
+  }
+
   function createDefaultState() {
     var breakers = {};
     Object.keys(data.BREAKERS).forEach(function (k) {
@@ -45,6 +51,7 @@
         battVoltage: 110,     // 蓄电池电压
         indoorTemp: 28,       // 车内温度 ℃
         setTemp: 24,          // 设定温度 ℃
+        ambientTemp: 32,      // 车外环境温度 ℃ (-30 ~ 50℃, 双空调顶冷凝器室外散热条件)
         supplyAllow198: true, // 干线198供电允许信号
         // AC380V/220V 隔离变二次侧各相单相负载总功率 (W)，用于演示断零电压漂移
         loadU: 1800,          // U相 (排风机PFJ + 伴热1/2 U相单相负载)
@@ -612,18 +619,38 @@
     var ft13Open = isOpen(state, 'HVAC_FT13_OT');
     var ft14Open = isOpen(state, 'HVAC_FT14_OT');
 
-    var fp11Tripped = !!(fp11SwOpen || lp1Leak || hp1Dirty || filter1Clog);
-    var fp12Tripped = !!(lp2Leak || hp2SwOpen);
+    // 车外环境温度 → 双空调顶冷凝器热力学压力模型 (-30℃ ~ 50℃)
+    var ambT = typeof ctrl.ambientTemp === 'number' ? ctrl.ambientTemp : 32;
+    var staticT = ambT < ctrl.indoorTemp ? ambT : (0.75 * ambT + 0.25 * ctrl.indoorTemp);
+    var staticP = satPressureMPa(staticT);
+    var runCondT = ambT + 13.5 + Math.max(0, ambT - 35) * 0.50;
+    var runHpBase = satPressureMPa(runCondT);
+    var runEvapT = Math.min(runCondT - 4, 3.0 + (ctrl.indoorTemp - 28) * 0.45 + (ambT - 32) * 0.48);
+    var runLpBase = satPressureMPa(runEvapT);
+    var envStaticLpTrip = staticP <= 0.19;
+    var envCoolHpTrip = runHpBase >= 2.90;
+    var envCoolLpTrip = runLpBase <= 0.19;
+    var ratedCompA = Math.max(6.8, Math.min(10.5, Number((8.0 + (ambT - 32) * 0.08).toFixed(1))));
 
-    // 联锁链 (图纸8C): 通风机 M11(弱风)/M12(强风) → 冷凝风机 M14(与KM12强风联锁) → 压缩机 M16/M17 (制冷) 或 预热器 DR11/DR12 (与KM11弱风及KM14常闭联锁，严禁无风干烧)
+    // 1号机组联锁链 (图纸8C): 通风机 M11(弱风)/M12(强风) → 冷凝风机 M14(与KM12强风联锁) → 压缩机 M16/M17 (制冷) 或 预热器 DR11/DR12
     var m11Weak = !!(hvacCtrlAlive && cmd.ventWeak1 && q11On && !bkQ11Ph && !fr11Open && !isOpen(state, 'U11'));
     var m12Strong = !!(hvacCtrlAlive && cmd.ventStrong1 && q11On && !bkQ11Ph && !fr11Open && !fr12Open && !isOpen(state, 'U11') && !isOpen(state, 'U12'));
     var m11Running = m11Weak || m12Strong;
     var m14Running = !!(hvacCtrlAlive && m12Strong && cmd.cond1 && q11On && !bkQ11Ph && !fr14Open && !km14CoilOpen && !isOpen(state, 'U14'));
 
+    var u1Want1 = !!(cmd.comp11 && q11On && m14Running);
+    var u1Want2 = !!(cmd.comp12 && q11On && m14Running);
+    var u1EnvHp1 = u1Want1 && envCoolHpTrip;
+    var u1EnvHp2 = u1Want2 && envCoolHpTrip;
+    var u1EnvLp1 = envStaticLpTrip || (u1Want1 && envCoolLpTrip);
+    var u1EnvLp2 = envStaticLpTrip || (u1Want2 && envCoolLpTrip);
+
+    var fp11Tripped = !!(fp11SwOpen || lp1Leak || hp1Dirty || filter1Clog || u1EnvHp1 || u1EnvLp1);
+    var fp12Tripped = !!(lp2Leak || hp2SwOpen || u1EnvHp2 || u1EnvLp2);
+
     var comp11Fault = false;
     var comp11Current = 0;
-    var hvacFault = !hvacCtrlAlive || !pt100Ok || bkQ11Ph || km16MainU || fr11Open || fr12Open || fr14Open || km14CoilOpen || fp11Tripped || fp12Tripped || ft13Open || ft14Open || isOpen(state, 'U16') || isOpen(state, 'V16') || isOpen(state, 'W16') || isOpen(state, 'U26') || isOpen(state, 'U17') || isOpen(state, 'U27');
+    var hvacFault = !hvacCtrlAlive || !pt100Ok || bkQ11Ph || km16MainU || fr11Open || fr12Open || fr14Open || km14CoilOpen || fp11SwOpen || lp1Leak || hp1Dirty || filter1Clog || lp2Leak || hp2SwOpen || ft13Open || ft14Open || (u1Want1 && (u1EnvHp1 || u1EnvLp1)) || (u1Want2 && (u1EnvHp2 || u1EnvLp2)) || isOpen(state, 'U16') || isOpen(state, 'V16') || isOpen(state, 'W16') || isOpen(state, 'U26') || isOpen(state, 'U17') || isOpen(state, 'U27');
 
     if (fr11Open) {
       addAlarm('danger', '通风机1热继电器 FR11 断开 (报508)', '机组1蒸发风机停转，按图纸8C联锁切断整台机组1（冷凝风机、压缩机、预热器全部闭锁）！', '8C', '查 FR11 常闭触点及 554→KM11 回路，排查蒸发风机 M11/M12 过载原因。');
@@ -682,13 +709,13 @@
       var missing11 = bkQ11Ph || km16MainU || isOpen(state, 'U16') || isOpen(state, 'V16') || isOpen(state, 'W16');
       if (missing11) {
         comp11Fault = true;
-        comp11Current = 8.0 * 1.732; // KLD-29 额定8.0A，缺相放大 1.73倍 = 13.9A > 热继13.2A
+        comp11Current = ratedCompA * 1.732; // 缺相放大 1.73倍 (>13.2A 热继整定值)
         var causeTxt = bkQ11Ph ? 'Q11 V相触头烧蚀' : (km16MainU ? 'KM16 U相主触点烧蚀' : '压缩机缺相(甩线)');
         addAlarm('danger', '压缩机1-1 缺相过载！FA16 跳闸 (' + causeTxt + ')', '压缩机 M16 三相电源缺相（当前电流升至 ' + comp11Current.toFixed(1) + 'A，超 KLD-29 热继 13.2A 整定值），热继电器 FA16 积分发热跳闸切断 KM16！', '4B', '断电测 Q11/KM16 上下口及 M16 三相绕组与 U16/V16/W16 通断。');
         addAffected('M16', '压缩机1-1', '缺相跳闸(' + comp11Current.toFixed(1) + 'A)', 'danger');
         addAffected('FA16', '热继电器FA16', '过载动作', 'danger');
       } else {
-        comp11Current = 8.0;
+        comp11Current = ratedCompA;
       }
     }
 
@@ -707,19 +734,37 @@
     var ft23Open = isOpen(state, 'HVAC_FT23_OT');
     var ft24Open = isOpen(state, 'HVAC_FT24_OT');
 
-    var fp21Tripped = !!(fp21Open || lp3Leak || hp3Dirty || filter3Clog);
-    var fp22Tripped = !!(lp4Leak || hp4SwOpen);
-
     var m21Weak = !!(hvacCtrlAlive && cmd.ventWeak2 && q21On && !fr21Open);
     var m22Strong = !!(hvacCtrlAlive && cmd.ventStrong2 && q21On && !fr21Open && !fr22Open);
     var m21Running = m21Weak || m22Strong;
     var m24Running = !!(hvacCtrlAlive && m22Strong && cmd.cond2 && q21On && !fr24Open && !km24CoilOpen);
 
+    var u2Want1 = !!(cmd.comp21 && q21On && m24Running);
+    var u2Want2 = !!(cmd.comp22 && q21On && m24Running);
+    var u2EnvHp1 = u2Want1 && envCoolHpTrip;
+    var u2EnvHp2 = u2Want2 && envCoolHpTrip;
+    var u2EnvLp1 = envStaticLpTrip || (u2Want1 && envCoolLpTrip);
+    var u2EnvLp2 = envStaticLpTrip || (u2Want2 && envCoolLpTrip);
+
+    var fp21Tripped = !!(fp21Open || lp3Leak || hp3Dirty || filter3Clog || u2EnvHp1 || u2EnvLp1);
+    var fp22Tripped = !!(lp4Leak || hp4SwOpen || u2EnvHp2 || u2EnvLp2);
+
     var comp21Fault = false;
     var comp21Current = 0;
 
-    if (fr21Open || fr22Open || fr24Open || km24CoilOpen || fp21Tripped || fp22Tripped || km26MainU || ft23Open || ft24Open) {
+    if (fr21Open || fr22Open || fr24Open || km24CoilOpen || fp21Open || lp3Leak || hp3Dirty || filter3Clog || lp4Leak || hp4SwOpen || km26MainU || ft23Open || ft24Open || (u2Want1 && (u2EnvHp1 || u2EnvLp1)) || (u2Want2 && (u2EnvHp2 || u2EnvLp2))) {
       hvacFault = true;
+    }
+
+    if (u1EnvHp1 || u1EnvHp2 || u2EnvHp1 || u2EnvHp2) {
+      addAlarm('danger', '车外高温 ' + ambT + '℃ → 双空调顶高压保护 HP 动作！', '车顶冷凝器室外散热恶化，高压升至 ' + runHpBase.toFixed(2) + ' MPa（≥ KLD-29 保护值 2.9±0.1 MPa 断开 / 2.4±0.15 MPa 接通），HP1~HP4 动作切断压缩机！', '双空调顶', '改善散热/喷淋降温，或待室外温度回落后高压降至 2.4±0.15 MPa 自动恢复。');
+      addAffected('HP1~HP4', '双空调顶高压开关', '动作(' + runHpBase.toFixed(2) + 'MPa)', 'danger');
+    } else if ((u1Want1 || u1Want2 || u2Want1 || u2Want2) && (envStaticLpTrip || envCoolLpTrip)) {
+      var lpVal = envStaticLpTrip ? staticP : runLpBase;
+      addAlarm('danger', '车外低温 ' + ambT + '℃ → 双空调顶低压保护 LP 动作！', '车外低温导致制冷系统压力跌至 ' + lpVal.toFixed(2) + ' MPa（≤ KLD-29 保护值 0.19±0.05 MPa 断开 / 0.32±0.05 MPa 接通），LP1~LP4 动作闭锁压缩机！', '双空调顶', '严寒环境禁止强制制冷（试冷）；待室外温度回升、压力升至 0.32±0.05 MPa 后接通。');
+      addAffected('LP1~LP4', '双空调顶低压开关', '动作(' + lpVal.toFixed(2) + 'MPa)', 'danger');
+    } else if (envStaticLpTrip) {
+      addAlarm('info', '车外严寒 ' + ambT + '℃（双空调顶静态低压 ' + staticP.toFixed(2) + ' MPa）', '车顶冷凝器低温下静态平衡压力低于 0.19±0.05 MPa，LP1~LP4 常开保护已断开防止冷机启动；制暖/预热工况不受影响。', '双空调顶', '冬季正常运行制暖即可，无需排查缺氟。');
     }
 
     if (fr21Open) {
@@ -771,12 +816,12 @@
       var missing21 = km26MainU || isOpen(state, 'U26');
       if (missing21) {
         comp21Fault = true;
-        comp21Current = 8.0 * 1.732;
+        comp21Current = ratedCompA * 1.732;
         addAlarm('danger', '压缩机2-1 缺相过载！FA26 跳闸 (' + (km26MainU ? 'KM26 U相主触点烧蚀' : '压缩机缺相(甩线)') + ')', '压缩机 M26 三相电源缺相（当前电流升至 ' + comp21Current.toFixed(1) + 'A，超 KLD-29 热继 13.2A 整定值），热继电器 FA26 积分发热跳闸切断 KM26！', '4C', '断电测 Q21/KM26 上下口及 M26 三相绕组与 U26 通断。');
         addAffected('M26', '压缩机2-1', '缺相跳闸(' + comp21Current.toFixed(1) + 'A)', 'danger');
         addAffected('FA26', '热继电器FA26', '过载动作', 'danger');
       } else {
-        comp21Current = 8.0;
+        comp21Current = ratedCompA;
       }
     }
 
@@ -797,11 +842,12 @@
       dr16: !!(cmd.dr16 && !isOpen(state, '+616') && !isOpen(state, '-616'))
     };
 
-    // 制冷循环实时物理参数 (KLD-29 1号机组: 系统1 / 系统2)
-    var sys1Hp = hp1Dirty ? 3.02 : (filter1Clog ? 2.55 : (lp1Leak ? 0.45 : (compStatus.m16 ? 1.68 : 0.85)));
-    var sys1Lp = lp1Leak ? 0.14 : (filter1Clog ? 0.13 : (hp1Dirty ? 0.62 : (compStatus.m16 ? 0.46 : 0.85)));
-    var sys2Hp = lp2Leak ? 0.45 : (compStatus.m17 ? 1.66 : 0.85);
-    var sys2Lp = lp2Leak ? 0.14 : (compStatus.m17 ? 0.47 : 0.85);
+    // 制冷循环实时物理参数 (KLD-29 1号机组: 系统1 / 系统2，耦合车外环境温度)
+    var dirtyHp = Math.max(3.02, satPressureMPa(runCondT + 23.5));
+    var sys1Hp = hp1Dirty ? dirtyHp : (filter1Clog ? 2.55 : (lp1Leak ? Math.min(0.45, staticP) : (u1EnvHp1 ? runHpBase : (u1EnvLp1 ? (envStaticLpTrip ? staticP : runHpBase) : (compStatus.m16 ? runHpBase : staticP)))));
+    var sys1Lp = lp1Leak ? Math.min(0.14, staticP) : (filter1Clog ? 0.13 : (hp1Dirty ? 0.62 : (u1EnvHp1 ? runLpBase : (u1EnvLp1 ? (envStaticLpTrip ? staticP : runLpBase) : (compStatus.m16 ? runLpBase : staticP)))));
+    var sys2Hp = lp2Leak ? Math.min(0.45, staticP) : (u1EnvHp2 ? runHpBase : (u1EnvLp2 ? (envStaticLpTrip ? staticP : runHpBase) : (compStatus.m17 ? Number(Math.max(0.02, runHpBase - 0.02).toFixed(2)) : staticP)));
+    var sys2Lp = lp2Leak ? Math.min(0.14, staticP) : (u1EnvHp2 ? runLpBase : (u1EnvLp2 ? (envStaticLpTrip ? staticP : runLpBase) : (compStatus.m17 ? Number((runLpBase + 0.01).toFixed(2)) : staticP)));
     var activeCoolCount = (compStatus.m16 ? 1 : 0) + (compStatus.m17 ? 1 : 0);
     var activeHeatCount = (compStatus.dr11 ? 1 : 0) + (compStatus.dr12 ? 1 : 0);
     var supplyTempC = ctrl.indoorTemp;
@@ -817,12 +863,17 @@
       preheat1On: compStatus.dr11,
       preheat2On: compStatus.dr12,
       supplyTempC: supplyTempC,
+      ambientTemp: ambT,
+      staticPressureMPa: staticP,
+      ratedCompA: ratedCompA,
+      envHpTrip: !!(u1EnvHp1 || u1EnvHp2),
+      envLpTrip: !!(u1EnvLp1 || u1EnvLp2),
       sys1: {
         running: compStatus.m16,
         hpMPa: sys1Hp,
         lpMPa: sys1Lp,
-        hpSwitchClosed: !hp1Dirty && !fp11SwOpen,
-        lpSwitchClosed: !lp1Leak && !filter1Clog && !fp11SwOpen,
+        hpSwitchClosed: !hp1Dirty && !fp11SwOpen && !u1EnvHp1,
+        lpSwitchClosed: !lp1Leak && !filter1Clog && !fp11SwOpen && !u1EnvLp1,
         clogged: !!filter1Clog,
         leaked: !!lp1Leak,
         dirty: !!hp1Dirty
@@ -831,17 +882,17 @@
         running: compStatus.m17,
         hpMPa: sys2Hp,
         lpMPa: sys2Lp,
-        hpSwitchClosed: !hp2SwOpen,
-        lpSwitchClosed: !lp2Leak,
+        hpSwitchClosed: !hp2SwOpen && !u1EnvHp2,
+        lpSwitchClosed: !lp2Leak && !u1EnvLp2,
         leaked: !!lp2Leak
       }
     };
 
-    // 制冷循环实时物理参数 (KLD-29 2号机组: 系统3 / 系统4)
-    var sys3Hp = hp3Dirty ? 3.02 : (filter3Clog ? 2.55 : (lp3Leak ? 0.45 : (compStatus.m26 ? 1.68 : 0.85)));
-    var sys3Lp = lp3Leak ? 0.14 : (filter3Clog ? 0.13 : (hp3Dirty ? 0.62 : (compStatus.m26 ? 0.46 : 0.85)));
-    var sys4Hp = lp4Leak ? 0.45 : (compStatus.m27 ? 1.66 : 0.85);
-    var sys4Lp = lp4Leak ? 0.14 : (compStatus.m27 ? 0.47 : 0.85);
+    // 制冷循环实时物理参数 (KLD-29 2号机组: 系统3 / 系统4，耦合车外环境温度)
+    var sys3Hp = hp3Dirty ? dirtyHp : (filter3Clog ? 2.55 : (lp3Leak ? Math.min(0.45, staticP) : (u2EnvHp1 ? runHpBase : (u2EnvLp1 ? (envStaticLpTrip ? staticP : runHpBase) : (compStatus.m26 ? runHpBase : staticP)))));
+    var sys3Lp = lp3Leak ? Math.min(0.14, staticP) : (filter3Clog ? 0.13 : (hp3Dirty ? 0.62 : (u2EnvHp1 ? runLpBase : (u2EnvLp1 ? (envStaticLpTrip ? staticP : runLpBase) : (compStatus.m26 ? runLpBase : staticP)))));
+    var sys4Hp = lp4Leak ? Math.min(0.45, staticP) : (u2EnvHp2 ? runHpBase : (u2EnvLp2 ? (envStaticLpTrip ? staticP : runHpBase) : (compStatus.m27 ? Number(Math.max(0.02, runHpBase - 0.02).toFixed(2)) : staticP)));
+    var sys4Lp = lp4Leak ? Math.min(0.14, staticP) : (u2EnvHp2 ? runLpBase : (u2EnvLp2 ? (envStaticLpTrip ? staticP : runLpBase) : (compStatus.m27 ? Number((runLpBase + 0.01).toFixed(2)) : staticP)));
     var activeCoolCount2 = (compStatus.m26 ? 1 : 0) + (compStatus.m27 ? 1 : 0);
     var activeHeatCount2 = (compStatus.dr21 ? 1 : 0) + (compStatus.dr22 ? 1 : 0);
     var supplyTemp2C = ctrl.indoorTemp;
@@ -857,12 +908,17 @@
       preheat1On: compStatus.dr21,
       preheat2On: compStatus.dr22,
       supplyTempC: supplyTemp2C,
+      ambientTemp: ambT,
+      staticPressureMPa: staticP,
+      ratedCompA: ratedCompA,
+      envHpTrip: !!(u2EnvHp1 || u2EnvHp2),
+      envLpTrip: !!(u2EnvLp1 || u2EnvLp2),
       sys1: {
         running: compStatus.m26,
         hpMPa: sys3Hp,
         lpMPa: sys3Lp,
-        hpSwitchClosed: !hp3Dirty && !fp21Open,
-        lpSwitchClosed: !lp3Leak && !filter3Clog && !fp21Open,
+        hpSwitchClosed: !hp3Dirty && !fp21Open && !u2EnvHp1,
+        lpSwitchClosed: !lp3Leak && !filter3Clog && !fp21Open && !u2EnvLp1,
         clogged: !!filter3Clog,
         leaked: !!lp3Leak,
         dirty: !!hp3Dirty
@@ -871,8 +927,8 @@
         running: compStatus.m27,
         hpMPa: sys4Hp,
         lpMPa: sys4Lp,
-        hpSwitchClosed: !hp4SwOpen,
-        lpSwitchClosed: !lp4Leak,
+        hpSwitchClosed: !hp4SwOpen && !u2EnvHp2,
+        lpSwitchClosed: !lp4Leak && !u2EnvLp2,
         leaked: !!lp4Leak
       }
     };
@@ -1414,12 +1470,12 @@
     }
     // 4.5 空调压力开关 FP11(187-189) / FP12(287-289) / 超温保护 FT13(63-64)
     if (pair === '187|189') {
-      var fp11Trip = isOpen(state, 'FP11_SW') || isOpen(state, 'HVAC_LP1_LEAK') || isOpen(state, 'HVAC_HP1_DIRTY') || isOpen(state, 'HVAC_FILTER1_CLOG');
+      var fp11Trip = isOpen(state, 'FP11_SW') || isOpen(state, 'HVAC_LP1_LEAK') || isOpen(state, 'HVAC_HP1_DIRTY') || isOpen(state, 'HVAC_FILTER1_CLOG') || !result.refrigeration.sys1.hpSwitchClosed || !result.refrigeration.sys1.lpSwitchClosed;
       if (fp11Trip) return { mode: 'Ω', value: null, text: 'OL', note: blindMode ? '压力开关断开 (开路)' : 'FP11(HP1/LP1) 已断开！' };
       return { mode: 'Ω', value: 0.2, text: '0.2 Ω 🔊', note: 'FP11 压力开关闭合导通' };
     }
     if (pair === '287|289') {
-      var fp12Trip = isOpen(state, 'HVAC_LP2_LEAK') || isOpen(state, 'HVAC_HP2_SW');
+      var fp12Trip = isOpen(state, 'HVAC_LP2_LEAK') || isOpen(state, 'HVAC_HP2_SW') || !result.refrigeration.sys2.hpSwitchClosed || !result.refrigeration.sys2.lpSwitchClosed;
       if (fp12Trip) return { mode: 'Ω', value: null, text: 'OL', note: blindMode ? '压力开关断开 (开路)' : 'FP12(HP2/LP2) 已断开！' };
       return { mode: 'Ω', value: 0.2, text: '0.2 Ω 🔊', note: 'FP12 压力开关闭合导通' };
     }
@@ -1429,12 +1485,12 @@
     }
     // 4.6 2号机组空调压力开关 FP21(387-389) / FP22(487-489) / 超温保护 FT23(67-68)
     if (pair === '387|389') {
-      var fp21Trip = isOpen(state, 'FP21_SW') || isOpen(state, 'HVAC_LP3_LEAK') || isOpen(state, 'HVAC_HP3_DIRTY') || isOpen(state, 'HVAC_FILTER3_CLOG');
+      var fp21Trip = isOpen(state, 'FP21_SW') || isOpen(state, 'HVAC_LP3_LEAK') || isOpen(state, 'HVAC_HP3_DIRTY') || isOpen(state, 'HVAC_FILTER3_CLOG') || !result.refrigeration2.sys1.hpSwitchClosed || !result.refrigeration2.sys1.lpSwitchClosed;
       if (fp21Trip) return { mode: 'Ω', value: null, text: 'OL', note: blindMode ? '压力开关断开 (开路)' : 'FP21(HP3/LP3) 已断开！' };
       return { mode: 'Ω', value: 0.2, text: '0.2 Ω 🔊', note: 'FP21 压力开关闭合导通' };
     }
     if (pair === '487|489') {
-      var fp22Trip = isOpen(state, 'HVAC_LP4_LEAK') || isOpen(state, 'HVAC_HP4_SW');
+      var fp22Trip = isOpen(state, 'HVAC_LP4_LEAK') || isOpen(state, 'HVAC_HP4_SW') || !result.refrigeration2.sys2.hpSwitchClosed || !result.refrigeration2.sys2.lpSwitchClosed;
       if (fp22Trip) return { mode: 'Ω', value: null, text: 'OL', note: blindMode ? '压力开关断开 (开路)' : 'FP22(HP4/LP4) 已断开！' };
       return { mode: 'Ω', value: 0.2, text: '0.2 Ω 🔊', note: 'FP22 压力开关闭合导通' };
     }

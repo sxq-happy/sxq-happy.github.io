@@ -97,6 +97,16 @@
           <button type="button" id="btn-temp-sim" class="pb-btn" style="width:100%;margin-top:4px;">▶ 启动车温动态演进 (观察1.5℃阶梯切换)</button>
         </div>
         <div class="slider-row">
+          <div class="ctrl-label"><span>车外温度 (双空调顶冷凝器)</span><b id="val-ambientTemp">32℃</b></div>
+          <input type="range" id="sl-ambientTemp" min="-30" max="50" step="1" value="32" />
+          <div class="env-temp-presets">
+            <button type="button" class="pb-btn" data-amb="-25">-25℃严寒</button>
+            <button type="button" class="pb-btn" data-amb="-8">-8℃低温</button>
+            <button type="button" class="pb-btn" data-amb="32">32℃标准</button>
+            <button type="button" class="pb-btn" data-amb="49">49℃高温</button>
+          </div>
+        </div>
+        <div class="slider-row">
           <div class="ctrl-label"><span>蓄电池电压 (&lt;92V保护)</span><b id="val-battV">110V</b></div>
           <input type="range" id="sl-battV" min="84" max="115" step="1" value="110" />
         </div>

@@ -145,7 +145,7 @@
     } else if (p.id === 'ground_600') {
       currentView = 'dc600';
       state._probes = { a: '+600', b: 'PE' };
-    } else if (p.id === 'hvac_leak1' || p.id === 'hvac_cond_fault' || p.id === 'hvac_ft13_heat') {
+    } else if (p.id === 'hvac_leak1' || p.id === 'hvac_cond_fault' || p.id === 'hvac_ft13_heat' || p.id === 'env_hot_49' || p.id === 'env_cold_n25') {
       currentView = 'hvac_cycle';
       state._probes = p.id === 'hvac_ft13_heat' ? { a: '63', b: '64' } : { a: '187', b: '189' };
     } else {
@@ -163,6 +163,7 @@
       'DC600V母线: ' + r.dc600.busV.toFixed(0) + 'V (' + r.dc600.sourceLabel + ')',
       'DC110V母线: ' + r.dc110.voltage.toFixed(1) + 'V',
       'AC三相相电压: U=' + r.acNeutral.vU.toFixed(1) + 'V, V=' + r.acNeutral.vV.toFixed(1) + 'V, W=' + r.acNeutral.vW.toFixed(1) + 'V, VN偏移=' + r.acNeutral.vNMag.toFixed(1) + 'V',
+      '车外环境温度: ' + r.refrigeration.ambientTemp + '℃ | 静态平衡压力: ' + r.refrigeration.staticPressureMPa.toFixed(2) + 'MPa | 压机电流基准: ' + r.refrigeration.ratedCompA.toFixed(1) + 'A',
       '空调工况: ' + r.plc.hvacLabel + ' | 1号机组(KLD-29) HP1=' + r.refrigeration.sys1.hpMPa.toFixed(2) + 'MPa LP1=' + r.refrigeration.sys1.lpMPa.toFixed(2) + 'MPa 出风=' + r.refrigeration.supplyTempC.toFixed(1) + '℃ | 2号机组 HP3=' + r.refrigeration2.sys1.hpMPa.toFixed(2) + 'MPa LP3=' + r.refrigeration2.sys1.lpMPa.toFixed(2) + 'MPa 出风=' + r.refrigeration2.supplyTempC.toFixed(1) + '℃',
       '注入故障(' + fKeys.length + '处): ' + (fKeys.length ? fKeys.join(', ') : '无'),
       '告警详情:'
@@ -276,6 +277,7 @@
         + '<div class="hmi-kv ' + (r.acNeutral.vNMag > 25 ? 'bad' : '') + '"><span>VN偏移</span><b>' + r.acNeutral.vNMag.toFixed(1) + 'V</b></div>'
         + '<div class="hmi-kv ' + (r.acNeutral.iN > 10 ? 'warn' : '') + '"><span>零流IN</span><b>' + r.acNeutral.iN.toFixed(1) + 'A</b></div>'
         + '<div class="hmi-kv ' + (r.hvac.comp11Fault ? 'bad' : '') + '"><span>M16电流</span><b>' + r.hvac.comp11Current.toFixed(1) + 'A</b></div>'
+        + '<div class="hmi-kv ' + ((r.refrigeration.envHpTrip || r.refrigeration.envLpTrip) ? 'bad' : '') + '"><span>车外温度</span><b>' + r.refrigeration.ambientTemp + '℃</b></div>'
         + '<div class="hmi-full hmi-kv ' + (!r.plc.pt100Ok ? 'warn' : '') + '"><span>空调工况</span><b>' + r.plc.hvacLabel + '</b></div>';
     }
 
@@ -290,6 +292,7 @@
     $('val-vLine2').textContent = state.controls.vLine2 + 'V';
     $('val-indoorTemp').textContent = state.controls.indoorTemp.toFixed(1).replace(/\.0$/, '') + '℃';
     $('val-setTemp').textContent = state.controls.setTemp.toFixed(1).replace(/\.0$/, '') + '℃';
+    $('val-ambientTemp').textContent = state.controls.ambientTemp + '℃';
     $('val-battV').textContent = state.controls.battVoltage + 'V';
     $('val-loadU').textContent = state.controls.loadU + 'W';
     $('val-loadV').textContent = state.controls.loadV + 'W';
@@ -298,6 +301,10 @@
     $('sl-vLine2').value = state.controls.vLine2;
     $('sl-indoorTemp').value = state.controls.indoorTemp;
     $('sl-setTemp').value = state.controls.setTemp;
+    $('sl-ambientTemp').value = state.controls.ambientTemp;
+    document.querySelectorAll('[data-amb]').forEach(function (b) {
+      b.classList.toggle('active', Number(b.dataset.amb) === state.controls.ambientTemp);
+    });
     $('sl-battV').value = state.controls.battVoltage;
     $('sl-loadU').value = state.controls.loadU;
     $('sl-loadV').value = state.controls.loadV;
@@ -646,10 +653,16 @@
     $('pb-sb3').addEventListener('click', function () { state.controls.sb3 = !state.controls.sb3; renderAll(); });
     $('pb-pfj').addEventListener('click', function () { state.controls.pfjEnabled = !state.controls.pfjEnabled; renderAll(); });
 
-    ['vLine1', 'vLine2', 'indoorTemp', 'setTemp', 'battVoltage', 'loadU', 'loadV', 'loadW'].forEach(function (key) {
+    ['vLine1', 'vLine2', 'indoorTemp', 'setTemp', 'ambientTemp', 'battVoltage', 'loadU', 'loadV', 'loadW'].forEach(function (key) {
       var elId = key === 'battVoltage' ? 'sl-battV' : 'sl-' + key;
       $(elId).addEventListener('input', function () {
         state.controls[key] = Number(this.value);
+        renderAll();
+      });
+    });
+    document.querySelectorAll('[data-amb]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.controls.ambientTemp = Number(btn.dataset.amb);
         renderAll();
       });
     });

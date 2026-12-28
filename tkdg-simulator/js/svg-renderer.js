@@ -550,7 +550,7 @@
     s += drawWire('W16', [[166, 244], [188, 244]], result, { hideLabel: true });
     s += drawWire('W16', [[244, 244], [268, 244]], result, { hideLabel: true });
     drawHvacTag(216, 234, 'KM16/FA16', 'KM16_MAIN_U', cs.m16);
-    s += drawBox(268, 212, 156, 44, 'M16 压缩机1-1', result.hvac.comp11Fault ? '缺相过载 ' + result.hvac.comp11Current.toFixed(1) + 'A!' : (cs.m16 ? '运行 8.0A' : '停机'), result.hvac.comp11Fault ? 'fault' : (cs.m16 ? 'on' : ''));
+    s += drawBox(268, 212, 156, 44, 'M16 压缩机1-1', result.hvac.comp11Fault ? '缺相过载 ' + result.hvac.comp11Current.toFixed(1) + 'A!' : (cs.m16 ? ('运行 ' + result.refrigeration.ratedCompA.toFixed(1) + 'A') : '停机'), result.hvac.comp11Fault ? 'fault' : (cs.m16 ? 'on' : ''));
 
     s += drawWire('U17', [[166, 284], [188, 284]], result, { hideLabel: true });
     s += drawWire('U17', [[244, 284], [268, 284]], result, { hideLabel: true });
@@ -577,7 +577,7 @@
     s += drawWire('U26', [[600, 234], [622, 234]], result, { hideLabel: true });
     s += drawWire('U26', [[678, 234], [702, 234]], result, { hideLabel: true });
     drawHvacTag(650, 234, 'KM26/FA26', 'KM26_MAIN_U', cs.m26);
-    s += drawBox(702, 212, 156, 44, 'M26 压缩机2-1', result.hvac.comp21Fault ? '缺相过载 ' + result.hvac.comp21Current.toFixed(1) + 'A!' : (cs.m26 ? '运行 8.0A' : '停机'), result.hvac.comp21Fault ? 'fault' : (cs.m26 ? 'on' : ''));
+    s += drawBox(702, 212, 156, 44, 'M26 压缩机2-1', result.hvac.comp21Fault ? '缺相过载 ' + result.hvac.comp21Current.toFixed(1) + 'A!' : (cs.m26 ? ('运行 ' + result.refrigeration.ratedCompA.toFixed(1) + 'A') : '停机'), result.hvac.comp21Fault ? 'fault' : (cs.m26 ? 'on' : ''));
     s += drawWire('U27', [[600, 284], [622, 284]], result, { hideLabel: true });
     s += drawWire('U27', [[678, 284], [702, 284]], result, { hideLabel: true });
     drawHvacTag(650, 284, 'KM27/FA27', 'U27', cs.m27);
@@ -874,6 +874,20 @@
     var s = '';
     s += drawZoneTitle(cfg.title);
 
+    // 车顶室外环境温度状态框 (位于冷凝器正上方空白区)
+    var envCol = ref.envHpTrip ? '#ef4444' : (ref.envLpTrip ? '#38bdf8' : (ref.ambientTemp >= 42 ? '#f59e0b' : '#22c55e'));
+    var envBg = ref.envHpTrip ? 'rgba(127,29,29,0.45)' : (ref.envLpTrip ? 'rgba(12,74,110,0.45)' : 'rgba(15,23,42,0.88)');
+    var envLine2 = ref.envHpTrip
+      ? '⚠ 高温超压 · HP保护断开!'
+      : (ref.envLpTrip
+        ? '❄ 低温低压 · LP保护断开!'
+        : ((!s1.running && !s2.running)
+          ? ('静态平衡 ' + ref.staticPressureMPa.toFixed(2) + ' MPa')
+          : ('散热正常 · 压机 ' + ref.ratedCompA.toFixed(1) + 'A')));
+    s += '<rect x="620" y="12" width="210" height="44" rx="6" fill="' + envBg + '" stroke="' + envCol + '" stroke-width="1.5"/>';
+    s += '<text x="725" y="30" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700" font-family="monospace">车顶室外环境：' + ref.ambientTemp + '℃</text>';
+    s += '<text x="725" y="46" text-anchor="middle" fill="' + envCol + '" font-size="9.5" font-weight="700">' + esc(envLine2) + '</text>';
+
     // 系统1管路 (上回路)
     var pipe1Hot = s1.running ? 'pipe-flow-hot' : '';
     var pipe1Cold = s1.running ? 'pipe-flow-cold' : '';
@@ -955,12 +969,20 @@
     s += drawFanIcon(92, 232, 42, evapSpin, cfg.evapFanName, evapLbl, ref.evapFanSpeed > 0);
     s += '</g>';
 
-    // 双涡旋压缩机 + HP/LP 压力开关 (KLD-29 额定 8.0A)
-    s += drawScrollComp(184, 92, 26, cfg.comp1Name, cfg.comp1Fault ? ('缺相 ' + cfg.comp1Current.toFixed(1) + 'A!') : (s1.running ? '运行 8.0A' : '停机'), s1.running, cfg.comp1Fault, cfg.comp1Wire);
+    // 双涡旋压缩机 + HP/LP 压力开关 (耦合车外环境温度与保护状态)
+    var comp1Sub = cfg.comp1Fault
+      ? ('缺相 ' + cfg.comp1Current.toFixed(1) + 'A!')
+      : ((!s1.hpSwitchClosed || !s1.lpSwitchClosed)
+        ? 'HP/LP保护断'
+        : (s1.running ? ('运行 ' + ref.ratedCompA.toFixed(1) + 'A') : '停机'));
+    var comp2Sub = (!s2.hpSwitchClosed || !s2.lpSwitchClosed)
+      ? 'HP/LP保护断'
+      : (s2.running ? ('运行 ' + ref.ratedCompA.toFixed(1) + 'A') : '停机');
+    s += drawScrollComp(184, 92, 26, cfg.comp1Name, comp1Sub, s1.running, cfg.comp1Fault, cfg.comp1Wire);
     s += drawPressureSwitch(296, 92, cfg.hp1Tag, s1.hpMPa, s1.hpSwitchClosed, cfg.hp1Wire, cfg.hp1Tip);
     s += drawPressureSwitch(244, 152, cfg.lp1Tag, s1.lpMPa, s1.lpSwitchClosed, cfg.lp1Wire, cfg.lp1Tip);
 
-    s += drawScrollComp(184, 378, 26, cfg.comp2Name, s2.running ? '运行 8.0A' : '停机', s2.running, false, cfg.comp2Wire);
+    s += drawScrollComp(184, 378, 26, cfg.comp2Name, comp2Sub, s2.running, false, cfg.comp2Wire);
     s += drawPressureSwitch(296, 378, cfg.hp2Tag, s2.hpMPa, s2.hpSwitchClosed, cfg.hp2Wire, cfg.hp2Tip);
     s += drawPressureSwitch(244, 322, cfg.lp2Tag, s2.lpMPa, s2.lpSwitchClosed, cfg.lp2Wire, cfg.lp2Tip);
 

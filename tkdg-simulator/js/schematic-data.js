@@ -435,6 +435,24 @@
       desc: '制暖工况下 FT13 超温断开，切断 63→64→KM18，预热器 DR11 停止加热。',
       faults: { HVAC_FT13_OT: { type: 'open' } },
       controls: { sa1: 'auto', sa2: 'auto', indoorTemp: 15, setTemp: 22 }
+    },
+    {
+      id: 'env_hot_49',
+      name: '极端高温 49℃ (双空调顶高压保护 HP)',
+      badge: '高温',
+      tagClass: 'danger',
+      desc: '车外高温 49℃ 致两台车顶空调冷凝器散热恶化，高压升至 ≥2.9±0.1MPa，自动触发 HP1~HP4 高压保护停机。',
+      faults: {},
+      controls: { sa1: 'auto', sa2: 'auto', indoorTemp: 32, setTemp: 24, ambientTemp: 49 }
+    },
+    {
+      id: 'env_cold_n25',
+      name: '极端严寒 -25℃ (双空调顶低压保护 LP)',
+      badge: '严寒',
+      tagClass: 'warn',
+      desc: '车外严寒 -25℃ 致两台车顶空调冷媒平衡压力跌至 ≤0.19±0.05MPa，强开试冷时自动触发 LP1~LP4 低压保护闭锁压缩机。',
+      faults: {},
+      controls: { sa1: 'auto', sa2: 'test_cool', indoorTemp: 20, setTemp: 24, ambientTemp: -25 }
     }
   ];
 
