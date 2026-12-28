@@ -1141,64 +1141,89 @@
     // 1:1 原版 CAD 透明底图 (已移除遮罩，各电压裁剪区文字100%锐利可见)
     s += '<image class="cad-base-img' + (light ? ' cad-light-paper' : '') + '" href="' + cadHref + '" x="0" y="0" width="1190" height="841" preserveAspectRatio="none"/>';
 
-    // 1. 动态带电导线层 (精确对齐 CAD 走线，可点击设故障)
+    // 1. 动态带电导线层 (精确对齐 CAD 走线，支持 U/V/W 三相分色与支路状态联动，细线防遮挡)
+    var badgedFaultIds = {};
+    var PHASE_COLORS = {
+      u: '#facc15',
+      v: '#22c55e',
+      w: '#ef4444',
+      pos: '#ef4444',
+      neg: '#38bdf8'
+    };
     cad.WIRES.forEach(function (cw) {
       if (cw.regions.indexOf(viewId) === -1) return;
       var v = wireVisual(cw.id, result, _blindMode);
       var d = cw.pts.map(function (p, i) { return (i === 0 ? 'M' : 'L') + p[0] + ' ' + p[1]; }).join(' ');
       var isFault = !_blindMode && v.st.fault !== 'normal';
-      var strokeCol = v.st.energized ? v.color : (isFault ? v.color : (light ? 'rgba(100,116,139,0.22)' : 'rgba(100,116,139,0.28)'));
-      var animCls = (v.st.energized && !isFault && !v.st.danger) ? ' cad-wire-flow' : '';
-      var op = v.st.energized || isFault ? '0.92' : '0.45';
+      var branchOn = true;
+      if (cw.branch) {
+        if (cw.branch === 'q11') branchOn = !!result.hvac.q11On;
+        else if (cw.branch === 'q21') branchOn = !!result.hvac.q21On;
+        else if (cw.branch === 'm16') branchOn = !!(result.hvac.compStatus.m16 || (result.hvac.comp11Fault && result.hvac.q11On));
+        else if (cw.branch === 'm26') branchOn = !!(result.hvac.compStatus.m26 || (result.hvac.comp21Fault && result.hvac.q21On));
+        else branchOn = !!(result.hvac.compStatus && result.hvac.compStatus[cw.branch]);
+      }
+      var effEnergized = v.st.energized && branchOn;
+      var baseColor = v.color;
+      if (cw.phase && PHASE_COLORS[cw.phase] && !isFault && !v.st.danger && effEnergized) {
+        baseColor = PHASE_COLORS[cw.phase];
+      }
+      var strokeCol = effEnergized ? baseColor : (isFault ? v.color : (light ? 'rgba(100,116,139,0.20)' : 'rgba(100,116,139,0.22)'));
+      var animCls = (effEnergized && !isFault && !v.st.danger) ? ' cad-wire-flow' : '';
+      var op = effEnergized || isFault ? '0.84' : '0.32';
       var mid = cw.pts[Math.floor(cw.pts.length / 2)];
+      var wStroke = cw.width || 1.45;
       var titleTxt = _blindMode
         ? (v.w.label + ' · ' + v.w.name + ' — 点击设定故障')
-        : (v.w.label + ' · ' + v.w.name + ' [' + v.st.voltageLabel + '] — 点击设定故障');
-      s += '<g class="wire-group" data-wire-id="' + esc(cw.id) + '">'
+        : (v.w.label + ' · ' + v.w.name + (effEnergized ? ' [' + v.st.voltageLabel + ']' : ' [未投入/失电]') + ' — 点击设定故障');
+      s += '<g class="wire-group cad-wire-group" data-wire-id="' + esc(cw.id) + '">'
         + '<title>' + esc(titleTxt) + '</title>'
-        + '<path d="' + d + '" fill="none" stroke="transparent" stroke-width="8" stroke-linecap="round"/>'
-        + '<path class="wire-line' + animCls + (v.st.danger && !_blindMode ? ' wire-danger-pulse' : '') + '" d="' + d + '" fill="none" stroke="' + strokeCol + '" stroke-width="' + (cw.width || 2.0) + '" opacity="' + op + '" stroke-linecap="round"' + (v.dash ? ' stroke-dasharray="' + v.dash + '"' : '') + '/>';
-      if (!_blindMode && v.st.fault === 'open') {
-        s += '<g transform="translate(' + mid[0] + ',' + mid[1] + ')"><circle r="6" fill="#2a0b10" stroke="#ef4444" stroke-width="1.3"/><path d="M-2.8,-2.8 L2.8,2.8 M2.8,-2.8 L-2.8,2.8" stroke="#fca5a5" stroke-width="1.5"/></g>';
-      } else if (!_blindMode && v.st.fault === 'high_r') {
-        s += '<g transform="translate(' + mid[0] + ',' + mid[1] + ')"><rect x="-12" y="-5.5" width="24" height="11" rx="3" fill="#332208" stroke="#f59e0b" stroke-width="1.1"/><text y="2.5" text-anchor="middle" fill="#fde68a" font-size="6.5" font-family="monospace">' + esc((v.st.faultObj && v.st.faultObj.resistance || 100) + 'Ω') + '</text></g>';
-      } else if (!_blindMode && (v.st.fault === 'ground' || v.st.fault === 'short')) {
-        s += '<g transform="translate(' + mid[0] + ',' + mid[1] + ')"><circle r="6.5" fill="#3b0712" stroke="#ff2e63" stroke-width="1.4"/><text y="2.5" text-anchor="middle" fill="#fde047" font-size="7" font-weight="700">!</text></g>';
+        + '<path d="' + d + '" fill="none" stroke="transparent" stroke-width="5.5" stroke-linecap="round"/>'
+        + '<path class="wire-line' + animCls + (v.st.danger && effEnergized && !_blindMode ? ' wire-danger-pulse' : '') + '" d="' + d + '" fill="none" stroke="' + strokeCol + '" stroke-width="' + wStroke + '" opacity="' + op + '" stroke-linecap="round"' + (v.dash && isFault ? ' stroke-dasharray="' + v.dash + '"' : '') + '/>';
+      if (isFault && !badgedFaultIds[cw.id]) {
+        badgedFaultIds[cw.id] = true;
+        if (v.st.fault === 'open') {
+          s += '<g transform="translate(' + mid[0] + ',' + mid[1] + ')"><circle r="4.6" fill="#2a0b10" stroke="#ef4444" stroke-width="1.1"/><path d="M-2.2,-2.2 L2.2,2.2 M2.2,-2.2 L-2.2,2.2" stroke="#fca5a5" stroke-width="1.2"/></g>';
+        } else if (v.st.fault === 'high_r') {
+          s += '<g transform="translate(' + mid[0] + ',' + mid[1] + ')"><rect x="-11" y="-4.8" width="22" height="9.6" rx="2.5" fill="#332208" stroke="#f59e0b" stroke-width="0.9"/><text y="2.2" text-anchor="middle" fill="#fde68a" font-size="5.6" font-family="monospace">' + esc((v.st.faultObj && v.st.faultObj.resistance || 100) + 'Ω') + '</text></g>';
+        } else if (v.st.fault === 'ground' || v.st.fault === 'short') {
+          s += '<g transform="translate(' + mid[0] + ',' + mid[1] + ')"><circle r="5.2" fill="#3b0712" stroke="#ff2e63" stroke-width="1.2"/><text y="2.2" text-anchor="middle" fill="#fde047" font-size="6.2" font-weight="700">!</text></g>';
+        }
       }
       s += '</g>';
     });
 
-    // 2. 动态发光器件层 (HL1~HL6 / DR15·DR16 / PLC1·PLC2 / NBQ / CDQ / DY / JYJC)
+    // 2. 动态发光器件层 (零遮挡透明边框: normal fill=none; PLC RUN/OFF 置于框顶外侧; HL1~HL6 透光光环)
     cad.COMPONENTS.forEach(function (c) {
       if (c.regions.indexOf(viewId) === -1) return;
       if (c.kind === 'lamp') {
         var st = result.hl[c.id];
-        var col = st === 'green' ? '#22c55e' : (st === 'red' ? '#ef4444' : 'rgba(100,116,139,0.28)');
-        var glow = st === 'off' ? '' : '<circle cx="' + c.x + '" cy="' + c.y + '" r="11" fill="' + col + '" opacity="0.32" pointer-events="none"/>';
-        s += glow + '<circle cx="' + c.x + '" cy="' + c.y + '" r="6.2" fill="' + col + '" stroke="' + (st === 'off' ? '#64748b' : '#ffffff') + '" stroke-width="0.9"><title>' + c.id + ': ' + st + '</title></circle>';
+        var col = st === 'green' ? '#22c55e' : (st === 'red' ? '#ef4444' : '#64748b');
+        var glow = st === 'off' ? '' : '<circle cx="' + c.x + '" cy="' + c.y + '" r="9.5" fill="' + col + '" opacity="0.20" pointer-events="none"/>';
+        s += glow + '<circle cx="' + c.x + '" cy="' + c.y + '" r="5.8" fill="' + (st === 'off' ? 'none' : col) + '" fill-opacity="' + (st === 'off' ? '0' : '0.22') + '" stroke="' + col + '" stroke-width="' + (st === 'off' ? '0.8' : '1.4') + '" opacity="' + (st === 'off' ? '0.55' : '0.96') + '"><title>' + c.id + ': ' + st + '</title></circle>';
         return;
       }
       if (c.kind === 'fuse') {
         var fst = (result.wireStatus && result.wireStatus[c.wireId]) || {};
         var fBad = !_blindMode && fst.fault && fst.fault !== 'normal';
         var fCol = fBad ? '#ef4444' : '#38bdf8';
-        s += '<g class="wire-group" data-wire-id="' + esc(c.wireId) + '">'
+        s += '<g class="wire-group cad-breaker-node" data-wire-id="' + esc(c.wireId) + '">'
           + '<title>' + esc(c.label + ' — 点击设定开路/熔断故障') + '</title>'
-          + '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="2" fill="' + (fBad ? 'rgba(239,68,68,0.3)' : 'rgba(56,189,248,0.10)') + '" stroke="' + fCol + '" stroke-width="' + (fBad ? '1.3' : '0.8') + '"/>'
-          + (fBad ? '<text x="' + (c.x + c.w / 2) + '" y="' + (c.y + c.h - 2) + '" text-anchor="middle" fill="#fecaca" font-size="5" font-weight="700">断!</text>' : '')
+          + '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="1.5" fill="' + (fBad ? 'rgba(239,68,68,0.24)' : 'transparent') + '" stroke="' + fCol + '" stroke-width="' + (fBad ? '1.2' : '0.75') + '"/>'
+          + (fBad ? '<text x="' + (c.x + c.w / 2) + '" y="' + (c.y - 1.5) + '" text-anchor="middle" fill="#fca5a5" font-size="4.8" font-weight="700">断!</text>' : '')
           + '</g>';
         return;
       }
       if (c.kind === 'heater') {
         var hKey = c.id.toLowerCase();
         var hObj = (result.heaters && result.heaters[hKey]) || {};
-        var hCol = hObj.insulActive ? '#ef4444' : (hObj.openFault ? '#f59e0b' : (hObj.running ? '#fb923c' : '#475569'));
-        var hFill = hObj.insulActive ? 'rgba(239,68,68,0.28)' : (hObj.openFault ? 'rgba(245,158,11,0.22)' : (hObj.running ? 'rgba(251,146,60,0.24)' : 'rgba(15,23,42,0.18)'));
+        var hCol = hObj.insulActive ? '#ef4444' : (hObj.openFault ? '#f59e0b' : (hObj.running ? '#fb923c' : '#64748b'));
+        var hFill = hObj.insulActive ? 'rgba(239,68,68,0.22)' : (hObj.openFault ? 'rgba(245,158,11,0.16)' : (hObj.running ? 'rgba(251,146,60,0.16)' : 'none'));
         var hBadge = hObj.insulActive ? '漏电!' : (hObj.openFault ? '烧坏' : (hObj.running ? '15A' : ''));
         s += '<g class="wire-group" data-wire-id="' + esc(c.wireId) + '">'
           + '<title>' + esc(c.id + ' 客室电热 (LT DC600V 225W / Tf150℃) — 点击设绝缘不良或烧坏') + '</title>'
-          + '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="3" fill="' + hFill + '" stroke="' + hCol + '" stroke-width="' + (hObj.insulActive || hObj.running ? '1.6' : '1') + '"/>'
-          + (hBadge ? '<text x="' + (c.x + c.w / 2) + '" y="' + (c.y + c.h + 8) + '" text-anchor="middle" fill="' + hCol + '" font-size="6.8" font-weight="700">' + esc(hBadge) + '</text>' : '')
+          + '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="2.5" fill="' + hFill + '" stroke="' + hCol + '" stroke-width="' + (hObj.insulActive || hObj.running ? '1.25' : '0.8') + '"/>'
+          + (hBadge ? '<rect x="' + (c.x + c.w / 2 - 9) + '" y="' + (c.y + c.h + 10) + '" width="18" height="7" rx="1.5" fill="rgba(15,23,42,0.88)" stroke="' + hCol + '" stroke-width="0.5"/><text x="' + (c.x + c.w / 2) + '" y="' + (c.y + c.h + 15.3) + '" text-anchor="middle" fill="' + hCol + '" font-size="4.8" font-weight="700">' + esc(hBadge) + '</text>' : '')
           + '</g>';
         return;
       }
@@ -1228,11 +1253,14 @@
         badgeTxt = ok ? 'RUN' : 'OFF';
       }
       var bc = bad ? '#ef4444' : (ok ? '#22c55e' : '#64748b');
-      var bf = bad ? 'rgba(239,68,68,0.12)' : (ok ? 'rgba(34,197,94,0.08)' : 'rgba(15,23,42,0.08)');
-      var inner = '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="3" fill="' + bf + '" stroke="' + bc + '" stroke-width="1.2" opacity="0.88"/>';
+      var bf = bad ? 'rgba(239,68,68,0.14)' : 'none';
+      var inner = '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="2.5" fill="' + bf + '" stroke="' + bc + '" stroke-width="' + (bad ? '1.15' : '0.85') + '" opacity="' + (bad ? '0.92' : '0.78') + '"/>';
       if (badgeTxt) {
-        inner += '<rect x="' + (c.x + c.w - 22) + '" y="' + (c.y + 2) + '" width="20" height="9" rx="2" fill="' + (bad ? '#7f1d1d' : '#064e3b') + '" stroke="' + bc + '" stroke-width="0.6"/>'
-          + '<text x="' + (c.x + c.w - 12) + '" y="' + (c.y + 8.5) + '" text-anchor="middle" fill="#f8fafc" font-size="5.5" font-weight="700" font-family="monospace">' + esc(badgeTxt) + '</text>';
+        // 置于器件框外侧顶部，绝不遮挡内部端子编号 (如 PLC2 的 1003/COM8)
+        var bx = c.x + c.w - 19;
+        var by = c.y - 9.5;
+        inner += '<rect x="' + bx + '" y="' + by + '" width="19" height="8" rx="1.8" fill="' + (bad ? '#7f1d1d' : '#064e3b') + '" stroke="' + bc + '" stroke-width="0.6"/>'
+          + '<text x="' + (bx + 9.5) + '" y="' + (by + 5.8) + '" text-anchor="middle" fill="#f8fafc" font-size="5.0" font-weight="700" font-family="monospace">' + esc(badgeTxt) + '</text>';
       }
       if (c.wireId) {
         s += '<g class="wire-group" data-wire-id="' + esc(c.wireId) + '"><title>' + esc(c.id + ' — 点击设定故障') + '</title>' + inner + '</g>';
@@ -1241,31 +1269,37 @@
       }
     });
 
-    // 3. 可点击断路器/熔断器热区药丸
+    // 3. 可点击断路器/熔断器热区 (零遮挡透明细框 + 角标状态LED，不画重复白字!)
     cad.BREAKERS.forEach(function (bk) {
       if (bk.regions.indexOf(viewId) === -1) return;
       var def = data.BREAKERS[bk.id];
       var on = state.breakers[bk.id] && state.breakers[bk.id].closed && !(result.effectiveBreakers[bk.id]);
       var trip = !!(result.effectiveBreakers[bk.id]);
-      var col = trip ? '#ef4444' : (on ? '#22c55e' : '#64748b');
-      var lbl = bk.id + (trip ? '!' : '');
-      s += '<g class="probe-node" data-breaker-id="' + esc(bk.id) + '" transform="translate(' + bk.x + ',' + bk.y + ')">'
-        + '<title>' + esc(bk.id + ' ' + (def ? def.name + ' (' + def.rating + ')' : '') + ' — 点击合分/复位') + '</title>'
-        + '<rect x="-8" y="-4.5" width="16" height="9" rx="2" fill="' + (trip ? 'rgba(127,29,29,0.92)' : (on ? 'rgba(6,78,59,0.78)' : 'rgba(30,41,59,0.88)')) + '" stroke="' + col + '" stroke-width="0.9"/>'
-        + '<text y="2.2" text-anchor="middle" fill="#f8fafc" font-size="4.6" font-weight="700" font-family="monospace">' + esc(lbl) + '</text>'
+      var col = trip ? '#ef4444' : (on ? '#22c55e' : '#94a3b8');
+      var w = bk.w || 13;
+      var h = bk.h || 7;
+      var hw = w / 2;
+      var hh = h / 2;
+      var fillCol = trip ? 'rgba(239,68,68,0.24)' : (on ? 'transparent' : 'rgba(148,163,184,0.16)');
+      var dashAttr = (!on && !trip) ? ' stroke-dasharray="2 1.2"' : '';
+      s += '<g class="probe-node cad-breaker-node" data-breaker-id="' + esc(bk.id) + '" transform="translate(' + bk.x + ',' + bk.y + ')">'
+        + '<title>' + esc(bk.id + ' ' + (def ? def.name + ' (' + def.rating + ')' : '') + ' [' + (trip ? '跳闸' : (on ? '合闸' : '分闸')) + '] — 点击合分/复位') + '</title>'
+        + '<rect x="' + (-hw) + '" y="' + (-hh) + '" width="' + w + '" height="' + h + '" rx="1.4" fill="' + fillCol + '" stroke="' + col + '" stroke-width="0.85"' + dashAttr + '/>'
+        + '<circle cx="' + (hw - 1.0) + '" cy="' + (-hh + 1.0) + '" r="1.4" fill="' + col + '"/>'
+        + (trip ? '<text x="0" y="2.0" text-anchor="middle" fill="#fecaca" font-size="5.2" font-weight="700">!</text>' : '')
         + '</g>';
     });
 
-    // 4. 可点击万用表蓝点测点
+    // 4. 可点击万用表蓝点测点 (紧凑尺寸，不遮挡线号)
     cad.PROBES.forEach(function (pr) {
       if (pr.regions.indexOf(viewId) === -1) return;
       var isA = state._probes && state._probes.a === pr.id;
       var isB = state._probes && state._probes.b === pr.id;
       var fill = isA ? '#ef4444' : (isB ? '#f8fafc' : '#0f172a');
       var stroke = isA ? '#fca5a5' : (isB ? '#64748b' : '#38bdf8');
-      s += '<g class="probe-node" data-probe-id="' + esc(pr.id) + '" transform="translate(' + pr.x + ',' + pr.y + ')">'
+      s += '<g class="probe-node cad-probe-node" data-probe-id="' + esc(pr.id) + '" transform="translate(' + pr.x + ',' + pr.y + ')">'
         + '<title>' + esc('测点 ' + pr.id + ' — 点击放置万用表表笔') + '</title>'
-        + '<circle r="' + (isA || isB ? 4.8 : 3.2) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.2"/>'
+        + '<circle r="' + (isA || isB ? 4.2 : 2.6) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.05"/>'
         + '</g>';
     });
 

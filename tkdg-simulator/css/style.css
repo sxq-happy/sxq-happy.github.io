@@ -928,12 +928,25 @@ body {
 
 /* 1:1 Original CAD Blueprint Overlay */
 @keyframes cadWireFlow {
-  from { stroke-dashoffset: 12; }
+  from { stroke-dashoffset: 10; }
   to { stroke-dashoffset: 0; }
 }
 .cad-wire-flow {
-  stroke-dasharray: 6 3;
-  animation: cadWireFlow 0.85s linear infinite;
+  stroke-dasharray: 5 2;
+  animation: cadWireFlow 1.0s linear infinite;
+}
+.cad-wire-group:hover .wire-line {
+  stroke-width: 2.3 !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 3px currentColor);
+}
+.cad-breaker-node:hover rect {
+  stroke-width: 1.5;
+  fill: rgba(56, 189, 248, 0.18);
+}
+.cad-probe-node:hover circle {
+  r: 4.6;
+  stroke-width: 1.6;
 }
 .cad-light-paper {
   filter: brightness(0.08);
