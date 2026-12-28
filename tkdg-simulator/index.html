@@ -121,10 +121,10 @@
     <!-- 中栏: 交互式原理图 -->
     <section class="canvas-area">
       <nav class="view-tabs">
-        <button type="button" class="view-tab" data-view="overview">总览</button>
+        <button type="button" class="view-tab active" data-view="overview">总览</button>
         <button type="button" class="view-tab" data-view="dc600">DC600V</button>
         <button type="button" class="view-tab" data-view="ac380">AC380V</button>
-        <button type="button" class="view-tab active" data-view="ac_neutral">AC220V</button>
+        <button type="button" class="view-tab" data-view="ac_neutral">AC220V</button>
         <button type="button" class="view-tab" data-view="dc110_ctrl">DC110V控制</button>
         <button type="button" class="view-tab" data-view="dc110_load">DC110V负载</button>
         <button type="button" class="view-tab" data-view="dc48">DC48V</button>
@@ -134,8 +134,10 @@
         <button type="button" class="view-tab" data-view="hvac_cycle2">空调2制冷</button>
       </nav>
       <div class="canvas-subbar">
-        <div class="canvas-hint">点击导线/器件 → 设故障 ｜ 点击蓝点 → 表笔测压 ｜ 滚轮缩放 / 空白处拖拽</div>
+        <div class="canvas-hint">点击导线/器件 → 设故障 ｜ 点击蓝点 → 表笔测压 ｜ 滚轮缩放(10×) / 拖拽平移</div>
         <div class="canvas-toolbar">
+          <button type="button" id="btn-cad-mode" class="btn sm active" title="在 1:1 原版 CAD 动态原理图与教学简图之间切换">原图模式</button>
+          <button type="button" id="btn-cad-theme" class="btn sm" title="切换暗底蓝图 / 白底原图">暗底蓝图</button>
           <button type="button" id="btn-zoom-in" class="btn sm">＋</button>
           <button type="button" id="btn-zoom-out" class="btn sm">－</button>
           <button type="button" id="btn-zoom-fit" class="btn sm">还原</button>
@@ -184,7 +186,7 @@
       </section>
 
       <section class="card">
-        <div class="card-title"><span>全部故障点检索 (<span id="wire-total-count">159</span>项)</span> <small>点击直接设故障</small></div>
+        <div class="card-title"><span>全部故障点检索 (<span id="wire-total-count">163</span>项)</span> <small>点击直接设故障</small></div>
         <input type="text" id="wire-search" class="wire-search" placeholder="搜索 N3 / -111 / Q4 / KM1 / FU5 / LP1 / Q35..." />
         <div class="wire-filter-row">
           <button type="button" class="wf-chip active" data-filter="all">全部</button>
@@ -264,6 +266,7 @@
 
   <!-- 按顺序以经典脚本加载，确保 file:// 双击离线运行零报错 -->
   <script src="js/schematic-data.js"></script>
+  <script src="js/cad-overlay-data.js"></script>
   <script src="js/circuit-engine.js"></script>
   <script src="js/svg-renderer.js"></script>
   <script src="js/app.js"></script>

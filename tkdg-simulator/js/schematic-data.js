@@ -58,6 +58,10 @@
     { id: '-615', label: '-615', name: '客室电热I输出负', type: 'negative', system: 'dc600', zone: '2C', from: 'DR15(-)', to: 'KM8(3+)', upstream: 'Q15', desc: '客室电热DR15回流负线' },
     { id: '+616', label: '+616', name: '客室电热II输出正', type: 'live_dc', system: 'dc600', zone: '3C', from: 'KM9(2)', to: 'DR16(+)', upstream: 'Q16', desc: '去客室电热DR16正线' },
     { id: '-616', label: '-616', name: '客室电热II输出负', type: 'negative', system: 'dc600', zone: '3C', from: 'DR16(-)', to: 'KM9(3+)', upstream: 'Q16', desc: '客室电热DR16回流负线' },
+    { id: 'DR15_OPEN', label: 'DR15加热片', name: '客室电热I加热片烧坏/Tf150℃熔断', type: 'contactor_fault', system: 'dc600', zone: '2C', from: 'KM8(+615)', to: 'DR15(-615)', upstream: null, desc: 'LT DC600V 300×200/225W 加热片烧断或角部 Tf 150℃ (RH-R DC600V 1A) 热熔断器动作，客室电热I断路不发热、支路电流归零。' },
+    { id: 'DR15_INSUL', label: 'DR15绝缘', name: '客室电热I加热片绝缘不良(DC600V漏电)', type: 'contactor_fault', system: 'dc600', zone: '2C', from: 'DR15加热片', to: 'PE车体地', upstream: null, desc: 'DR15 客室电热I加热片受潮/击穿致对车体绝缘下降(<0.05MΩ)，制暖投入(KM8闭合)时 JK8/JYJC 检测到 >100mA 漏流并点亮 HL5 红灯；断开 Q15 后 HL5 熄灭即可定位该支路！' },
+    { id: 'DR16_OPEN', label: 'DR16加热片', name: '客室电热II加热片烧坏/Tf150℃熔断', type: 'contactor_fault', system: 'dc600', zone: '3C', from: 'KM9(+616)', to: 'DR16(-616)', upstream: null, desc: 'LT DC600V 300×200/225W 加热片烧断或角部 Tf 150℃ (RH-R DC600V 1A) 热熔断器动作，客室电热II断路不发热、支路电流归零。' },
+    { id: 'DR16_INSUL', label: 'DR16绝缘', name: '客室电热II加热片绝缘不良(DC600V漏电)', type: 'contactor_fault', system: 'dc600', zone: '3C', from: 'DR16加热片', to: 'PE车体地', upstream: null, desc: 'DR16 客室电热II加热片受潮/击穿致对车体绝缘下降(<0.05MΩ)，制暖投入(KM9闭合)时 JK8/JYJC 检测到 >100mA 漏流并点亮 HL5 红灯；断开 Q16 后 HL5 熄灭即可定位该支路！' },
     { id: '+118', label: '+118', name: '绝缘测试穿心线(6匝)', type: 'sensor', system: 'dc600', zone: '3A', from: 'SB1', to: 'JK8→R1→-111', upstream: 'Q19', desc: '穿心JK8绕6匝用于绝缘检测装置自检' },
 
     // ==================== 2. 逆变器输出与 AC380V/220V 零线网 (1B-4D) ====================
@@ -453,6 +457,24 @@
       desc: '车外严寒 -25℃ 致两台车顶空调冷媒平衡压力跌至 ≤0.19±0.05MPa，强开试冷时自动触发 LP1~LP4 低压保护闭锁压缩机。',
       faults: {},
       controls: { sa1: 'auto', sa2: 'test_cool', indoorTemp: 20, setTemp: 24, ambientTemp: -25 }
+    },
+    {
+      id: 'dr15_insul_heat',
+      name: '客室电热I加热片绝缘不良 (HL5红灯·断Q15排查)',
+      badge: '漏电',
+      tagClass: 'danger',
+      desc: 'DR15 客室电热I（LT DC600V 225W）加热片绝缘下降至 ~0.02MΩ，投入制暖(KM8闭合)触发 JYJC>100mA 报警与 HL5 红灯；断开 Q15 即可隔离消除 HL5！',
+      faults: { DR15_INSUL: { type: 'open' } },
+      controls: { sa1: 'auto', sa2: 'auto', indoorTemp: 14, setTemp: 22 }
+    },
+    {
+      id: 'dr15_open_heat',
+      name: '客室电热I加热片烧坏/Tf150℃熔断 (不热)',
+      badge: '电热',
+      tagClass: 'warn',
+      desc: 'DR15 客室电热I（LT DC600V 225W）加热片烧断或 Tf 150℃ 热熔断器动作，制暖时 DR15 不发热且电流归零。',
+      faults: { DR15_OPEN: { type: 'open' } },
+      controls: { sa1: 'auto', sa2: 'auto', indoorTemp: 14, setTemp: 22 }
     }
   ];
 

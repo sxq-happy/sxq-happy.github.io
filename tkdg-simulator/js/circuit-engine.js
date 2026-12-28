@@ -842,6 +842,54 @@
       dr16: !!(cmd.dr16 && !isOpen(state, '+616') && !isOpen(state, '-616'))
     };
 
+    // 客室电热 DR15 / DR16 加热片故障 (LT DC600V 300×200/225W, Tf 150℃ / RH-R DC600V 1A)
+    var dr15Open = isOpen(state, 'DR15_OPEN');
+    var dr15Insul = isOpen(state, 'DR15_INSUL');
+    var dr16Open = isOpen(state, 'DR16_OPEN');
+    var dr16Insul = isOpen(state, 'DR16_INSUL');
+    var dr15EnergizedRaw = !!(cmd.dr15 && !isOpen(state, '+615') && !isOpen(state, '-615'));
+    var dr16EnergizedRaw = !!(cmd.dr16 && !isOpen(state, '+616') && !isOpen(state, '-616'));
+    compStatus.dr15 = dr15EnergizedRaw && !dr15Open;
+    compStatus.dr16 = dr16EnergizedRaw && !dr16Open;
+    var dr15InsulActive = !!(dr15Insul && dr15EnergizedRaw);
+    var dr16InsulActive = !!(dr16Insul && dr16EnergizedRaw);
+    if (dr15Open) {
+      addAlarm('warn', '客室电热I DR15 加热片烧坏 / Tf150℃ 熔断', 'LT DC600V 225W 加热片或角部 Tf 150℃(RH-R DC600V 1A)热熔断器开路，制暖工况下不发热、电流归零。', '2C', '断电测 DR15 加热片两端电阻（烧断/熔断为 OL），更换对应加热片或 Tf150℃ 熔断器。');
+      addAffected('DR15', '客室电热I', '烧坏/熔断不热', 'warn');
+    }
+    if (dr16Open) {
+      addAlarm('warn', '客室电热II DR16 加热片烧坏 / Tf150℃ 熔断', 'LT DC600V 225W 加热片或角部 Tf 150℃(RH-R DC600V 1A)热熔断器开路，制暖工况下不发热、电流归零。', '3C', '断电测 DR16 加热片两端电阻，更换故障加热片或熔断器。');
+      addAffected('DR16', '客室电热II', '烧坏/熔断不热', 'warn');
+    }
+    if (dr15InsulActive) {
+      leakCurrentMa = Math.max(leakCurrentMa, 135);
+      insulRawFault = true;
+      insulFault = !isOpen(state, '200');
+      v600PosToPE = Math.min(v600PosToPE, 38);
+      v600NegToPE = -(dc600BusV - 38);
+      addAlarm('danger', '客室电热I DR15 加热片绝缘不良 → DC600V 漏电！', 'KM8 闭合投入制暖时，DR15 加热片对车体绝缘降至 ~0.02MΩ，JK8 漏电流 ' + leakCurrentMa.toFixed(1) + 'mA（超 JYJC 100mA 阈值），HL5 红灯报警！', '2C', '试断开 Q15(32A) 空开：若 HL5 熄灭且漏流恢复 <10mA，即可锁定 DR15 加热片绝缘击穿/受潮。');
+      addAffected('DR15', '客室电热I', '绝缘漏电(HL5亮)', 'danger');
+      addAffected('JYJC', 'DC600V绝缘检测', '报警(HL5亮)', 'danger');
+    } else if (dr15Insul) {
+      addAlarm('info', 'DR15 加热片绝缘故障已隔离', '当前 Q15/KM8 处于断开状态，DR15 未带 DC600V，绝缘报警已消除；再次投入制暖将触发 HL5。', '2C', '断电测 +615 对 PE 绝缘电阻（故障片 <0.05MΩ），更换受损加热片。');
+    }
+    if (dr16InsulActive) {
+      leakCurrentMa = Math.max(leakCurrentMa, 135);
+      insulRawFault = true;
+      insulFault = !isOpen(state, '200');
+      v600PosToPE = Math.min(v600PosToPE, 38);
+      v600NegToPE = -(dc600BusV - 38);
+      addAlarm('danger', '客室电热II DR16 加热片绝缘不良 → DC600V 漏电！', 'KM9 闭合投入制暖时，DR16 加热片对车体绝缘降至 ~0.02MΩ，JK8 漏电流 ' + leakCurrentMa.toFixed(1) + 'mA（超 JYJC 100mA 阈值），HL5 红灯报警！', '3C', '试断开 Q16(32A) 空开：若 HL5 熄灭且漏流恢复 <10mA，即可锁定 DR16 加热片绝缘击穿/受潮。');
+      addAffected('DR16', '客室电热II', '绝缘漏电(HL5亮)', 'danger');
+      addAffected('JYJC', 'DC600V绝缘检测', '报警(HL5亮)', 'danger');
+    } else if (dr16Insul) {
+      addAlarm('info', 'DR16 加热片绝缘故障已隔离', '当前 Q16/KM9 处于断开状态，DR16 未带 DC600V，绝缘报警已消除；再次投入制暖将触发 HL5。', '3C', '断电测 +616 对 PE 绝缘电阻（故障片 <0.05MΩ），更换受损加热片。');
+    }
+    var heaters = {
+      dr15: { running: compStatus.dr15, openFault: dr15Open, insulFault: dr15Insul, insulActive: dr15InsulActive, currentA: compStatus.dr15 ? 15.0 : 0, insulMOhm: dr15Insul ? 0.02 : 50 },
+      dr16: { running: compStatus.dr16, openFault: dr16Open, insulFault: dr16Insul, insulActive: dr16InsulActive, currentA: compStatus.dr16 ? 15.0 : 0, insulMOhm: dr16Insul ? 0.02 : 50 }
+    };
+
     // 制冷循环实时物理参数 (KLD-29 1号机组: 系统1 / 系统2，耦合车外环境温度)
     var dirtyHp = Math.max(3.02, satPressureMPa(runCondT + 23.5));
     var sys1Hp = hp1Dirty ? dirtyHp : (filter1Clog ? 2.55 : (lp1Leak ? Math.min(0.45, staticP) : (u1EnvHp1 ? runHpBase : (u1EnvLp1 ? (envStaticLpTrip ? staticP : runHpBase) : (compStatus.m16 ? runHpBase : staticP)))));
@@ -1017,14 +1065,18 @@
         else if (w.id === '+603' || w.id === '-603') energized = underBox600Ok;
         else if (w.id === '+605') energized = q15On;
         else if (w.id === '+606') energized = q16On;
-        else if (w.id === '+615' || w.id === '-615') energized = compStatus.dr15;
-        else if (w.id === '+616' || w.id === '-616') energized = compStatus.dr16;
+        else if (w.id === '+615' || w.id === '-615') energized = dr15EnergizedRaw && !dr15Open;
+        else if (w.id === '+616' || w.id === '-616') energized = dr16EnergizedRaw && !dr16Open;
+        else if (w.id === 'DR15_OPEN') energized = dr15EnergizedRaw && !dr15Open;
+        else if (w.id === 'DR15_INSUL') { energized = dr15InsulActive; danger = dr15InsulActive; }
+        else if (w.id === 'DR16_OPEN') energized = dr16EnergizedRaw && !dr16Open;
+        else if (w.id === 'DR16_INSUL') { energized = dr16InsulActive; danger = dr16InsulActive; }
         else if (w.id === '+118') energized = ctrl.sb1 && ctrl111Alive;
         else if (w.id === 'FU5_FUSE') energized = l1SenseOk;
         else if (w.id === 'FU6_FUSE') energized = l2SenseOk;
         else if (w.id === 'KM1_MAIN_STUCK') energized = km1On;
         else if (w.id === 'BK_Q1_NEG') energized = l1PreOk;
-        vLabel = energized ? (dc600BusV || ctrl.vLine1).toFixed(0) + 'V DC' : '0V';
+        vLabel = (w.id === 'DR15_INSUL' || w.id === 'DR16_INSUL') ? (energized ? '漏电135mA!' : (isOpen(state, w.id) ? '已隔离' : '绝缘正常')) : (energized ? (dc600BusV || ctrl.vLine1).toFixed(0) + 'V DC' : '0V');
       } else if (w.id === 'N3') {
         energized = isoSourceOk && !isOpen(state, 'N3');
         vLabel = isoSourceOk ? 'VN=' + vNMag.toFixed(1) + 'V' : '0V';
@@ -1251,6 +1303,8 @@
       '-601': { label: '-601 (I路进线负)', mode: 'DC', val: l1InOk ? -ctrl.vLine1 / 2 : 0 },
       '+600': { label: '+600 (DC600V正母线)', mode: 'DC', val: dc600BusOk ? v600PosToPE : 0 },
       '-600': { label: '-600 (DC600V负母线)', mode: 'DC', val: dc600BusOk ? v600NegToPE : 0 },
+      '+615': { label: '+615 (DR15电热I正)', mode: 'DC', val: dr15EnergizedRaw ? v600PosToPE : 0 },
+      '+616': { label: '+616 (DR16电热II正)', mode: 'DC', val: dr16EnergizedRaw ? v600PosToPE : 0 },
       U3: { label: 'U3 (隔离变U相)', mode: 'AC', re: eU.re, im: eU.im },
       V3: { label: 'V3 (隔离变V相)', mode: 'AC', re: eV.re, im: eV.im },
       W3: { label: 'W3 (隔离变W相)', mode: 'AC', re: eW.re, im: eW.im },
@@ -1382,6 +1436,7 @@
       },
       refrigeration: refrigeration,
       refrigeration2: refrigeration2,
+      heaters: heaters,
       hl: hl,
       wireStatus: wireStatus,
       testPoints: testPoints,
@@ -1513,6 +1568,14 @@
     if (pair === '+12V|PE' && isOpen(state, '+12V')) return { mode: 'Ω', value: null, text: 'OL', note: '+12V 传感器电源线开路 (不导通)' };
     if (pair === '-12V|PE' && isOpen(state, '-12V')) return { mode: 'Ω', value: null, text: 'OL', note: '-12V 传感器电源线开路 (不导通)' };
     if (pair === '+600|PE' && isGround(state, '+600')) return { mode: 'Ω', value: 0.3, text: '0.3 Ω 🔊', note: '对地低阻 (绝缘严重不良)!' };
+    if (pair === '+615|PE') {
+      if (isOpen(state, 'DR15_INSUL')) return { mode: 'Ω', value: 0.3, text: '0.3 Ω 🔊', note: blindMode ? '对地低阻 (绝缘严重不良)!' : 'DR15 加热片绝缘击穿对地漏电 (<0.05MΩ)!' };
+      return { mode: 'Ω', value: null, text: 'OL', note: 'DR15 客室电热I对车体绝缘正常' };
+    }
+    if (pair === '+616|PE') {
+      if (isOpen(state, 'DR16_INSUL')) return { mode: 'Ω', value: 0.3, text: '0.3 Ω 🔊', note: blindMode ? '对地低阻 (绝缘严重不良)!' : 'DR16 加热片绝缘击穿对地漏电 (<0.05MΩ)!' };
+      return { mode: 'Ω', value: null, text: 'OL', note: 'DR16 客室电热II对车体绝缘正常' };
+    }
 
     return { mode: 'Ω', value: 0.4, text: '0.4 Ω 🔊', note: '导通正常 (提示：可选择 N3/PE、Q4_3/Q4_4、KM1_A1/A2、PT100_WA/PE 精确测阻)' };
   }

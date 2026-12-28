@@ -916,16 +916,27 @@ body {
 .wm-r-presets .btn.sm { flex: 1; justify-content: center; }
 .env-temp-presets {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 3px;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
   margin-top: 4px;
 }
 .env-temp-presets .pb-btn {
-  padding: 3px 2px;
-  font-size: 9.5px;
+  padding: 3px 4px;
+  font-size: 10.5px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+/* 1:1 Original CAD Blueprint Overlay */
+@keyframes cadWireFlow {
+  from { stroke-dashoffset: 12; }
+  to { stroke-dashoffset: 0; }
+}
+.cad-wire-flow {
+  stroke-dasharray: 6 3;
+  animation: cadWireFlow 0.85s linear infinite;
+}
+.cad-light-paper {
+  filter: invert(1) contrast(1.45) brightness(0.95);
 }
 
 .dmm-range-row {

@@ -11,8 +11,10 @@
   var state = engine.createDefaultState();
   state._probes = { a: 'N3', b: 'PE' };
 
-  var currentView = 'ac_neutral';
+  var currentView = 'overview';
   var currentPreset = 'normal';
+  var cadMode = true;
+  var cadLightPaper = false;
   var hideMarkers = false; // 轻量开关: 仅隐藏原理图上的红色断口标记，方便自行拿万用表查线
   var probeClickMode = false;
   var probeNext = 'a';
@@ -142,9 +144,9 @@
     } else if (p.id === 'open_neg24' || p.id === 'open_pt100') {
       currentView = 'dc24';
       state._probes = p.id === 'open_pt100' ? { a: 'PT100_WA', b: 'PE' } : { a: '+24V', b: '-24V' };
-    } else if (p.id === 'ground_600') {
+    } else if (p.id === 'ground_600' || p.id === 'dr15_insul_heat' || p.id === 'dr15_open_heat') {
       currentView = 'dc600';
-      state._probes = { a: '+600', b: 'PE' };
+      state._probes = p.id === 'ground_600' ? { a: '+600', b: 'PE' } : { a: '+615', b: 'PE' };
     } else if (p.id === 'hvac_leak1' || p.id === 'hvac_cond_fault' || p.id === 'hvac_ft13_heat' || p.id === 'env_hot_49' || p.id === 'env_cold_n25') {
       currentView = 'hvac_cycle';
       state._probes = p.id === 'hvac_ft13_heat' ? { a: '63', b: '64' } : { a: '187', b: '189' };
@@ -222,6 +224,17 @@
     $('preset-select').value = currentPreset;
     $('btn-hide-markers').classList.toggle('active', hideMarkers);
     $('btn-hide-markers').textContent = hideMarkers ? '显示标记' : '隐藏标记';
+    var cadBtn = $('btn-cad-mode');
+    if (cadBtn) {
+      cadBtn.classList.toggle('active', cadMode);
+      cadBtn.textContent = cadMode ? '原图模式' : '简图模式';
+    }
+    var cadThemeBtn = $('btn-cad-theme');
+    if (cadThemeBtn) {
+      cadThemeBtn.classList.toggle('active', cadLightPaper);
+      cadThemeBtn.textContent = cadLightPaper ? '白底原图' : '暗底蓝图';
+      cadThemeBtn.style.display = (cadMode && currentView !== 'hvac_cycle' && currentView !== 'hvac_cycle2') ? '' : 'none';
+    }
     $('wire-total-count').textContent = data.WIRES.length;
 
     var viewFaultCounts = {};
@@ -328,7 +341,11 @@
   }
 
   function renderSchematic() {
-    var out = renderer.renderView(currentView, state, latestResult, { blindMode: hideMarkers });
+    var out = renderer.renderView(currentView, state, latestResult, {
+      blindMode: hideMarkers,
+      cadMode: cadMode,
+      cadLightPaper: cadLightPaper
+    });
     var svg = $('schematic-svg');
     svg.setAttribute('viewBox', out.vb);
     svg.innerHTML = '<g id="svg-inner" transform="translate(' + pan.x.toFixed(1) + ',' + pan.y.toFixed(1) + ') scale(' + pan.scale.toFixed(3) + ')">' + out.svg + '</g>';
@@ -591,28 +608,70 @@
       });
     });
 
-    $('btn-zoom-in').addEventListener('click', function () { pan.scale = Math.min(3, pan.scale * 1.2); updateSvgTransform(); });
-    $('btn-zoom-out').addEventListener('click', function () { pan.scale = Math.max(0.5, pan.scale / 1.2); updateSvgTransform(); });
+    $('btn-cad-mode').addEventListener('click', function () {
+      cadMode = !cadMode;
+      resetView();
+      renderTopbar();
+      renderSchematic();
+    });
+    $('btn-cad-theme').addEventListener('click', function () {
+      cadLightPaper = !cadLightPaper;
+      renderTopbar();
+      renderSchematic();
+    });
+    $('btn-zoom-in').addEventListener('click', function () {
+      var svg = $('schematic-svg');
+      var rect = svg.getBoundingClientRect();
+      zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 1.3);
+    });
+    $('btn-zoom-out').addEventListener('click', function () {
+      var svg = $('schematic-svg');
+      var rect = svg.getBoundingClientRect();
+      zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 1 / 1.3);
+    });
     $('btn-zoom-fit').addEventListener('click', resetView);
+
+    function clientToSvgPt(clientX, clientY) {
+      var svg = $('schematic-svg');
+      if (!svg || !svg.getScreenCTM) return { x: 0, y: 0 };
+      var ctm = svg.getScreenCTM();
+      if (!ctm) return { x: 0, y: 0 };
+      var pt = svg.createSVGPoint();
+      pt.x = clientX;
+      pt.y = clientY;
+      var p = pt.matrixTransform(ctm.inverse());
+      return { x: p.x, y: p.y };
+    }
+
+    function zoomAt(clientX, clientY, factor) {
+      var p = clientToSvgPt(clientX, clientY);
+      var nextScale = Math.max(0.6, Math.min(10, pan.scale * factor));
+      var ratio = nextScale / pan.scale;
+      pan.x = p.x - (p.x - pan.x) * ratio;
+      pan.y = p.y - (p.y - pan.y) * ratio;
+      pan.scale = nextScale;
+      updateSvgTransform();
+    }
 
     var vp = $('svg-viewport');
     vp.addEventListener('wheel', function (e) {
       e.preventDefault();
-      var factor = e.deltaY < 0 ? 1.12 : 0.89;
-      pan.scale = Math.max(0.5, Math.min(3.5, pan.scale * factor));
-      updateSvgTransform();
+      var factor = e.deltaY < 0 ? 1.18 : 0.85;
+      zoomAt(e.clientX, e.clientY, factor);
     }, { passive: false });
 
     vp.addEventListener('mousedown', function (e) {
       if (e.target.closest('.wire-group') || e.target.closest('.probe-node')) return;
       dragging = true;
-      dragStart = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
+      var sp = clientToSvgPt(e.clientX, e.clientY);
+      dragStart = { x: sp.x, y: sp.y, px: pan.x, py: pan.y };
       vp.classList.add('panning');
     });
     window.addEventListener('mousemove', function (e) {
       if (!dragging) return;
-      pan.x = dragStart.px + (e.clientX - dragStart.x);
-      pan.y = dragStart.py + (e.clientY - dragStart.y);
+      var sp = clientToSvgPt(e.clientX, e.clientY);
+      pan.x = dragStart.px + (sp.x - dragStart.x);
+      pan.y = dragStart.py + (sp.y - dragStart.y);
       updateSvgTransform();
     });
     window.addEventListener('mouseup', function () {
@@ -754,6 +813,10 @@
   }
 
   window.addEventListener('DOMContentLoaded', function () {
+    if (!window.TKDG.CAD_IMG_SRC) {
+      var pre = new Image();
+      pre.src = 'img/cad-blueprint.png';
+    }
     bindEvents();
     renderAll();
   });
