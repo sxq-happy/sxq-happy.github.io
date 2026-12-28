@@ -30,17 +30,26 @@ html, body {
   overflow: hidden;
 }
 
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
 /* ==================== Top Header ==================== */
 .topbar {
-  height: 52px;
+  min-height: 48px;
+  height: auto;
   background: linear-gradient(180deg, #131c2c 0%, #0e1522 100%);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 14px;
-  gap: 12px;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+  gap: 6px 10px;
   z-index: 20;
+  flex-shrink: 0;
 }
 
 .brand {
@@ -82,8 +91,9 @@ html, body {
 .topbar-controls {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: nowrap;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .preset-select {
@@ -91,10 +101,11 @@ html, body {
   color: var(--text);
   border: 1px solid var(--border-bright);
   border-radius: 6px;
-  padding: 6px 10px;
+  padding: 5px 8px;
   font-size: 12px;
   font-family: var(--sans);
-  min-width: 220px;
+  min-width: 145px;
+  max-width: 200px;
   cursor: pointer;
 }
 
@@ -166,9 +177,10 @@ html, body {
 
 /* ==================== Main 3-Column Workspace ==================== */
 .workspace {
-  height: calc(100vh - 52px);
+  flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: 288px minmax(420px, 1fr) 340px;
+  grid-template-columns: 266px minmax(420px, 1fr) 316px;
   overflow: hidden;
 }
 
@@ -176,10 +188,12 @@ html, body {
   background: var(--bg-panel);
   border-right: 1px solid var(--border);
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
 }
 
 .sidebar.right {
@@ -196,6 +210,7 @@ html, body {
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 10px;
+  min-width: 0;
 }
 
 .card-title {
@@ -220,7 +235,7 @@ html, body {
 /* Indicator Lamps HL1~HL6 */
 .hl-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -405,6 +420,7 @@ html, body {
   background: #070b12;
   overflow: hidden;
   position: relative;
+  min-width: 0;
 }
 
 .view-tabs {
@@ -564,11 +580,18 @@ html, body {
   padding: 4px;
   display: flex;
   justify-content: center;
+  overflow: hidden;
+}
+#phasor-wrap svg {
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  display: block;
 }
 
 .phase-metrics {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   margin-top: 6px;
 }
@@ -931,7 +954,22 @@ html, body {
   animation: pipeFlow 0.7s linear infinite;
 }
 
-/* Scrollbar compact */
-@media (max-width: 1180px) {
-  .workspace { grid-template-columns: 250px minmax(360px, 1fr) 290px; }
+/* Responsive layout (prevent right-edge clipping on 125%/150% DPI & smaller laptops) */
+@media (max-width: 1360px) {
+  .workspace { grid-template-columns: 234px minmax(360px, 1fr) 280px; }
+  .btn { padding: 5px 8px; font-size: 11.5px; }
+  .pm-box .pm-v { font-size: 11px; }
+}
+@media (max-width: 1080px) {
+  .workspace { grid-template-columns: 208px minmax(300px, 1fr) 252px; }
+  .sidebar { padding: 8px; gap: 8px; }
+  .card { padding: 8px; }
+  .pm-box .pm-k { font-size: 8.5px; }
+  .pm-box .pm-v { font-size: 10px; }
+}
+@media (max-width: 840px) {
+  html, body { height: auto; overflow-y: auto; overflow-x: hidden; }
+  .workspace { grid-template-columns: 1fr; overflow: visible; flex: none; }
+  .sidebar { border-right: none; border-left: none; border-bottom: 1px solid var(--border); overflow-y: visible; }
+  .svg-viewport { min-height: 460px; }
 }

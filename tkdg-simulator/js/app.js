@@ -147,7 +147,7 @@
     var r = latestResult;
     var fKeys = Object.keys(state.faults).filter(function (k) { return state.faults[k] && state.faults[k].type !== 'normal'; });
     var lines = [
-      '=== TKDG-1T2-29(硬座) 仿真故障报告 ===',
+      '=== 综合控制柜电路故障仿真报告 ===',
       'DC600V母线: ' + r.dc600.busV.toFixed(0) + 'V (' + r.dc600.sourceLabel + ')',
       'DC110V母线: ' + r.dc110.voltage.toFixed(1) + 'V',
       'AC三相相电压: U=' + r.acNeutral.vU.toFixed(1) + 'V, V=' + r.acNeutral.vV.toFixed(1) + 'V, W=' + r.acNeutral.vW.toFixed(1) + 'V, VN偏移=' + r.acNeutral.vNMag.toFixed(1) + 'V',

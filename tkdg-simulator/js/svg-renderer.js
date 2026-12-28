@@ -175,15 +175,14 @@
       + '</g>';
   }
 
-  function drawZoneTitle(title, zoneNote) {
-    return '<text x="20" y="26" fill="#e2e8f0" font-size="14" font-weight="700">' + esc(title) + '</text>'
-      + '<text x="20" y="44" fill="#7c8fa8" font-size="10.5" font-family="monospace">' + esc(zoneNote) + '</text>';
+  function drawZoneTitle(title) {
+    return '<text x="20" y="30" fill="#e2e8f0" font-size="14" font-weight="700">' + esc(title) + '</text>';
   }
 
   // ==================== 视图 1: 全柜总览 ====================
   function renderOverview(state, result) {
     var s = '';
-    s += drawZoneTitle('TKDG-1T2-29(硬座) 综合控制柜 — 全系统供电拓扑总览', '原图图幅 1A–8F / YZ25G 351415');
+    s += drawZoneTitle('综合控制柜 — 全系统供电拓扑总览');
 
     // DC600V 输入
     s += drawBox(28, 78, 126, 66, 'I/II路供电', 'DLC1 / DLC2 DC600V', result.dc600.l1InOk || result.dc600.l2InOk ? 'on' : 'fault');
@@ -747,7 +746,7 @@
 
     // 底部电气联锁测点条 (三行宽敞排版，零重叠!)
     s += '<rect x="24" y="436" width="852" height="106" rx="8" fill="rgba(15,23,42,0.92)" stroke="#334155"/>';
-    s += '<text x="42" y="458" fill="#7dd3fc" font-size="11.5" font-weight="700">电气联锁测点条 (图纸 7A–8C)：通风机 M11 → 冷凝风机 M14 → FP11/FP12/FT13 → 压缩机/预热器</text>';
+    s += '<text x="42" y="458" fill="#7dd3fc" font-size="11.5" font-weight="700">电气联锁测点条：通风机 M11 → 冷凝风机 M14 → FP11/FP12/FT13 → 压缩机/预热器</text>';
     s += '<text x="42" y="481" fill="#cbd5e1" font-size="10.5" font-family="monospace">M14: 556 → FR14 → KM14   ｜   M16: 187 → FP11(HP1/LP1) → 189 → KM16   ｜   DR11: 63 → FT13 → 64 → KM18</text>';
 
     s += drawProbePoint('556', 90, 508, '556', state._probes, 'bottom');
