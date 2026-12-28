@@ -103,7 +103,7 @@
       </section>
 
       <section class="card">
-        <div class="card-title">断路器 / 熔断器 <button type="button" id="btn-bk-expand" class="btn sm">展开全部(44)</button></div>
+        <div class="card-title">断路器 / 熔断器 <button type="button" id="btn-bk-expand" class="btn sm">展开全部(46)</button></div>
         <div id="breaker-grid" class="breaker-grid"></div>
       </section>
     </aside>
@@ -113,11 +113,14 @@
       <nav class="view-tabs">
         <button type="button" class="view-tab" data-view="overview">总览</button>
         <button type="button" class="view-tab" data-view="dc600">DC600V</button>
-        <button type="button" class="view-tab active" data-view="ac_neutral">AC零线网</button>
+        <button type="button" class="view-tab" data-view="ac380">AC380V</button>
+        <button type="button" class="view-tab active" data-view="ac_neutral">AC220V</button>
         <button type="button" class="view-tab" data-view="dc110_ctrl">DC110V控制</button>
-        <button type="button" class="view-tab" data-view="hvac_plc">空调电气/PLC</button>
+        <button type="button" class="view-tab" data-view="dc110_load">DC110V负载</button>
+        <button type="button" class="view-tab" data-view="dc48">DC48V</button>
+        <button type="button" class="view-tab" data-view="dc24">DC24V</button>
+        <button type="button" class="view-tab" data-view="dc12">DC12V</button>
         <button type="button" class="view-tab" data-view="hvac_cycle">空调制冷循环</button>
-        <button type="button" class="view-tab" data-view="dc110_load">直流负载</button>
       </nav>
       <div class="canvas-subbar">
         <div class="canvas-hint">点击导线/器件 → 设故障 ｜ 点击蓝点 → 表笔测压 ｜ 滚轮缩放 / 空白处拖拽</div>
@@ -170,7 +173,7 @@
       </section>
 
       <section class="card">
-        <div class="card-title"><span>全部故障点检索 (<span id="wire-total-count">142</span>项)</span> <small>点击直接设故障</small></div>
+        <div class="card-title"><span>全部故障点检索 (<span id="wire-total-count">152</span>项)</span> <small>点击直接设故障</small></div>
         <input type="text" id="wire-search" class="wire-search" placeholder="搜索 N3 / -111 / Q4 / KM1 / FU5 / LP1 / Q35..." />
         <div class="wire-filter-row">
           <button type="button" class="wf-chip active" data-filter="all">全部</button>

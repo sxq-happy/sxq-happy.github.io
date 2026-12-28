@@ -209,12 +209,21 @@
     var plc24NegOk = dy1InputOk && !isOpen(state, '-24V');
     var plcAlive = plc24PosOk && plc24NegOk;
     var agndOk = dy1InputOk && !isOpen(state, 'AGND');
+    var sensor12PosOk = dy1InputOk && !isOpen(state, '+12V');
+    var sensor12NegOk = dy1InputOk && !isOpen(state, '-12V');
+    var sensor12Ok = sensor12PosOk && sensor12NegOk && agndOk;
 
     if (isOpen(state, '-24V') || isOpen(state, '+24V')) {
       var bad24 = isOpen(state, '-24V') ? '-24V' : '+24V';
       addAlarm('danger', 'PLC电源线 ' + bad24 + ' 断开', 'PLC1、PLC2及触摸屏失电黑屏，自动供电与自动空调逻辑全部失效。可将 SA2 切至“试验冷/试验暖”应急控制。', '5B', '测量 DY1 输出端子 +24V 与 -24V 间电压应为 24V，再沿线测量 PLC 电源端子排。');
       addAffected('PLC1/PLC2', '可编程控制器', '离线黑屏', 'danger');
       addAffected('HMI', '触摸屏 SPT/XTOP', '黑屏无显示', 'danger');
+    }
+    if (isOpen(state, '+12V') || isOpen(state, '-12V')) {
+      var bad12 = isOpen(state, '+12V') ? '+12V' : '-12V';
+      addAlarm('warn', '传感器电源线 ' + bad12 + ' 断开', 'DY1 ±12V 传感器电源失电，霍尔电压/电流/绝缘传感器与 TLMK 调理模块无法工作，PLC 模拟量采样失真归零。', '2E', '测量 DY1 输出端子 +12V / -12V 对 AGND 应分别为 +12V 与 -12V。');
+      addAffected('JK1~JK14', '霍尔传感器组', '±12V失电', 'warn');
+      addAffected('TLMK', '调理模块', '±12V失电', 'warn');
     }
     if (isOpen(state, 'AGND')) {
       addAlarm('warn', '模拟量地线 AGND 断开', 'JK1~JK14 霍尔传感器失去参考地，PLC2 采集的电压、电流、对地绝缘数值出现漂移或归零。', '7C', '紧固 DY1 与 PLC2 模拟量模块的 AGND 公共端。');
@@ -785,12 +794,16 @@
     if (isOpen(state, '-103') || isOpen(state, '+103') || isOpen(state, '+104')) {
       addAffected('EL_FULL', '终夜灯', '回路断开不亮', 'warn');
     }
+    var dy2InOk = !!(main113Ok && brOn('FU15') && !isOpen(state, 'FU15_FUSE') && !isOpen(state, '+148'));
+    var dy2OutOk = !!(dy2InOk && brOn('FU11') && !isOpen(state, 'FU11_FUSE') && !isOpen(state, '+48V1') && !isOpen(state, '-48V'));
+    var dy3InOk = !!(main113Ok && brOn('FU24') && !isOpen(state, 'FU24_FUSE') && !isOpen(state, '+158'));
+    var dy3OutOk = !!(dy3InOk && brOn('FU25') && !isOpen(state, 'FU25_FUSE') && !isOpen(state, '+48V3') && !isOpen(state, '-48V1'));
     var dcAux = {
       cdqCtrl: cdqCtrlOk,
       nbqCtrl: nbqCtrlOk,
       load121Ok: load121Ok,
-      dy2_48v: !!(main113Ok && brOn('FU15') && !isOpen(state, 'FU15_FUSE')),
-      dy3_48v: !!(main113Ok && brOn('FU24') && !isOpen(state, 'FU24_FUSE')),
+      dy2_48v: dy2OutOk,
+      dy3_48v: dy3OutOk,
       zwy: !!(load121Ok && brOn('FU12') && !isOpen(state, 'FU12_FUSE')),
       boilerCtrl: !!(load121Ok && brOn('Q37') && !isOpen(state, '+122')),
       tckz: !!(load121Ok && brOn('Q29') && !isOpen(state, '+129')),
@@ -800,12 +813,14 @@
       maintLight: !!(load121Ok && brOn('Q43') && !isOpen(state, '+143')),
       sideLight: !!(load121Ok && brOn('Q12') && !isOpen(state, '+117A'))
     };
-    if (!dcAux.dy2_48v && main113Ok) {
-      addAlarm('warn', '尾灯工作电源 DY2 (48V) 失电', 'FU15(3A) 熔断或断开，+48V1/-48V 无输出，尾灯熄灭。', '6E', '排查 FU15(3A) 与 +148。');
+    if (!dy2OutOk && main113Ok) {
+      var dy2Reason = !dy2InOk ? 'FU15(3A) 或 +148 断开' : (isOpen(state, '-48V') ? '负线 -48V 断开(负端浮空48V)' : 'FU11(3A) 或 +48V1 断开');
+      addAlarm('warn', '尾灯工作电源 DY2 (48V) 失电', dy2Reason + '，+48V1/-48V 无正常输出，尾灯熄灭。', '6E', '先测 +148 对 -111 是否 DC110V，再查 FU11(3A)、+48V1 与 -48V。');
       addAffected('DY2', '尾灯48V电源', '无48V输出', 'warn');
     }
-    if (!dcAux.dy3_48v && main113Ok) {
-      addAlarm('warn', '列尾电源模块 DY3 (48V) 失电', 'FU24(3A) 熔断或断开，+48V3/-48V1 无输出。', '6E', '排查 FU24(3A) 与 +158。');
+    if (!dy3OutOk && main113Ok) {
+      var dy3Reason = !dy3InOk ? 'FU24(3A) 或 +158 断开' : (isOpen(state, '-48V1') ? '负线 -48V1 断开(负端浮空48V)' : 'FU25(3A) 或 +48V3 断开');
+      addAlarm('warn', '列尾电源模块 DY3 (48V) 失电', dy3Reason + '，+48V3/-48V1 无正常输出。', '6E', '先测 +158 对 -111 是否 DC110V，再查 FU25(3A)、+48V3 与 -48V1。');
       addAffected('DY3', '列尾48V电源', '无48V输出', 'warn');
     }
     if (!dcAux.zwy && load121Ok) {
@@ -1017,12 +1032,26 @@
       } else if (w.id === '+117A') {
         energized = dcAux.sideLight;
         vLabel = energized ? effective110V.toFixed(1) + 'V' : '0V';
-      } else if (w.id === 'FU15_FUSE') {
-        energized = dcAux.dy2_48v;
-        vLabel = energized ? '48V ON' : '0V';
-      } else if (w.id === 'FU24_FUSE') {
-        energized = dcAux.dy3_48v;
-        vLabel = energized ? '48V ON' : '0V';
+      } else if (w.id === 'FU15_FUSE' || w.id === '+148') {
+        energized = dy2InOk;
+        vLabel = energized ? effective110V.toFixed(1) + 'V' : '0V';
+      } else if (w.id === 'FU11_FUSE' || w.id === '+48V1' || w.id === '-48V') {
+        energized = dy2OutOk;
+        vLabel = energized ? '48.0V DC' : (w.id === '-48V' && isOpen(state, '-48V') && dy2InOk && brOn('FU11') && !isOpen(state, 'FU11_FUSE') ? '浮空48V!' : '0V');
+        danger = (w.id === '-48V' && isOpen(state, '-48V') && dy2InOk);
+      } else if (w.id === 'FU24_FUSE' || w.id === '+158') {
+        energized = dy3InOk;
+        vLabel = energized ? effective110V.toFixed(1) + 'V' : '0V';
+      } else if (w.id === 'FU25_FUSE' || w.id === '+48V3' || w.id === '-48V1') {
+        energized = dy3OutOk;
+        vLabel = energized ? '48.0V DC' : (w.id === '-48V1' && isOpen(state, '-48V1') && dy3InOk && brOn('FU25') && !isOpen(state, 'FU25_FUSE') ? '浮空48V!' : '0V');
+        danger = (w.id === '-48V1' && isOpen(state, '-48V1') && dy3InOk);
+      } else if (w.id === '+12V') {
+        energized = sensor12PosOk;
+        vLabel = energized ? '+12.0V' : '0V';
+      } else if (w.id === '-12V') {
+        energized = sensor12NegOk;
+        vLabel = energized ? '-12.0V' : '0V';
       } else if (w.id === 'FU12_FUSE') {
         energized = dcAux.zwy;
         vLabel = energized ? '110V ON' : '0V';
@@ -1101,8 +1130,13 @@
       '64': { label: '64 (FT13后→KM18)', mode: 'DC', val: (hvacCtrlPosOk && m11Running && cmd.heat11 && !ft13Open) ? effective110V : 0 },
       '+130': { label: '+130 (充电机控制)', mode: 'DC', val: cdqCtrlOk ? effective110V : 0 },
       '+135': { label: '+135 (逆变器控制)', mode: 'DC', val: nbqCtrlOk ? effective110V : 0 },
-      '+48V1': { label: '+48V1 (尾灯电源输出)', mode: 'DC', val: dcAux.dy2_48v ? 48.0 : 0 },
-      '+48V3': { label: '+48V3 (列尾电源输出)', mode: 'DC', val: dcAux.dy3_48v ? 48.0 : 0 }
+      '+48V1': { label: '+48V1 (尾灯电源输出)', mode: 'DC', val: dy2OutOk ? 48.0 : 0 },
+      '-48V': { label: '-48V (尾灯电源负端)', mode: 'DC', val: (dy2InOk && brOn('FU11') && !isOpen(state, 'FU11_FUSE') && isOpen(state, '-48V')) ? 48.0 : 0 },
+      '+48V3': { label: '+48V3 (列尾电源输出)', mode: 'DC', val: dy3OutOk ? 48.0 : 0 },
+      '-48V1': { label: '-48V1 (列尾电源负端)', mode: 'DC', val: (dy3InOk && brOn('FU25') && !isOpen(state, 'FU25_FUSE') && isOpen(state, '-48V1')) ? 48.0 : 0 },
+      '+12V': { label: '+12V (传感器电源正)', mode: 'DC', val: sensor12PosOk ? 12.0 : 0 },
+      '-12V': { label: '-12V (传感器电源负)', mode: 'DC', val: sensor12NegOk ? -12.0 : 0 },
+      'AGND': { label: 'AGND (模拟量参考地)', mode: 'DC', val: 0 }
     };
 
     // 按严重度排序告警
@@ -1137,6 +1171,18 @@
         czPowerOk: czPowerOk
       },
       dcAux: dcAux,
+      dc48: {
+        dy2InOk: dy2InOk,
+        dy2OutOk: dy2OutOk,
+        dy3InOk: dy3InOk,
+        dy3OutOk: dy3OutOk
+      },
+      dc12: {
+        posOk: sensor12PosOk,
+        negOk: sensor12NegOk,
+        agndOk: agndOk,
+        alive: sensor12Ok
+      },
       plc: {
         alive: plcAlive,
         pt100Ok: pt100Ok,
@@ -1279,6 +1325,11 @@
     if (pair === 'N32|PE' && isOpen(state, 'N32')) return { mode: 'Ω', value: null, text: 'OL', note: '集便伴热2零线 N32 开路 (不导通)' };
     if (pair === '-111|PE' && isOpen(state, '-111')) return { mode: 'Ω', value: null, text: 'OL', note: '开路 (不导通)' };
     if (pair === '-112|PE' && isOpen(state, '-112')) return { mode: 'Ω', value: null, text: 'OL', note: '空调控制负线 -112 开路 (不导通)' };
+    if (pair === '-48V|PE' && isOpen(state, '-48V')) return { mode: 'Ω', value: null, text: 'OL', note: '尾灯负线 -48V 开路 (不导通)' };
+    if (pair === '-48V1|PE' && isOpen(state, '-48V1')) return { mode: 'Ω', value: null, text: 'OL', note: '列尾负线 -48V1 开路 (不导通)' };
+    if (pair === 'AGND|PE' && isOpen(state, 'AGND')) return { mode: 'Ω', value: null, text: 'OL', note: '模拟量地线 AGND 开路 (不导通)' };
+    if (pair === '+12V|PE' && isOpen(state, '+12V')) return { mode: 'Ω', value: null, text: 'OL', note: '+12V 传感器电源线开路 (不导通)' };
+    if (pair === '-12V|PE' && isOpen(state, '-12V')) return { mode: 'Ω', value: null, text: 'OL', note: '-12V 传感器电源线开路 (不导通)' };
     if (pair === '+600|PE' && isGround(state, '+600')) return { mode: 'Ω', value: 0.3, text: '0.3 Ω 🔊', note: '对地低阻 (绝缘严重不良)!' };
 
     return { mode: 'Ω', value: 0.4, text: '0.4 Ω 🔊', note: '导通正常 (提示：可选择 N3/PE、Q4_3/Q4_4、KM1_A1/A2、PT100_WA/PE 精确测阻)' };

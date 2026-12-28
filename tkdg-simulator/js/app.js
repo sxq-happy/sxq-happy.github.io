@@ -36,11 +36,14 @@
 
   function getPrimaryViewForWire(w) {
     if (!w) return 'overview';
-    if (HVAC_PLC_MECH[w.id]) return 'hvac_plc';
+    if (HVAC_PLC_MECH[w.id]) return 'ac380';
     if (w.type === 'hvac_mech' || w.id === 'FP11_SW' || w.id === 'FP21_SW') return 'hvac_cycle';
     if (w.system === 'dc600' || w.id === '200') return 'dc600';
+    if (w.system === 'dc48') return 'dc48';
+    if (w.system === 'dc12') return 'dc12';
     if (w.system === 'ac_neutral' || w.id === 'U2' || w.id === 'V2' || w.id === 'W2' || w.id === 'FU22_FUSE') return 'ac_neutral';
-    if (w.system === 'hvac' || w.system === 'plc' || w.id === 'U1' || w.id === 'V1' || w.id === 'W1' || w.id === 'FU20_FUSE') return 'hvac_plc';
+    if (w.system === 'plc') return 'dc24';
+    if (w.system === 'hvac' || w.id === 'U1' || w.id === 'V1' || w.id === 'W1' || w.id === 'FU20_FUSE') return 'ac380';
     if (w.system === 'dc110') {
       return LOAD_VIEW_WIRES[w.id] ? 'dc110_load' : 'dc110_ctrl';
     }
@@ -127,9 +130,12 @@
     } else if (p.id === 'open_neg111' || p.id === 'open_neg112' || p.id === 'open_198A') {
       currentView = 'dc110_ctrl';
       state._probes = p.id === 'open_neg111' ? { a: '-111', b: 'PE' } : (p.id === 'open_neg112' ? { a: '-112', b: 'PE' } : { a: '198A', b: '-111' });
-    } else if (p.id === 'open_U16' || p.id === 'open_neg24' || p.id === 'open_pt100') {
-      currentView = 'hvac_plc';
-      state._probes = { a: '+24V', b: '-24V' };
+    } else if (p.id === 'open_U16') {
+      currentView = 'ac380';
+      state._probes = { a: 'U16', b: 'PE' };
+    } else if (p.id === 'open_neg24' || p.id === 'open_pt100') {
+      currentView = 'dc24';
+      state._probes = p.id === 'open_pt100' ? { a: 'PT100_WA', b: 'PE' } : { a: '+24V', b: '-24V' };
     } else if (p.id === 'ground_600') {
       currentView = 'dc600';
       state._probes = { a: '+600', b: 'PE' };

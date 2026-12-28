@@ -350,7 +350,7 @@
   function renderAcNeutral(state, result) {
     var an = result.acNeutral;
     var s = '';
-    s += drawZoneTitle('AC380V/220V 三相四线与零线网 (核心断零仿真区)', '原图区域 2B–4D / 隔离变压器 → U3·V3·W3·N3 → 排风机·集便伴热·单相插座');
+    s += drawZoneTitle('AC220V 三相四线零线网与单相交流回路');
 
     // VN 漂移实时信息框 (移至顶部右侧空白区，绝不被任何竖线穿过!)
     var nBadgeCol = _blindMode ? '#38bdf8' : (an.status === 'open' ? '#ef4444' : (an.status === 'high_r' ? '#f59e0b' : '#38bdf8'));
@@ -514,94 +514,248 @@
     return { vb: '0 0 900 560', svg: s };
   }
 
-  // ==================== 视图 5: 空调机组与 PLC1/PLC2 (3B-8D) ====================
-  function renderHvacPlc(state, result) {
+  // ==================== 视图: AC380V 三相动力主回路 (空调1/2 + 预热器 + 电开水炉) ====================
+  function renderAc380(state, result) {
     var cs = result.hvac.compStatus;
     var s = '';
-    s += drawZoneTitle('空调机组1/2 动力回路、DY1 与 PLC1/PLC2 监控系统', '原图区域 3B–8D / Q11·Q21·M16·FA16·DY1(+24V/-24V)·ST(PT100)');
+    s += drawZoneTitle('AC380V 三相动力主回路（空调机组1/2 · 预热器 · 电开水炉）');
 
-    // 机组1 (独立竖向分配母线 x=166 -> 在线 KM/FR 接触器热继 -> 电机! 原图 3B-4B)
-    s += '<rect x="24" y="68" width="414" height="252" rx="8" fill="rgba(56,189,248,0.04)" stroke="#334155"/>';
-    s += '<text x="38" y="88" fill="#bae6fd" font-size="11.5" font-weight="700">空调机组1 (NBQ1 U1/V1/W1 → Q11 → KM/FR → 电机)</text>';
-    s += drawWire('U1', [[38, 126], [88, 126]], result, { lx: 63, ly: 118 });
-    s += drawBreaker('Q11', 114, 126, state, result);
+    // 机组1 (独立竖向分配母线 x=166 -> 在线 KM/FR 接触器热继 -> 电机)
+    s += '<rect x="24" y="64" width="414" height="252" rx="8" fill="rgba(56,189,248,0.04)" stroke="#334155"/>';
+    s += '<text x="38" y="84" fill="#bae6fd" font-size="11.5" font-weight="700">空调机组1 (NBQ1 U1/V1/W1 → Q11 → KM/FR → 电机)</text>';
+    s += drawWire('U1', [[38, 122], [88, 122]], result, { lx: 63, ly: 114 });
+    s += drawBreaker('Q11', 114, 122, state, result);
     var q11BusCol = result.hvac.q11On ? '#facc15' : '#475569';
-    s += '<line x1="140" y1="126" x2="166" y2="126" stroke="' + q11BusCol + '" stroke-width="2.6"/>';
-    s += '<line x1="166" y1="126" x2="166" y2="288" stroke="' + q11BusCol + '" stroke-width="2.6"/>';
+    s += '<line x1="140" y1="122" x2="166" y2="122" stroke="' + q11BusCol + '" stroke-width="2.6"/>';
+    s += '<line x1="166" y1="122" x2="166" y2="284" stroke="' + q11BusCol + '" stroke-width="2.6"/>';
 
     var drawHvacTag = function (x, y, txt, wireId, ok) {
       s += '<g class="wire-group" data-wire-id="' + wireId + '"><rect x="' + (x - 28) + '" y="' + (y - 9) + '" width="56" height="18" rx="3" fill="' + (ok ? '#0e221b' : '#18181b') + '" stroke="' + (ok ? '#22c55e' : '#64748b') + '" stroke-width="1.1"/><text x="' + x + '" y="' + (y + 3) + '" text-anchor="middle" fill="#e2e8f0" font-size="8" font-family="monospace">' + txt + '</text></g>';
     };
 
-    s += drawWire('U11', [[166, 126], [188, 126]], result, { hideLabel: true });
-    s += drawWire('U11', [[244, 126], [268, 126]], result, { hideLabel: true });
-    drawHvacTag(216, 126, 'KM11/FR11', 'FR11_NC', cs.m11);
-    s += drawBox(268, 102, 156, 44, 'M11/M12 通风机1', cs.m11 ? '运行中' : '停机', cs.m11 ? 'on' : '');
+    s += drawWire('U11', [[166, 122], [188, 122]], result, { hideLabel: true });
+    s += drawWire('U11', [[244, 122], [268, 122]], result, { hideLabel: true });
+    drawHvacTag(216, 122, 'KM11/FR11', 'FR11_NC', cs.m11);
+    s += drawBox(268, 98, 156, 44, 'M11/M12 通风机1', cs.m11 ? '运行中' : '停机', cs.m11 ? 'on' : '');
 
-    s += drawWire('U14', [[166, 182], [188, 182]], result, { hideLabel: true });
-    s += drawWire('U14', [[244, 182], [268, 182]], result, { hideLabel: true });
-    drawHvacTag(216, 182, 'KM14/FR14', 'FR14_NC', cs.m14);
-    s += drawBox(268, 160, 156, 44, 'M14 冷凝风机14', cs.m14 ? '运行中' : '停机', cs.m14 ? 'on' : '');
+    s += drawWire('U14', [[166, 178], [188, 178]], result, { hideLabel: true });
+    s += drawWire('U14', [[244, 178], [268, 178]], result, { hideLabel: true });
+    drawHvacTag(216, 178, 'KM14/FR14', 'FR14_NC', cs.m14);
+    s += drawBox(268, 156, 156, 44, 'M14 冷凝风机14', cs.m14 ? '运行中' : '停机', cs.m14 ? 'on' : '');
 
-    s += drawWire('U16', [[166, 228], [188, 228]], result, { hideLabel: true });
-    s += drawWire('U16', [[244, 228], [268, 228]], result, { hideLabel: true });
-    s += drawWire('V16', [[166, 238], [188, 238]], result, { hideLabel: true });
-    s += drawWire('V16', [[244, 238], [268, 238]], result, { hideLabel: true });
-    s += drawWire('W16', [[166, 248], [188, 248]], result, { hideLabel: true });
-    s += drawWire('W16', [[244, 248], [268, 248]], result, { hideLabel: true });
-    drawHvacTag(216, 238, 'KM16/FA16', 'KM16_MAIN_U', cs.m16);
-    s += drawBox(268, 216, 156, 44, 'M16 压缩机1-1', result.hvac.comp11Fault ? '缺相过载 ' + result.hvac.comp11Current.toFixed(1) + 'A!' : (cs.m16 ? '运行 8.2A' : '停机'), result.hvac.comp11Fault ? 'fault' : (cs.m16 ? 'on' : ''));
+    s += drawWire('U16', [[166, 224], [188, 224]], result, { hideLabel: true });
+    s += drawWire('U16', [[244, 224], [268, 224]], result, { hideLabel: true });
+    s += drawWire('V16', [[166, 234], [188, 234]], result, { hideLabel: true });
+    s += drawWire('V16', [[244, 234], [268, 234]], result, { hideLabel: true });
+    s += drawWire('W16', [[166, 244], [188, 244]], result, { hideLabel: true });
+    s += drawWire('W16', [[244, 244], [268, 244]], result, { hideLabel: true });
+    drawHvacTag(216, 234, 'KM16/FA16', 'KM16_MAIN_U', cs.m16);
+    s += drawBox(268, 212, 156, 44, 'M16 压缩机1-1', result.hvac.comp11Fault ? '缺相过载 ' + result.hvac.comp11Current.toFixed(1) + 'A!' : (cs.m16 ? '运行 8.2A' : '停机'), result.hvac.comp11Fault ? 'fault' : (cs.m16 ? 'on' : ''));
 
-    s += drawWire('U17', [[166, 288], [188, 288]], result, { hideLabel: true });
-    s += drawWire('U17', [[244, 288], [268, 288]], result, { hideLabel: true });
-    drawHvacTag(216, 288, 'KM17/FA17', 'U17', cs.m17);
-    s += drawBox(268, 268, 156, 40, 'M17 压缩机1-2', cs.m17 ? '运行' : '停机', cs.m17 ? 'on' : '');
+    s += drawWire('U17', [[166, 284], [188, 284]], result, { hideLabel: true });
+    s += drawWire('U17', [[244, 284], [268, 284]], result, { hideLabel: true });
+    drawHvacTag(216, 284, 'KM17/FA17', 'U17', cs.m17);
+    s += drawBox(268, 264, 156, 40, 'M17 压缩机1-2', cs.m17 ? '运行' : '停机', cs.m17 ? 'on' : '');
 
-    // 机组2 (对称在线 KM21/FR21, KM24/FR24, KM26/FA26, KM27/FA27)
-    s += '<rect x="458" y="68" width="414" height="252" rx="8" fill="rgba(56,189,248,0.04)" stroke="#334155"/>';
-    s += '<text x="472" y="88" fill="#bae6fd" font-size="11.5" font-weight="700">空调机组2 (NBQ2 U2/V2/W2 → Q21 → KM/FR → 电机)</text>';
-    s += drawWire('U2', [[472, 126], [522, 126]], result, { lx: 497, ly: 118 });
-    s += drawBreaker('Q21', 548, 126, state, result);
+    // 机组2
+    s += '<rect x="458" y="64" width="414" height="252" rx="8" fill="rgba(56,189,248,0.04)" stroke="#334155"/>';
+    s += '<text x="472" y="84" fill="#bae6fd" font-size="11.5" font-weight="700">空调机组2 (NBQ2 U2/V2/W2 → Q21 → KM/FR → 电机)</text>';
+    s += drawWire('U2', [[472, 122], [522, 122]], result, { lx: 497, ly: 114 });
+    s += drawBreaker('Q21', 548, 122, state, result);
     var q21BusCol = result.hvac.q21On ? '#facc15' : '#475569';
-    s += '<line x1="574" y1="126" x2="600" y2="126" stroke="' + q21BusCol + '" stroke-width="2.6"/>';
-    s += '<line x1="600" y1="126" x2="600" y2="288" stroke="' + q21BusCol + '" stroke-width="2.6"/>';
+    s += '<line x1="574" y1="122" x2="600" y2="122" stroke="' + q21BusCol + '" stroke-width="2.6"/>';
+    s += '<line x1="600" y1="122" x2="600" y2="284" stroke="' + q21BusCol + '" stroke-width="2.6"/>';
 
-    s += '<line x1="600" y1="126" x2="622" y2="126" stroke="' + q21BusCol + '" stroke-width="2.2"/>';
-    s += '<line x1="678" y1="126" x2="702" y2="126" stroke="' + q21BusCol + '" stroke-width="2.2"/>';
-    drawHvacTag(650, 126, 'KM21/FR21', 'FR21_NC', cs.m21);
-    s += drawBox(702, 102, 156, 44, 'M21/M22 通风机2', cs.m21 ? '运行中' : '停机', cs.m21 ? 'on' : '');
-    s += '<line x1="600" y1="182" x2="622" y2="182" stroke="' + q21BusCol + '" stroke-width="2.2"/>';
-    s += '<line x1="678" y1="182" x2="702" y2="182" stroke="' + q21BusCol + '" stroke-width="2.2"/>';
-    drawHvacTag(650, 182, 'KM24/FR24', 'FR24_NC', cs.m24);
-    s += drawBox(702, 160, 156, 44, 'M24 冷凝风机24', cs.m24 ? '运行中' : '停机', cs.m24 ? 'on' : '');
-    s += drawWire('U26', [[600, 238], [622, 238]], result, { hideLabel: true });
-    s += drawWire('U26', [[678, 238], [702, 238]], result, { hideLabel: true });
-    drawHvacTag(650, 238, 'KM26/FA26', 'KM26_MAIN_U', cs.m26);
-    s += drawBox(702, 216, 156, 44, 'M26 压缩机2-1', cs.m26 ? '运行中' : '停机', cs.m26 ? 'on' : '');
-    s += drawWire('U27', [[600, 288], [622, 288]], result, { hideLabel: true });
-    s += drawWire('U27', [[678, 288], [702, 288]], result, { hideLabel: true });
-    drawHvacTag(650, 288, 'KM27/FA27', 'U27', cs.m27);
-    s += drawBox(702, 268, 156, 40, 'M27 压缩机2-2', cs.m27 ? '运行' : '停机', cs.m27 ? 'on' : '');
+    s += '<line x1="600" y1="122" x2="622" y2="122" stroke="' + q21BusCol + '" stroke-width="2.2"/>';
+    s += '<line x1="678" y1="122" x2="702" y2="122" stroke="' + q21BusCol + '" stroke-width="2.2"/>';
+    drawHvacTag(650, 122, 'KM21/FR21', 'FR21_NC', cs.m21);
+    s += drawBox(702, 98, 156, 44, 'M21/M22 通风机2', cs.m21 ? '运行中' : '停机', cs.m21 ? 'on' : '');
+    s += '<line x1="600" y1="178" x2="622" y2="178" stroke="' + q21BusCol + '" stroke-width="2.2"/>';
+    s += '<line x1="678" y1="178" x2="702" y2="178" stroke="' + q21BusCol + '" stroke-width="2.2"/>';
+    drawHvacTag(650, 178, 'KM24/FR24', 'FR24_NC', cs.m24);
+    s += drawBox(702, 156, 156, 44, 'M24 冷凝风机24', cs.m24 ? '运行中' : '停机', cs.m24 ? 'on' : '');
+    s += drawWire('U26', [[600, 234], [622, 234]], result, { hideLabel: true });
+    s += drawWire('U26', [[678, 234], [702, 234]], result, { hideLabel: true });
+    drawHvacTag(650, 234, 'KM26/FA26', 'KM26_MAIN_U', cs.m26);
+    s += drawBox(702, 212, 156, 44, 'M26 压缩机2-1', cs.m26 ? '运行中' : '停机', cs.m26 ? 'on' : '');
+    s += drawWire('U27', [[600, 284], [622, 284]], result, { hideLabel: true });
+    s += drawWire('U27', [[678, 284], [702, 284]], result, { hideLabel: true });
+    drawHvacTag(650, 284, 'KM27/FA27', 'U27', cs.m27);
+    s += drawBox(702, 264, 156, 40, 'M27 压缩机2-2', cs.m27 ? '运行' : '停机', cs.m27 ? 'on' : '');
 
-    // 底部: DY1 (在线 FU16(5A)) + PLC1 + PLC2 + PT100
-    s += drawBox(24, 396, 134, 96, 'DY1 电源模块', 'DC110→±12/24V', result.plc.alive ? 'on' : 'fault');
-    s += '<line x1="91" y1="320" x2="91" y2="338" stroke="' + wireVisual('+114', result).color + '" stroke-width="2.4"/>';
-    s += drawBreaker('FU16', 91, 352, state, result, { labelPos: 'right' });
-    s += drawWire('+114', [[91, 366], [91, 396]], result, { lx: 82, ly: 384, anchor: 'end' });
-    s += drawWire('+24V', [[158, 412], [312, 412]], result, { lx: 235, ly: 404, showVolt: true });
-    s += drawWire('-24V', [[158, 444], [312, 444]], result, { lx: 235, ly: 436, width: 3.5 });
-    s += drawWire('AGND', [[158, 476], [312, 476]], result, { lx: 235, ly: 494 });
+    // 下排: 预热器1 (Q13/Q14), 预热器2 (Q23/Q24), 电开水炉 (Q6)
+    s += '<rect x="24" y="344" width="270" height="156" rx="8" fill="rgba(245,158,11,0.04)" stroke="#334155"/>';
+    s += '<text x="38" y="366" fill="#fde68a" font-size="11" font-weight="700">机组1 空气预热器 (380V)</text>';
+    s += drawBreaker('Q13', 72, 402, state, result, { labelPos: 'tb' });
+    s += drawWire('U18', [[97, 402], [154, 402]], result, { lx: 125, ly: 394 });
+    s += drawBox(154, 382, 126, 40, 'DR11 预热1-1', cs.dr11 ? '加热中' : '未投入', cs.dr11 ? 'warn' : '');
+    s += drawBreaker('Q14', 72, 462, state, result, { labelPos: 'tb' });
+    s += drawWire('U19', [[97, 462], [154, 462]], result, { lx: 125, ly: 454 });
+    s += drawBox(154, 442, 126, 40, 'DR12 预热1-2', cs.dr12 ? '加热中' : '未投入', cs.dr12 ? 'warn' : '');
 
-    s += drawBox(312, 366, 212, 126, 'PLC1 空调主控器', result.plc.alive ? ('模式: ' + result.plc.hvacLabel) : '离线无电! 切SA2应急', result.plc.alive ? (result.plc.pt100Ok ? 'on' : 'warn') : 'fault');
-    s += drawBox(600, 366, 136, 62, 'ST (PT100)', '车温 ' + state.controls.indoorTemp + '℃ / 设 ' + state.controls.setTemp + '℃', result.plc.pt100Ok ? 'on' : 'fault');
-    s += drawWire('PT100_WA', [[600, 396], [524, 396]], result, { lx: 562, ly: 385 });
-    s += drawBox(600, 440, 272, 52, 'PLC2 监控 / SPT 触摸屏', result.plc.alive ? '通信正常 (RS-232/WG1)' : '黑屏无显示!', result.plc.alive ? 'on' : 'fault');
+    s += '<rect x="310" y="344" width="270" height="156" rx="8" fill="rgba(245,158,11,0.04)" stroke="#334155"/>';
+    s += '<text x="324" y="366" fill="#fde68a" font-size="11" font-weight="700">机组2 空气预热器 (380V)</text>';
+    s += drawBreaker('Q23', 358, 402, state, result, { labelPos: 'tb' });
+    s += drawWire('U28', [[383, 402], [440, 402]], result, { lx: 411, ly: 394 });
+    s += drawBox(440, 382, 126, 40, 'DR21 预热2-1', cs.dr21 ? '加热中' : '未投入', cs.dr21 ? 'warn' : '');
+    s += drawBreaker('Q24', 358, 462, state, result, { labelPos: 'tb' });
+    s += drawWire('U29', [[383, 462], [440, 462]], result, { lx: 411, ly: 454 });
+    s += drawBox(440, 442, 126, 40, 'DR22 预热2-2', cs.dr22 ? '加热中' : '未投入', cs.dr22 ? 'warn' : '');
 
-    s += drawProbePoint('+24V', 180, 412, '', state._probes, 'top');
-    s += drawProbePoint('-24V', 180, 444, '', state._probes, 'bottom');
-    s += drawProbePoint('U16', 238, 228, '', state._probes, 'top');
-    s += drawProbePoint('PT100_WA', 562, 396, '', state._probes, 'bottom');
+    s += '<rect x="596" y="344" width="276" height="156" rx="8" fill="rgba(56,189,248,0.04)" stroke="#334155"/>';
+    s += '<text x="610" y="366" fill="#bae6fd" font-size="11" font-weight="700">电开水炉 (NBQ2 → Q6 → 380V)</text>';
+    s += drawBreaker('Q6', 648, 424, state, result, { labelPos: 'tb' });
+    s += drawWire('U34', [[673, 405], [734, 405]], result, { lx: 703, ly: 397, width: 2.2 });
+    s += drawWire('V34', [[673, 424], [734, 424]], result, { lx: 703, ly: 436, width: 2.2 });
+    s += drawWire('W34', [[673, 444], [734, 444]], result, { lx: 703, ly: 459, width: 2.2 });
+    s += drawBox(734, 392, 124, 64, '电开水炉', result.acNeutral.boilerOk ? '运行 (380V)' : '失电/分闸', result.acNeutral.boilerOk ? 'on' : 'warn');
+
+    s += drawProbePoint('U16', 256, 224, '', state._probes, 'top');
+    s += drawProbePoint('U34', 690, 405, '', state._probes, 'top');
     s += drawProbePoint('PE', 44, 528, 'PE地', state._probes, 'right');
+
+    return { vb: '0 0 900 560', svg: s };
+  }
+
+  // ==================== 视图: DC48V 尾灯与列尾独立电源 ====================
+  function renderDc48(state, result) {
+    var d48 = result.dc48 || {};
+    var s = '';
+    s += drawZoneTitle('DC48V 尾灯与列尾独立电源回路');
+
+    // 第1路: DY2 尾灯工作电源
+    s += '<rect x="24" y="84" width="852" height="170" rx="10" fill="rgba(56,189,248,0.04)" stroke="#334155"/>';
+    s += '<text x="42" y="108" fill="#bae6fd" font-size="11.5" font-weight="700">尾灯工作电源支路（DC110V → FU15 → DY2 → FU11 → DC48V）</text>';
+    s += drawBox(42, 134, 120, 82, 'DC110V 电源', '+113 / -111', result.dcAux.load121Ok || result.dc110.ctrl111Alive ? 'on' : 'warn');
+    s += drawBreaker('FU15', 224, 154, state, result, { labelPos: 'tb' });
+    s += '<line x1="162" y1="154" x2="199" y2="154" stroke="' + wireVisual('+113', result).color + '" stroke-width="2.6"/>';
+    s += drawWire('+148', [[249, 154], [336, 154]], result, { lx: 292, ly: 144, showVolt: true });
+    s += '<line x1="162" y1="196" x2="336" y2="196" stroke="' + wireVisual('-111', result).color + '" stroke-width="2.6"/>';
+    s += '<text class="wire-label" x="249" y="213" text-anchor="middle" fill="' + wireVisual('-111', result).color + '">-111</text>';
+    s += drawBox(336, 134, 146, 82, 'DY2 尾灯电源', d48.dy2InOk ? 'DC110→48V 正常' : '输入失电!', d48.dy2InOk ? 'on' : 'fault');
+    s += '<line x1="482" y1="154" x2="521" y2="154" stroke="' + (d48.dy2InOk ? '#ef4444' : '#475569') + '" stroke-width="2.6"/>';
+    s += drawBreaker('FU11', 546, 154, state, result, { labelPos: 'tb' });
+    s += drawWire('+48V1', [[571, 154], [696, 154]], result, { lx: 634, ly: 144, showVolt: true });
+    s += drawWire('-48V', [[482, 196], [696, 196]], result, { lx: 589, ly: 214, width: 3.0 });
+    s += drawBox(696, 134, 158, 82, '列车尾灯插座', d48.dy2OutOk ? 'DC48V 正常' : '失电/断开!', d48.dy2OutOk ? 'on' : 'warn');
+
+    // 第2路: DY3 列尾电源模块
+    s += '<rect x="24" y="284" width="852" height="170" rx="10" fill="rgba(56,189,248,0.04)" stroke="#334155"/>';
+    s += '<text x="42" y="308" fill="#bae6fd" font-size="11.5" font-weight="700">列尾电源模块支路（DC110V → FU24 → DY3 → FU25 → DC48V）</text>';
+    s += drawBox(42, 334, 120, 82, 'DC110V 电源', '+113 / -111', result.dcAux.load121Ok || result.dc110.ctrl111Alive ? 'on' : 'warn');
+    s += drawBreaker('FU24', 224, 354, state, result, { labelPos: 'tb' });
+    s += '<line x1="162" y1="354" x2="199" y2="354" stroke="' + wireVisual('+113', result).color + '" stroke-width="2.6"/>';
+    s += drawWire('+158', [[249, 354], [336, 354]], result, { lx: 292, ly: 344, showVolt: true });
+    s += '<line x1="162" y1="396" x2="336" y2="396" stroke="' + wireVisual('-111', result).color + '" stroke-width="2.6"/>';
+    s += '<text class="wire-label" x="249" y="413" text-anchor="middle" fill="' + wireVisual('-111', result).color + '">-111</text>';
+    s += drawBox(336, 334, 146, 82, 'DY3 列尾电源', d48.dy3InOk ? 'DC110→48V 正常' : '输入失电!', d48.dy3InOk ? 'on' : 'fault');
+    s += '<line x1="482" y1="354" x2="521" y2="354" stroke="' + (d48.dy3InOk ? '#ef4444' : '#475569') + '" stroke-width="2.6"/>';
+    s += drawBreaker('FU25', 546, 354, state, result, { labelPos: 'tb' });
+    s += drawWire('+48V3', [[571, 354], [696, 354]], result, { lx: 634, ly: 344, showVolt: true });
+    s += drawWire('-48V1', [[482, 396], [696, 396]], result, { lx: 589, ly: 414, width: 3.0 });
+    s += drawBox(696, 334, 158, 82, '列尾安全防护装置', d48.dy3OutOk ? 'DC48V 正常' : '失电/断开!', d48.dy3OutOk ? 'on' : 'warn');
+
+    s += drawProbePoint('+113', 180, 154, '', state._probes, 'top');
+    s += drawProbePoint('+48V1', 674, 154, '', state._probes, 'top');
+    s += drawProbePoint('-48V', 674, 196, '', state._probes, 'bottom');
+    s += drawProbePoint('+48V3', 674, 354, '', state._probes, 'top');
+    s += drawProbePoint('-48V1', 674, 396, '', state._probes, 'bottom');
+    s += drawProbePoint('PE', 44, 514, 'PE地', state._probes, 'right');
+
+    return { vb: '0 0 900 560', svg: s };
+  }
+
+  // ==================== 视图: DC24V PLC 控制电源、触摸屏与网络 ====================
+  function renderDc24(state, result) {
+    var s = '';
+    s += drawZoneTitle('DC24V PLC 控制电源、触摸屏与网络通信回路');
+
+    s += drawBox(28, 206, 118, 90, 'DC110V 控制', '+111 / -111', result.dc110.ctrl111Alive ? 'on' : 'fault');
+    s += '<line x1="146" y1="228" x2="180" y2="228" stroke="' + wireVisual('+111', result).color + '" stroke-width="2.6"/>';
+    s += drawBreaker('FU16', 205, 228, state, result, { labelPos: 'tb' });
+    s += drawWire('+114', [[230, 228], [284, 228]], result, { lx: 257, ly: 218 });
+    s += '<line x1="146" y1="274" x2="284" y2="274" stroke="' + wireVisual('-111', result).color + '" stroke-width="2.6"/>';
+    s += '<text class="wire-label" x="215" y="291" text-anchor="middle" fill="' + wireVisual('-111', result).color + '">-111</text>';
+    s += drawBox(284, 206, 134, 90, 'DY1 电源模块', result.plc.alive ? 'DC110→24V 正常' : '失电停机!', result.plc.alive ? 'on' : 'fault');
+
+    var p24Col = wireVisual('+24V', result).color;
+    var n24Col = wireVisual('-24V', result).color;
+    s += drawWire('+24V', [[418, 228], [496, 228]], result, { lx: 457, ly: 218, showVolt: false });
+    s += drawWire('-24V', [[418, 274], [520, 274]], result, { lx: 457, ly: 292, width: 3.0 });
+    s += '<line x1="496" y1="110" x2="496" y2="412" stroke="' + p24Col + '" stroke-width="3"/>';
+    s += '<line x1="520" y1="138" x2="520" y2="440" stroke="' + n24Col + '" stroke-width="3"/>';
+    s += '<text class="wire-label" x="496" y="96" text-anchor="middle" fill="' + p24Col + '">+24V</text>';
+    s += '<text class="wire-label" x="520" y="458" text-anchor="middle" fill="' + n24Col + '">-24V</text>';
+
+    var loads24 = [
+      { y: 84, w: 162, title: 'PLC1 空调主控器', sub: result.plc.alive ? result.plc.hvacLabel : '离线无电!', cls: result.plc.alive ? (result.plc.pt100Ok ? 'on' : 'warn') : 'fault' },
+      { y: 184, w: 288, title: 'PLC2 综合监控主控器', sub: result.plc.alive ? '运行中 (RS-232 通信)' : '离线无电!', cls: result.plc.alive ? 'on' : 'fault' },
+      { y: 284, w: 288, title: 'SPT / XTOPMQ 触摸屏', sub: result.plc.alive ? '显示正常' : '黑屏无显示!', cls: result.plc.alive ? 'on' : 'fault' },
+      { y: 384, w: 288, title: 'WG1 / WG9 网关 & DL 代理', sub: result.plc.alive ? '网络在线 (LWA/LWB)' : '失电离线', cls: result.plc.alive ? 'on' : 'warn' }
+    ];
+    loads24.forEach(function (item) {
+      s += '<line x1="496" y1="' + (item.y + 24) + '" x2="584" y2="' + (item.y + 24) + '" stroke="' + p24Col + '" stroke-width="2.2"/>';
+      s += '<line x1="520" y1="' + (item.y + 48) + '" x2="584" y2="' + (item.y + 48) + '" stroke="' + n24Col + '" stroke-width="2.2"/>';
+      s += drawBox(584, item.y, item.w, 72, item.title, item.sub, item.cls);
+    });
+
+    // PT100 温度传感器
+    s += drawWire('PT100_WA', [[746, 120], [786, 120]], result, { lx: 766, ly: 108 });
+    s += drawBox(786, 84, 88, 72, 'ST(PT100)', state.controls.indoorTemp + '℃', result.plc.pt100Ok ? 'on' : 'fault');
+
+    s += drawProbePoint('+24V', 444, 228, '', state._probes, 'top');
+    s += drawProbePoint('-24V', 444, 274, '', state._probes, 'bottom');
+    s += drawProbePoint('PT100_WA', 766, 120, '', state._probes, 'bottom');
+    s += drawProbePoint('PE', 44, 514, 'PE地', state._probes, 'right');
+
+    return { vb: '0 0 900 560', svg: s };
+  }
+
+  // ==================== 视图: DC12V (±12V) 霍尔传感器与模拟量采样 ====================
+  function renderDc12(state, result) {
+    var d12 = result.dc12 || {};
+    var s = '';
+    s += drawZoneTitle('DC12V (±12V) 霍尔传感器供电与模拟量采样回路');
+
+    s += drawBox(28, 206, 118, 90, 'DC110V 控制', '+111 / -111', result.dc110.ctrl111Alive ? 'on' : 'fault');
+    s += '<line x1="146" y1="228" x2="180" y2="228" stroke="' + wireVisual('+111', result).color + '" stroke-width="2.6"/>';
+    s += drawBreaker('FU16', 205, 228, state, result, { labelPos: 'tb' });
+    s += drawWire('+114', [[230, 228], [284, 228]], result, { lx: 257, ly: 218 });
+    s += '<line x1="146" y1="274" x2="284" y2="274" stroke="' + wireVisual('-111', result).color + '" stroke-width="2.6"/>';
+    s += '<text class="wire-label" x="215" y="291" text-anchor="middle" fill="' + wireVisual('-111', result).color + '">-111</text>';
+    s += drawBox(284, 198, 134, 108, 'DY1 (±12V模块)', d12.alive ? '±12V / AGND 正常' : '输出异常!', d12.alive ? 'on' : 'fault');
+
+    var p12Col = wireVisual('+12V', result).color;
+    var agCol = wireVisual('AGND', result).color;
+    var n12Col = wireVisual('-12V', result).color;
+
+    s += drawWire('+12V', [[418, 218], [500, 218]], result, { lx: 459, ly: 208 });
+    s += drawWire('AGND', [[418, 252], [514, 252]], result, { lx: 459, ly: 242 });
+    s += drawWire('-12V', [[418, 286], [528, 286]], result, { lx: 459, ly: 302 });
+
+    s += '<line x1="500" y1="120" x2="500" y2="380" stroke="' + p12Col + '" stroke-width="2.4"/>';
+    s += '<line x1="514" y1="138" x2="514" y2="398" stroke="' + agCol + '" stroke-width="2.4"/>';
+    s += '<line x1="528" y1="156" x2="528" y2="416" stroke="' + n12Col + '" stroke-width="2.4"/>';
+
+    var groups = [
+      { y: 100, title: 'DC600V 霍尔传感组', sub: 'JK1 / JK2 / JK3 / JK11 / JK12' },
+      { y: 214, title: 'DC110V 霍尔传感组', sub: 'JK4 / JK5 / JK13 / JK14 + TLMK' },
+      { y: 328, title: 'AC380V 霍尔传感组', sub: 'JK6 ~ JK10 (逆变/压机电流)' }
+    ];
+    groups.forEach(function (g) {
+      s += '<line x1="500" y1="' + (g.y + 20) + '" x2="554" y2="' + (g.y + 20) + '" stroke="' + p12Col + '" stroke-width="2"/>';
+      s += '<line x1="514" y1="' + (g.y + 38) + '" x2="554" y2="' + (g.y + 38) + '" stroke="' + agCol + '" stroke-width="2"/>';
+      s += '<line x1="528" y1="' + (g.y + 56) + '" x2="554" y2="' + (g.y + 56) + '" stroke="' + n12Col + '" stroke-width="2"/>';
+      s += drawBox(554, g.y, 176, 76, g.title, g.sub, d12.alive ? 'on' : 'warn');
+      s += '<line x1="730" y1="' + (g.y + 38) + '" x2="762" y2="' + (g.y + 38) + '" stroke="' + (d12.alive ? '#2dd4bf' : '#475569') + '" stroke-width="2.2"/>';
+    });
+
+    s += drawBox(762, 166, 114, 172, 'PLC 模拟量板', d12.alive ? '采样正常' : '漂移/归零!', d12.alive ? 'on' : 'fault');
+
+    s += drawProbePoint('+12V', 436, 218, '', state._probes, 'top');
+    s += drawProbePoint('AGND', 436, 252, '', state._probes, 'bottom');
+    s += drawProbePoint('-12V', 436, 286, '', state._probes, 'bottom');
+    s += drawProbePoint('PE', 44, 514, 'PE地', state._probes, 'right');
 
     return { vb: '0 0 900 560', svg: s };
   }
@@ -765,7 +919,7 @@
   function renderDc110Load(state, result) {
     var aux = result.dcAux || {};
     var s = '';
-    s += drawZoneTitle('DC110V 蓄电池、分段母线(+121/+111)与 DC48V 辅助模块', '原图 1E–8E / Q30→+142→KM4→+121(照明/逆变/监控) ｜ Q44→+113→Q19→+111(控制)');
+    s += drawZoneTitle('DC110V 蓄电池、分段母线(+121/+113/+111)与直流负载');
 
     s += drawBox(24, 98, 114, 102, '蓄电池组', state.controls.battVoltage + 'V (<92V断开)', result.dc110.underVoltCutoff ? 'fault' : 'on');
     s += drawWire('+110', [[138, 122], [190, 122]], result, { lx: 164, ly: 112, width: 3.2 });
@@ -875,11 +1029,15 @@
     var res;
     switch (viewId) {
       case 'dc600': res = renderDc600(state, result); break;
+      case 'ac380':
+      case 'hvac_plc': res = renderAc380(state, result); break;
       case 'ac_neutral': res = renderAcNeutral(state, result); break;
       case 'dc110_ctrl': res = renderDc110Ctrl(state, result); break;
-      case 'hvac_plc': res = renderHvacPlc(state, result); break;
-      case 'hvac_cycle': res = renderHvacCycle(state, result); break;
       case 'dc110_load': res = renderDc110Load(state, result); break;
+      case 'dc48': res = renderDc48(state, result); break;
+      case 'dc24': res = renderDc24(state, result); break;
+      case 'dc12': res = renderDc12(state, result); break;
+      case 'hvac_cycle': res = renderHvacCycle(state, result); break;
       default: res = renderOverview(state, result); break;
     }
     _blindMode = false;
