@@ -936,7 +936,7 @@ body {
   animation: cadWireFlow 0.85s linear infinite;
 }
 .cad-light-paper {
-  filter: invert(1) contrast(1.45) brightness(0.95);
+  filter: brightness(0.08);
 }
 
 .dmm-range-row {

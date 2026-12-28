@@ -58,6 +58,21 @@
     return 'overview';
   }
 
+  var LOCATE_ALIAS = {
+    BK_Q1_NEG: { bk: 'Q1' },
+    BK_Q4_NEG: { bk: 'Q4' },
+    BK_Q5_HIGHR: { bk: 'Q5' },
+    BK_Q11_PH: { bk: 'Q11' },
+    BK_Q19_TRIP: { bk: 'Q19' },
+    FU15_FUSE: { bk: 'FU15' },
+    FU24_FUSE: { bk: 'FU24' },
+    FU11_FUSE: { bk: 'FU11' },
+    FU25_FUSE: { bk: 'FU25' },
+    FU12_FUSE: { bk: 'FU12' },
+    DR15_OPEN: { wire: 'DR15_INSUL' },
+    DR16_OPEN: { wire: 'DR16_INSUL' }
+  };
+
   function locateWire(wireId) {
     var w = data.WIRE_MAP[wireId];
     if (!w) return;
@@ -70,6 +85,12 @@
       locateFlashTimer = null;
     }
     var targets = document.querySelectorAll('#schematic-svg [data-wire-id="' + wireId.replace(/"/g, '\\"') + '"]');
+    if ((!targets || targets.length === 0) && LOCATE_ALIAS[wireId]) {
+      var al = LOCATE_ALIAS[wireId];
+      targets = al.bk
+        ? document.querySelectorAll('#schematic-svg [data-breaker-id="' + al.bk + '"]')
+        : document.querySelectorAll('#schematic-svg [data-wire-id="' + al.wire + '"]');
+    }
     targets.forEach(function (el) { el.classList.add('wire-locate-flash'); });
     locateFlashTimer = window.setTimeout(function () {
       document.querySelectorAll('#schematic-svg .wire-locate-flash').forEach(function (el) {
@@ -193,6 +214,10 @@
     var inner = $('svg-inner');
     if (inner) {
       inner.setAttribute('transform', 'translate(' + pan.x.toFixed(1) + ',' + pan.y.toFixed(1) + ') scale(' + pan.scale.toFixed(3) + ')');
+    }
+    var fitBtn = $('btn-zoom-fit');
+    if (fitBtn) {
+      fitBtn.textContent = Math.abs(pan.scale - 1) < 0.02 ? '还原' : (Math.round(pan.scale * 100) + '% 还原');
     }
   }
 
@@ -459,10 +484,43 @@
     updateNextProbeBtn();
   }
 
+  var activeHeaterUnit = null; // 'DR15' | 'DR16' | null
+
   function openWireModal(wireId) {
     var w = data.WIRE_MAP[wireId];
     if (!w) return;
     activeWireId = wireId;
+    activeHeaterUnit = (wireId === 'DR15_INSUL' || wireId === 'DR15_OPEN') ? 'DR15'
+      : ((wireId === 'DR16_INSUL' || wireId === 'DR16_OPEN') ? 'DR16' : null);
+
+    var btnOpen = document.querySelector('.fm-btn[data-mode="open"]');
+    var btnHighR = document.querySelector('.fm-btn[data-mode="high_r"]');
+    var btnGnd = document.querySelector('.fm-btn[data-mode="ground"]');
+    var btnShort = document.querySelector('.fm-btn[data-mode="short"]');
+
+    if (activeHeaterUnit) {
+      var unitCn = activeHeaterUnit === 'DR15' ? '客室电热I' : '客室电热II';
+      var openId = activeHeaterUnit + '_OPEN';
+      var insulId = activeHeaterUnit + '_INSUL';
+      $('wm-title').textContent = unitCn + ' (' + activeHeaterUnit + ') 加热片故障设置';
+      $('wm-meta').innerHTML =
+        '<div><b>规格：</b>LT DC600V 300×200/225W ｜ <b>熔断器：</b>Tf 150℃ (RH-R DC600V 1A)</div>'
+        + '<div style="margin-top:4px;color:#cbd5e1;">可分别注入加热片烧坏/熔断器开路，或对车体绝缘不良导致 DC600V 漏电（触发 HL5 红灯，断对应空开隔离）。</div>';
+      if (btnOpen) btnOpen.innerHTML = '<b>🔥 加热片烧坏 / Tf150℃熔断</b><small>开路不发热，电流归零</small>';
+      if (btnHighR) {
+        btnHighR.style.display = '';
+        btnHighR.innerHTML = '<b>⚡ 加热片绝缘不良 (DC600V漏电)</b><small>漏流 135mA → HL5 红灯，断空开排查</small>';
+      }
+      if (btnGnd) btnGnd.style.display = 'none';
+      if (btnShort) btnShort.style.display = 'none';
+      $('wm-r-wrap').style.display = 'none';
+      var hMode = (state.faults[insulId] && state.faults[insulId].type !== 'normal') ? 'high_r'
+        : ((state.faults[openId] && state.faults[openId].type !== 'normal') ? 'open' : 'normal');
+      updateModalButtons(hMode);
+      $('wire-modal').classList.add('open');
+      return;
+    }
+
     var f = state.faults[wireId] || { type: 'normal', resistance: 100 };
     var compOnly = isComponentFaultWire(w);
     $('wm-title').textContent = (compOnly ? '注入器件/机械故障：' : '设定导线故障：') + w.label;
@@ -471,14 +529,13 @@
       + '<div><b>名称：</b>' + w.name + '（' + w.from + ' → ' + w.to + '）</div>'
       + '<div style="margin-top:4px;color:#cbd5e1;">' + w.desc + '</div>';
 
-    var btnOpen = document.querySelector('.fm-btn[data-mode="open"]');
     if (btnOpen) {
       btnOpen.innerHTML = compOnly
         ? '<b>⚡ 注入此故障</b><small>模拟该器件/触点/机械异常</small>'
         : '<b>✕ 甩线 (断开)</b><small>模拟脱落、断线、忘接线</small>';
     }
-    ['high_r', 'ground', 'short'].forEach(function (m) {
-      var btn = document.querySelector('.fm-btn[data-mode="' + m + '"]');
+    if (btnHighR) btnHighR.innerHTML = '<b>⚡ 虚接 (高阻)</b><small>端子松动、氧化发热</small>';
+    [btnHighR, btnGnd, btnShort].forEach(function (btn) {
       if (btn) btn.style.display = compOnly ? 'none' : '';
     });
 
@@ -494,11 +551,23 @@
     document.querySelectorAll('.fm-btn').forEach(function (b) {
       b.classList.toggle('active', b.dataset.mode === mode);
     });
-    $('wm-r-wrap').style.display = (!compOnly && mode === 'high_r') ? 'block' : 'none';
+    $('wm-r-wrap').style.display = (!activeHeaterUnit && !compOnly && mode === 'high_r') ? 'block' : 'none';
   }
 
   function applyWireFault(mode) {
     if (!activeWireId) return;
+    if (activeHeaterUnit) {
+      var openId = activeHeaterUnit + '_OPEN';
+      var insulId = activeHeaterUnit + '_INSUL';
+      delete state.faults[openId];
+      delete state.faults[insulId];
+      if (mode === 'open') state.faults[openId] = { type: 'open' };
+      else if (mode === 'high_r') state.faults[insulId] = { type: 'open' };
+      currentPreset = 'normal';
+      renderAll();
+      updateModalButtons(mode);
+      return;
+    }
     if (mode === 'normal') {
       delete state.faults[activeWireId];
     } else if (mode === 'high_r') {
@@ -645,7 +714,7 @@
 
     function zoomAt(clientX, clientY, factor) {
       var p = clientToSvgPt(clientX, clientY);
-      var nextScale = Math.max(0.6, Math.min(10, pan.scale * factor));
+      var nextScale = Math.max(0.6, Math.min(12, pan.scale * factor));
       var ratio = nextScale / pan.scale;
       pan.x = p.x - (p.x - pan.x) * ratio;
       pan.y = p.y - (p.y - pan.y) * ratio;
@@ -654,6 +723,10 @@
     }
 
     var vp = $('svg-viewport');
+    vp.addEventListener('dblclick', function (e) {
+      if (e.target.closest('.wire-group') || e.target.closest('.probe-node')) return;
+      resetView();
+    });
     vp.addEventListener('wheel', function (e) {
       e.preventDefault();
       var factor = e.deltaY < 0 ? 1.18 : 0.85;

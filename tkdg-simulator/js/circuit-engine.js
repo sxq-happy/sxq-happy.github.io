@@ -1282,7 +1282,12 @@
         vLabel = energized ? 'ON' : '0V';
       }
 
-      if (f && f.type === 'open') vLabel = '断开(甩线)';
+      if (f && f.type === 'open') {
+        if (w.id === 'DR15_OPEN' || w.id === 'DR16_OPEN') vLabel = '烧坏不热';
+        else if (w.id === 'DR15_INSUL' || w.id === 'DR16_INSUL') { /* 保留 漏电135mA! / 已隔离 */ }
+        else if (w.type === 'breaker_fault' || w.type === 'contactor_fault' || w.type === 'hvac_mech') vLabel = '故障动作';
+        else vLabel = '断开(甩线)';
+      }
       if (f && f.type === 'ground') { vLabel = '接地!'; danger = true; }
       if (f && f.type === 'short') { vLabel = '短路!'; danger = true; }
 

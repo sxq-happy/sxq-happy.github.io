@@ -1136,24 +1136,10 @@
 
     // 背景底纸 (白底原图模式)
     if (light) {
-      s += '<rect x="0" y="0" width="1190" height="841" fill="#f8fafc"/>';
+      s += '<rect x="0" y="0" width="1190" height="841" fill="#ffffff"/>';
     }
-    // 1:1 原版 CAD 透明底图
+    // 1:1 原版 CAD 透明底图 (已移除遮罩，各电压裁剪区文字100%锐利可见)
     s += '<image class="cad-base-img' + (light ? ' cad-light-paper' : '') + '" href="' + cadHref + '" x="0" y="0" width="1190" height="841" preserveAspectRatio="none"/>';
-
-    // 非总览电压标签页：对当前电压区域以外进行半透明遮罩高亮聚焦
-    if (viewId !== 'overview' && reg.highlights && reg.highlights.length > 0) {
-      var maskId = 'cad-mask-' + viewId;
-      s += '<defs><mask id="' + maskId + '"><rect x="0" y="0" width="1190" height="841" fill="#ffffff"/>';
-      reg.highlights.forEach(function (h) {
-        s += '<rect x="' + h[0] + '" y="' + h[1] + '" width="' + h[2] + '" height="' + h[3] + '" rx="6" fill="#000000"/>';
-      });
-      s += '</mask></defs>';
-      s += '<rect x="0" y="0" width="1190" height="841" fill="' + (light ? 'rgba(226,232,240,0.78)' : 'rgba(6,10,18,0.72)') + '" mask="url(#' + maskId + ')" pointer-events="none"/>';
-      reg.highlights.forEach(function (h) {
-        s += '<rect x="' + h[0] + '" y="' + h[1] + '" width="' + h[2] + '" height="' + h[3] + '" rx="6" fill="none" stroke="#38bdf8" stroke-width="1" stroke-dasharray="4 3" opacity="0.55" pointer-events="none"/>';
-      });
-    }
 
     // 1. 动态带电导线层 (精确对齐 CAD 走线，可点击设故障)
     cad.WIRES.forEach(function (cw) {
@@ -1190,6 +1176,17 @@
         var col = st === 'green' ? '#22c55e' : (st === 'red' ? '#ef4444' : 'rgba(100,116,139,0.28)');
         var glow = st === 'off' ? '' : '<circle cx="' + c.x + '" cy="' + c.y + '" r="11" fill="' + col + '" opacity="0.32" pointer-events="none"/>';
         s += glow + '<circle cx="' + c.x + '" cy="' + c.y + '" r="6.2" fill="' + col + '" stroke="' + (st === 'off' ? '#64748b' : '#ffffff') + '" stroke-width="0.9"><title>' + c.id + ': ' + st + '</title></circle>';
+        return;
+      }
+      if (c.kind === 'fuse') {
+        var fst = (result.wireStatus && result.wireStatus[c.wireId]) || {};
+        var fBad = !_blindMode && fst.fault && fst.fault !== 'normal';
+        var fCol = fBad ? '#ef4444' : '#38bdf8';
+        s += '<g class="wire-group" data-wire-id="' + esc(c.wireId) + '">'
+          + '<title>' + esc(c.label + ' — 点击设定开路/熔断故障') + '</title>'
+          + '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="2" fill="' + (fBad ? 'rgba(239,68,68,0.3)' : 'rgba(56,189,248,0.10)') + '" stroke="' + fCol + '" stroke-width="' + (fBad ? '1.3' : '0.8') + '"/>'
+          + (fBad ? '<text x="' + (c.x + c.w / 2) + '" y="' + (c.y + c.h - 2) + '" text-anchor="middle" fill="#fecaca" font-size="5" font-weight="700">断!</text>' : '')
+          + '</g>';
         return;
       }
       if (c.kind === 'heater') {
