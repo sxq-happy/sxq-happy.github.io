@@ -1214,6 +1214,47 @@
           + '</g>';
         return;
       }
+      if (c.kind === 'load_box') {
+        var lActive = false;
+        if (c.auxKey) lActive = !!(result.dcAux && result.dcAux[c.auxKey]);
+        else if (c.branch) lActive = !!(result.hvac && result.hvac.compStatus && result.hvac.compStatus[c.branch]);
+        else if (c.acKey) lActive = !!(result.acNeutral && result.acNeutral[c.acKey]);
+        var lFault = false;
+        if (c.wireId && !_blindMode && result.wireStatus && result.wireStatus[c.wireId]) {
+          lFault = result.wireStatus[c.wireId].fault !== 'normal';
+        }
+        var lCol = lFault ? '#ef4444' : (lActive ? (c.warm ? '#fb923c' : '#22c55e') : '#64748b');
+        var lFillOp = lFault ? '0.18' : (lActive ? (c.warm ? '0.14' : '0.11') : '0');
+        var lStrokeW = lFault ? '1.2' : (lActive ? (c.warm ? '1.0' : '0.95') : '0.7');
+        var lOp = (lActive || lFault) ? '0.95' : '0.50';
+        var lStatusTxt = lFault ? '故障!' : (lActive ? (c.onText || '运行中/供电正常') : (c.offText || '失电/停机'));
+        var shape = (typeof c.r === 'number')
+          ? '<circle cx="' + c.x + '" cy="' + c.y + '" r="' + c.r + '" fill="' + (lActive || lFault ? lCol : 'none') + '" fill-opacity="' + lFillOp + '" stroke="' + lCol + '" stroke-width="' + lStrokeW + '" opacity="' + lOp + '"/>'
+          : '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="1.8" fill="' + (lActive || lFault ? lCol : 'none') + '" fill-opacity="' + lFillOp + '" stroke="' + lCol + '" stroke-width="' + lStrokeW + '" opacity="' + lOp + '"/>';
+        var tipTxt = (c.label || c.id) + ' [' + lStatusTxt + ']' + (c.wireId ? ' — 点击设定 ' + c.wireId + ' 故障' : '');
+        if (c.wireId) {
+          s += '<g class="wire-group cad-load-node" data-wire-id="' + esc(c.wireId) + '"><title>' + esc(tipTxt) + '</title>' + shape + '</g>';
+        } else {
+          s += '<g class="cad-load-node"><title>' + esc(tipTxt) + '</title>' + shape + '</g>';
+        }
+        return;
+      }
+      if (c.kind === 'motor') {
+        var mRun = !!(result.hvac && result.hvac.compStatus && result.hvac.compStatus[c.branch]);
+        var mTrip = (c.branch === 'm16' && result.hvac.comp11Fault) || (c.branch === 'm26' && result.hvac.comp21Fault);
+        var mWireFault = c.wireId && !_blindMode && result.wireStatus && result.wireStatus[c.wireId] && result.wireStatus[c.wireId].fault !== 'normal';
+        var mBad = mTrip || mWireFault;
+        var mCol = mBad ? '#ef4444' : (mRun ? (c.warm ? '#fb923c' : '#22c55e') : '#64748b');
+        var mFill = (mRun || mBad) ? mCol : 'none';
+        var mFillOp = mBad ? '0.20' : (mRun ? '0.14' : '0');
+        var mOp = (mRun || mBad) ? '0.96' : '0.45';
+        var mState = mBad ? '故障/跳闸!' : (mRun ? (c.warm ? '加热中' : ('运行' + (c.branch === 'm16' || c.branch === 'm26' ? ' ' + result.refrigeration.ratedCompA.toFixed(1) + 'A' : ''))) : '停机');
+        var mShape = (typeof c.r === 'number')
+          ? '<circle cx="' + c.x + '" cy="' + c.y + '" r="' + c.r + '" fill="' + mFill + '" fill-opacity="' + mFillOp + '" stroke="' + mCol + '" stroke-width="' + (mBad ? '1.4' : '1.15') + '" opacity="' + mOp + '"/>'
+          : '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="1.6" fill="' + mFill + '" fill-opacity="' + mFillOp + '" stroke="' + mCol + '" stroke-width="' + (mBad ? '1.3' : '1.05') + '" opacity="' + mOp + '"/>';
+        s += '<g class="wire-group cad-load-node" data-wire-id="' + esc(c.wireId || 'U16') + '"><title>' + esc((c.label || c.id) + ' [' + mState + '] — 点击设定故障') + '</title>' + mShape + '</g>';
+        return;
+      }
       if (c.kind === 'heater') {
         var hKey = c.id.toLowerCase();
         var hObj = (result.heaters && result.heaters[hKey]) || {};
@@ -1282,10 +1323,10 @@
       var hh = h / 2;
       var fillCol = trip ? 'rgba(239,68,68,0.24)' : (on ? 'transparent' : 'rgba(148,163,184,0.16)');
       var dashAttr = (!on && !trip) ? ' stroke-dasharray="2 1.2"' : '';
-      s += '<g class="probe-node cad-breaker-node" data-breaker-id="' + esc(bk.id) + '" transform="translate(' + bk.x + ',' + bk.y + ')">'
+      s += '<g class="cad-breaker-node" data-breaker-id="' + esc(bk.id) + '" transform="translate(' + bk.x + ',' + bk.y + ')">'
         + '<title>' + esc(bk.id + ' ' + (def ? def.name + ' (' + def.rating + ')' : '') + ' [' + (trip ? '跳闸' : (on ? '合闸' : '分闸')) + '] — 点击合分/复位') + '</title>'
         + '<rect x="' + (-hw) + '" y="' + (-hh) + '" width="' + w + '" height="' + h + '" rx="1.4" fill="' + fillCol + '" stroke="' + col + '" stroke-width="0.85"' + dashAttr + '/>'
-        + '<circle cx="' + (hw - 1.0) + '" cy="' + (-hh + 1.0) + '" r="1.4" fill="' + col + '"/>'
+        + '<circle cx="' + (hw - 1.0) + '" cy="' + (-hh + 1.0) + '" r="1.25" fill="' + col + '"/>'
         + (trip ? '<text x="0" y="2.0" text-anchor="middle" fill="#fecaca" font-size="5.2" font-weight="700">!</text>' : '')
         + '</g>';
     });

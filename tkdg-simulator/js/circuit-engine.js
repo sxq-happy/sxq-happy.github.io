@@ -1007,15 +1007,30 @@
       cdqCtrl: cdqCtrlOk,
       nbqCtrl: nbqCtrlOk,
       load121Ok: load121Ok,
+      halfLight: halfLightOn,
+      fullLight: fullLightOn,
       dy2_48v: dy2OutOk,
       dy3_48v: dy3OutOk,
-      zwy: !!(load121Ok && brOn('FU12') && !isOpen(state, 'FU12_FUSE')),
+      inv1: inv1InputOk,
+      czPower: czPowerOk,
+      pfj: pfjBranchOk,
+      boiler: boilerOk,
+      heat1: !!(isoSourceOk && q17On && !isOpen(state, 'N31') && !isOpen(state, 'U31')),
+      heat2: !!(isoSourceOk && q22On && !isOpen(state, 'N32') && !isOpen(state, 'U32')),
+      zwy: !!(load121Ok && brOn('FU12') && !isOpen(state, 'FU12_FUSE') && !isOpen(state, '+116')),
+      alarmLight: !!(load121Ok && brOn('FU12') && !isOpen(state, 'FU12_FUSE') && !isOpen(state, '+116')),
+      axleRec: !!(bus110PosOk && bus110NegOk && brOn('FU18') && !isOpen(state, '+110C')),
+      lightCtrlBox: !!(bus110PosOk && bus110NegOk && brOn('FU18') && !isOpen(state, '+110C')),
+      cctv: !!(load121Ok && brOn('Q89') && !isOpen(state, '+189') && !isOpen(state, '-189')),
+      wlan: !!(load121Ok && brOn('Q55') && !isOpen(state, '+160')),
       boilerCtrl: !!(load121Ok && brOn('Q37') && !isOpen(state, '+122')),
       tckz: !!(load121Ok && brOn('Q29') && !isOpen(state, '+129')),
       toiletDisp: !!(load121Ok && brOn('Q45') && !isOpen(state, '+136')),
       washLight: !!(load121Ok && brOn('Q32') && !isOpen(state, '+132')),
+      emergReady: !!(load121Ok && brOn('Q31') && !isOpen(state, '+108') && !isOpen(state, '+131')),
       emergLight: !!(load121Ok && brOn('Q31') && !isOpen(state, '+108') && !isOpen(state, '+131') && !dc600BusOk),
       maintLight: !!(load121Ok && brOn('Q43') && !isOpen(state, '+143')),
+      fhq: !!(bus110PosOk && bus110NegOk && brOn('FU13') && brOn('FU14') && !isOpen(state, '+115') && !isOpen(state, '-115')),
       sideLight: !!(load121Ok && brOn('Q12') && !isOpen(state, '+117A'))
     };
     if (!dy2OutOk && main113Ok) {
@@ -1029,7 +1044,38 @@
       addAffected('DY3', '列尾48V电源', '无48V输出', 'warn');
     }
     if (!dcAux.zwy && load121Ok) {
-      addAffected('ZWY', '轴温报警仪', 'FU12失电', 'warn');
+      addAffected('ZWY', '轴温报警仪/声光指示', 'FU12/+116失电', 'warn');
+    }
+    if (!dcAux.toiletDisp && load121Ok) {
+      addAffected('CSK', '厕所有无人显示', 'Q45/+136失电', 'warn');
+    }
+    if (!dcAux.boilerCtrl && load121Ok) {
+      addAffected('BOILER_CTRL', '开水炉控制', 'Q37/+122失电', 'warn');
+    }
+    if (!dcAux.tckz && load121Ok) {
+      addAffected('TCKZ', 'TCKZ/集便控制', 'Q29/+129失电', 'warn');
+    }
+    if (!dcAux.cctv && load121Ok) {
+      addAffected('CCTV', '视频监控装置', 'Q89/+189失电', 'warn');
+    }
+    if (!dcAux.wlan && load121Ok) {
+      addAffected('WLAN', '无线局域网控制', 'Q55/+160失电', 'warn');
+    }
+    if (!dcAux.axleRec && bus110PosOk && bus110NegOk) {
+      addAffected('AXLE_REC', '轴报记录仪/照明箱', 'FU18/+110C失电', 'warn');
+    }
+    if (!dcAux.washLight && load121Ok) {
+      addAffected('WASH_LIGHT', '洗脸室灯', 'Q32/+132失电', 'warn');
+    }
+    if (!dcAux.maintLight && load121Ok) {
+      addAffected('MAINT_LIGHT', '检修灯', 'Q43/+143失电', 'warn');
+    }
+    if (!dcAux.fhq && bus110PosOk && bus110NegOk) {
+      addAlarm('warn', '防滑器 FHQ 电源中断', 'FU13/FU14 保险或 +115/-115 电源线断开，铁科院防滑器失电。', '5E', '检查 FU13(3A)、FU14(3A) 及 +115/-115 端子。');
+      addAffected('FHQ', '铁科院防滑器', '失电停机', 'warn');
+    }
+    if (!dcAux.sideLight && load121Ok) {
+      addAffected('SIDE_LIGHT', '列车侧灯', 'Q12/+117A失电', 'warn');
     }
 
     // ==================== 5. 柜面指示灯 HL1~HL6 状态 ====================
@@ -1240,6 +1286,18 @@
         vLabel = energized ? effective110V.toFixed(1) + 'V' : '0V';
       } else if (w.id === '+117A') {
         energized = dcAux.sideLight;
+        vLabel = energized ? effective110V.toFixed(1) + 'V' : '0V';
+      } else if (w.id === '+160') {
+        energized = dcAux.wlan;
+        vLabel = energized ? effective110V.toFixed(1) + 'V' : '0V';
+      } else if (w.id === '+116') {
+        energized = dcAux.zwy;
+        vLabel = energized ? effective110V.toFixed(1) + 'V' : '0V';
+      } else if (w.id === '+110C') {
+        energized = dcAux.axleRec;
+        vLabel = energized ? effective110V.toFixed(1) + 'V' : '0V';
+      } else if (w.id === '+115' || w.id === '-115') {
+        energized = dcAux.fhq;
         vLabel = energized ? effective110V.toFixed(1) + 'V' : '0V';
       } else if (w.id === 'FU15_FUSE' || w.id === '+148') {
         energized = dy2InOk;

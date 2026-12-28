@@ -734,7 +734,7 @@
     }, { passive: false });
 
     vp.addEventListener('mousedown', function (e) {
-      if (e.target.closest('.wire-group') || e.target.closest('.probe-node')) return;
+      if (e.target.closest('.wire-group') || e.target.closest('.probe-node') || e.target.closest('[data-breaker-id]')) return;
       dragging = true;
       var sp = clientToSvgPt(e.clientX, e.clientY);
       dragStart = { x: sp.x, y: sp.y, px: pan.x, py: pan.y };
@@ -766,7 +766,7 @@
         renderSchematic();
         return;
       }
-      var bkEl = e.target.closest('.probe-node[data-breaker-id]');
+      var bkEl = e.target.closest('[data-breaker-id]');
       if (bkEl) {
         toggleBreaker(bkEl.dataset.breakerId);
         return;
