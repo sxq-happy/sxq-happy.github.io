@@ -298,9 +298,12 @@
     // FU12 声光指示/ZWY轴温仪 (+116)
     { id: '+116', regions: ['overview', 'dc110_load'], pts: [[475.0, 624.2], [475.0, 646.5]], width: 1.2 },
     { id: '+116', regions: ['overview', 'dc110_load'], pts: [[474.9, 655.0], [474.9, 684.9]], width: 1.2 },
-    // FU18 轴报记录仪/照明控制箱 (+110C)
+    // FU18 轴报记录仪/照明控制箱 (+110C / -110)
     { id: '+110C', regions: ['overview', 'dc110_load'], pts: [[548.1, 645.2], [548.1, 657.0]], width: 1.2 },
     { id: '+110C', regions: ['overview', 'dc110_load'], pts: [[548.1, 668.5], [548.1, 685.0]], width: 1.2 },
+    { id: '+110C', regions: ['overview', 'dc110_load'], pts: [[548.2, 693.4], [548.2, 705.0]], width: 1.2 },
+    { id: '-110', regions: ['overview', 'dc110_load'], pts: [[556.9, 645.2], [556.9, 685.0]], width: 1.1 },
+    { id: '-110', regions: ['overview', 'dc110_load'], pts: [[556.9, 693.4], [556.9, 705.0]], width: 1.1 },
     // Q32 洗脸室灯 (+132 / -111)
     { id: '+132', regions: ['overview', 'dc110_load'], pts: [[623.8, 624.1], [623.8, 667.3]], width: 1.2 },
     { id: '+132', regions: ['overview', 'dc110_load'], pts: [[623.8, 672.0], [623.8, 684.8]], width: 1.2 },
@@ -531,7 +534,7 @@
     { id: 'LOAD_ZWY', label: 'ZWY 轴温仪', x: 477.2, y: 663.1, w: 16.1, h: 6.8, kind: 'load_box', auxKey: 'zwy', wireId: '+116', regions: ['overview', 'dc110_load'] },
     { id: 'LOAD_LIGHT_BOX', label: '照明控制箱', x: 531.7, y: 700.9, w: 80.9, h: 39.1, kind: 'load_box', auxKey: 'lightCtrlBox', wireId: '+110C', regions: ['overview', 'dc110_load'] },
     { id: 'LOAD_WASH_LIGHT', label: '洗脸室灯', x: 618.9, y: 725.9, w: 14.0, h: 13.8, kind: 'load_box', auxKey: 'washLight', wireId: '+132', warm: true, regions: ['overview', 'dc110_load'] },
-    { id: 'LOAD_EMERG_LIGHT', label: '应急灯', x: 646.5, y: 709.5, w: 6.0, h: 21.0, kind: 'load_box', auxKey: 'emergLight', onText: '主电失压·应急点亮', offText: '主电正常·待机', wireId: '+131', warm: true, regions: ['overview', 'dc110_load'] },
+    { id: 'LOAD_EMERG_LIGHT', label: '应急灯', x: 646.5, y: 709.5, w: 6.0, h: 21.0, kind: 'load_box', auxKey: 'emergLight', onText: '照明/应急点亮', offText: '关闭/待机', wireId: '+131', warm: true, regions: ['overview', 'dc110_load'] },
     { id: 'LOAD_MAINT_LIGHT', label: '检修灯', x: 679.0, y: 668.6, r: 2.6, kind: 'load_box', auxKey: 'maintLight', wireId: '+143', warm: true, regions: ['overview', 'dc110_load'] },
     { id: 'LOAD_FHQ', label: 'FHQ 铁科院防滑器', x: 735.5, y: 658.1, w: 15.6, h: 11.0, kind: 'load_box', auxKey: 'fhq', wireId: '+115', regions: ['overview', 'dc110_load'] },
     { id: 'FHQ_PRESS_SW', label: '压力开关 (FK/FD)', x: 683.6, y: 743.2, w: 15.6, h: 5.1, kind: 'load_box', auxKey: 'fhq', wireId: '+115', regions: ['overview', 'dc110_load'] },
@@ -575,6 +578,18 @@
     { id: 'FT23', label: 'FT23 预热2-1超温保护', x: 1054, y: 66, w: 19, h: 17, kind: 'prot_sw', sig: 'ft23_ok', wireId: 'HVAC_FT23_OT', regions: ['overview', 'dc24'] },
     { id: 'FP22', label: 'FP22 压机2-2高低压开关', x: 1075, y: 66, w: 19, h: 17, kind: 'prot_sw', sig: 'fp22_ok', wireId: 'HVAC_LP4_LEAK', regions: ['overview', 'dc24'] },
     { id: 'FP21', label: 'FP21 压机2-1高低压开关', x: 1097, y: 66, w: 19, h: 17, kind: 'prot_sw', sig: 'fp21_ok', wireId: 'HVAC_HP3_DIRTY', regions: ['overview', 'dc24'] },
+    // PLC1 左侧与右下热继电器故障触点 (可点击直接注入故障)
+    { id: 'FR24_IN', label: '531 FR24 2号冷凝风机热继故障触点', x: 939.2, y: 209.0, w: 6.2, h: 4.8, kind: 'prot_sw', sig: 'fr24_ok', wireId: 'FR24_NC', regions: ['overview', 'dc24'] },
+    { id: 'FR14_IN', label: '530 FR14 1号冷凝风机热继故障触点', x: 939.2, y: 214.9, w: 6.2, h: 4.8, kind: 'prot_sw', sig: 'fr14_ok', wireId: 'FR14_NC', regions: ['overview', 'dc24'] },
+    { id: 'FR22_FB', label: '511 FR22 2号强风热继故障触点', x: 1019.0, y: 449.3, w: 7.2, h: 5.0, kind: 'prot_sw', sig: 'fr22_ok', wireId: 'FR22_NC', regions: ['overview', 'dc24'] },
+    { id: 'FR12_FB', label: '510 FR12 1号强风热继故障触点', x: 1019.0, y: 456.3, w: 7.2, h: 5.0, kind: 'prot_sw', sig: 'fr12_ok', wireId: 'FR12_NC', regions: ['overview', 'dc24'] },
+    { id: 'FR21_FB', label: '509 FR21 2号弱风热继故障触点', x: 1019.0, y: 463.6, w: 7.2, h: 5.0, kind: 'prot_sw', sig: 'fr21_ok', wireId: 'FR21_NC', regions: ['overview', 'dc24'] },
+    { id: 'FR11_FB', label: '508 FR11 1号弱风热继故障触点', x: 1019.0, y: 470.5, w: 7.2, h: 5.0, kind: 'prot_sw', sig: 'fr11_ok', wireId: 'FR11_NC', regions: ['overview', 'dc24'] },
+    // PLC1 右侧梯形图压力/超温保护开关块
+    { id: 'LAD_FP2', label: 'FP21/FP22 机组2高低压开关', x: 1033.6, y: 337.3, w: 8.0, h: 13.8, kind: 'prot_sw', sig: 'fp21_ok', wireId: 'HVAC_HP3_DIRTY', regions: ['overview', 'dc24'] },
+    { id: 'LAD_FT2', label: 'FT23/FT24 机组2超温开关', x: 1033.7, y: 359.2, w: 7.9, h: 13.4, kind: 'prot_sw', sig: 'ft23_ok', wireId: 'HVAC_FT23_OT', regions: ['overview', 'dc24'] },
+    { id: 'LAD_FP1', label: 'FP11/FP12 机组1高低压开关', x: 1033.6, y: 409.9, w: 8.8, h: 13.8, kind: 'prot_sw', sig: 'fp11_ok', wireId: 'HVAC_HP1_DIRTY', regions: ['overview', 'dc24'] },
+    { id: 'LAD_FT1', label: 'FT13/FT14 机组1超温开关', x: 1033.8, y: 425.0, w: 8.6, h: 13.2, kind: 'prot_sw', sig: 'ft13_ok', wireId: 'HVAC_FT13_OT', regions: ['overview', 'dc24'] },
 
     // ==================== 2 个图上可直接点击按钮 SB1 / SB3 ====================
     { id: 'SB1', label: 'SB1 绝缘自检按钮', x: 378, y: 56, w: 12, h: 11, kind: 'pushbtn', sig: 'insulTest', action: 'sb1:toggle', regions: ['overview', 'dc600'] },
@@ -590,7 +605,7 @@
     { id: 'COIL_KA4', label: 'KA4 试验冷继电器', x: 760.0, y: 100.0, w: 9.4, h: 5.1, kind: 'coil', sig: 'ka4On', regions: ['overview', 'dc110_ctrl', 'dc24'] },
     { id: 'COIL_KM8', label: 'KM8 客室电热I接触器', x: 1094.8, y: 289.5, w: 2.8, h: 4.5, kind: 'coil', sig: 'km8', warm: true, wireId: 'DR15_OPEN', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM9', label: 'KM9 客室电热II接触器', x: 1094.8, y: 296.6, w: 2.8, h: 4.6, kind: 'coil', sig: 'km9', warm: true, wireId: 'DR16_OPEN', regions: ['overview', 'dc24'] },
-    { id: 'COIL_KA9', label: 'KA9 电热II辅助', x: 1096.3, y: 309.5, w: 2.8, h: 4.5, kind: 'coil', sig: 'km9', warm: true, regions: ['overview', 'dc24'] },
+    { id: 'COIL_KA9', label: 'KA9 电热II辅助', x: 1095.3, y: 309.5, w: 2.8, h: 4.2, kind: 'coil', sig: 'km9', warm: true, regions: ['overview', 'dc24'] },
     { id: 'COIL_KM24', label: 'KM24 冷凝风机24', x: 1096.3, y: 318.2, w: 2.8, h: 4.2, kind: 'coil', sig: 'km24', wireId: 'FR24_NC', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM22', label: 'KM22 强风2', x: 1096.3, y: 325.6, w: 2.8, h: 4.3, kind: 'coil', sig: 'km22', wireId: 'FR22_NC', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM21', label: 'KM21 弱风2', x: 1096.3, y: 333.3, w: 2.8, h: 4.3, kind: 'coil', sig: 'km21', wireId: 'FR21_NC', regions: ['overview', 'dc24'] },
@@ -598,7 +613,16 @@
     { id: 'COIL_KM26', label: 'KM26 制冷2-1', x: 1096.3, y: 347.6, w: 2.8, h: 4.3, kind: 'coil', sig: 'km26', wireId: 'U26', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM29', label: 'KM29 制暖2-2', x: 1096.3, y: 361.7, w: 2.8, h: 4.3, kind: 'coil', sig: 'km29', warm: true, wireId: 'U29', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM28', label: 'KM28 制暖2-1', x: 1096.3, y: 369.3, w: 2.8, h: 4.2, kind: 'coil', sig: 'km28', warm: true, wireId: 'U28', regions: ['overview', 'dc24'] },
-    { id: 'COIL_KA8', label: 'KA8 电热I辅助', x: 1096.3, y: 376.5, w: 2.8, h: 4.2, kind: 'coil', sig: 'km8', warm: true, regions: ['overview', 'dc24'] },
+    { id: 'COIL_KA8', label: 'KA8 电热I辅助', x: 1093.1, y: 376.5, w: 2.5, h: 4.2, kind: 'coil', sig: 'km8', warm: true, regions: ['overview', 'dc24'] },
+    // KA11~KA24 故障锁存继电器线圈
+    { id: 'COIL_KA22', label: 'KA22 制冷2-2故障锁存', x: 1050.1, y: 312.8, w: 2.8, h: 4.2, kind: 'coil', sig: 'ka22Fault', wireId: 'HVAC_LP4_LEAK', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KA21', label: 'KA21 制冷2-1故障锁存', x: 1064.0, y: 351.6, w: 2.8, h: 4.2, kind: 'coil', sig: 'ka21Fault', wireId: 'HVAC_LP3_LEAK', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KA24', label: 'KA24 制暖2-2故障锁存', x: 1047.1, y: 355.9, w: 2.8, h: 4.2, kind: 'coil', sig: 'ka24Fault', wireId: 'HVAC_FT24_OT', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KA23', label: 'KA23 制暖2-1故障锁存', x: 1059.8, y: 373.1, w: 2.8, h: 4.2, kind: 'coil', sig: 'ka23Fault', wireId: 'HVAC_FT23_OT', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KA12', label: 'KA12 制冷1-2故障锁存', x: 1056.4, y: 395.9, w: 2.7, h: 4.3, kind: 'coil', sig: 'ka12Fault', wireId: 'HVAC_LP2_LEAK', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KA11', label: 'KA11 制冷1-1故障锁存', x: 1040.5, y: 399.8, w: 2.8, h: 4.3, kind: 'coil', sig: 'ka11Fault', wireId: 'HVAC_LP1_LEAK', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KA14', label: 'KA14 制暖1-2故障锁存', x: 1058.5, y: 439.4, w: 2.7, h: 4.2, kind: 'coil', sig: 'ka14Fault', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KA13', label: 'KA13 制暖1-1故障锁存', x: 1040.0, y: 443.2, w: 2.8, h: 4.3, kind: 'coil', sig: 'ka13Fault', wireId: 'HVAC_FT13_OT', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM14', label: 'KM14 冷凝风机14', x: 1096.3, y: 383.9, w: 2.8, h: 4.3, kind: 'coil', sig: 'km14', wireId: 'FR14_NC', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM12', label: 'KM12 强风1', x: 1096.3, y: 391.5, w: 2.8, h: 4.2, kind: 'coil', sig: 'km12', wireId: 'FR12_NC', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM11', label: 'KM11 弱风1', x: 1096.3, y: 406.3, w: 2.8, h: 4.3, kind: 'coil', sig: 'km11', wireId: 'FR11_NC', regions: ['overview', 'dc24'] },
@@ -748,19 +772,45 @@
   });
   addSig('pt100Ok', [[991.1, 70.0], [991.1, 82.2]], '#2dd4bf', R_PLC, 'ST PT100引线', 'PT100_WA', 0.95);
 
-  // 4) PLC1 左侧全部数字量输入 (IN 07CH / IN 06CH) + 全部 16 路模拟量 + ST + ±24V
-  addSig('plcAlive', [[921.6, 157.5], [921.6, 279.1]], '#ef4444', R_PLC, 'PLC1 +24V输入公共线', '+24V', 1.05);
-  [['in_576', 157.5, '576 逆变器减载', '#f59e0b'], ['in_575', 163.8, '575 充电机故障', '#ef4444'], ['in_574', 169.4, '574 逆变器2故障', '#ef4444'],
-   ['in_573', 175.4, '573 逆变器1故障', '#ef4444'], ['in_572', 181.5, '572 充电机正常', '#22c55e'], ['in_571', 187.6, '571 逆变器2正常', '#22c55e'],
-   ['in_570', 193.6, '570 逆变器1正常', '#22c55e'], ['plcAlive', 200.7, '-24V COM', '#38bdf8'],
-   ['in_531', 211.5, '531 2号冷凝故障', '#ef4444'], ['in_530', 217.4, '530 1号冷凝故障', '#ef4444'],
-   ['in_529', 223.8, '529 制冷2-2故障', '#ef4444'], ['in_528', 229.9, '528 制冷2-1故障', '#ef4444'],
-   ['in_527', 236.1, '527 制冷1-2故障', '#ef4444'], ['in_526', 242.2, '526 制冷1-1故障', '#ef4444'],
-   ['in_524', 254.9, '524 紧急断电SB3', '#ef4444'], ['in_523', 261.0, '523 自动供电', '#22c55e'],
-   ['in_522', 266.6, '522 II路供电', '#22c55e'], ['in_521', 272.5, '521 I路供电', '#22c55e'],
-   ['plcAlive', 286.5, '-24V', '#38bdf8']]
-    .forEach(function (it) { addSig(it[0], [[921.6, it[1]], [960.4, it[1]]], it[3], R_PLC, it[2], null, 0.95); });
-  addSig('in_520', [[938.5, 279.2], [960.4, 279.2]], '#38bdf8', R_PLC, '520 空调自动', null, 0.95);
+  // 4) PLC1 左侧全部数字量输入 (IN 07CH / IN 06CH，精确在触点处分段!) + 全部 16 路模拟量 + ST + ±24V
+  addSig('plcAlive', [[921.6, 121.9], [921.6, 193.6]], '#ef4444', R_PLC, 'PLC1 +24V输入公共线(上)', '+24V', 1.05);
+  addSig('plcAlive', [[921.6, 208.5], [921.6, 279.1]], '#ef4444', R_PLC, 'PLC1 +24V输入公共线(下)', '+24V', 1.05);
+  [
+    ['in_576', 157.5, 940.0, 944.4, '576 逆变器减载', '#f59e0b', null],
+    ['in_575', 163.8, 940.0, 944.4, '575 充电机故障', '#ef4444', null],
+    ['in_574', 169.4, 940.7, 945.6, '574 逆变器2故障', '#ef4444', null],
+    ['in_573', 175.4, 940.7, 945.6, '573 逆变器1故障', '#ef4444', null],
+    ['in_572', 181.5, 940.7, 945.6, '572 充电机正常', '#22c55e', null],
+    ['in_571', 187.6, 940.7, 945.6, '571 逆变器2正常', '#22c55e', null],
+    ['in_570', 193.6, 940.7, 945.6, '570 逆变器1正常', '#22c55e', null],
+    ['in_531', 211.5, 940.0, 944.5, '531 2号冷凝故障', '#ef4444', 'FR24_NC'],
+    ['in_530', 217.4, 940.0, 944.5, '530 1号冷凝故障', '#ef4444', 'FR14_NC'],
+    ['in_529', 223.8, 940.0, 944.5, '529 制冷2-2故障', '#ef4444', 'HVAC_LP4_LEAK'],
+    ['in_528', 229.9, 939.9, 944.3, '528 制冷2-1故障', '#ef4444', 'HVAC_LP3_LEAK'],
+    ['in_527', 236.1, 940.0, 944.5, '527 制冷1-2故障', '#ef4444', 'HVAC_LP2_LEAK'],
+    ['in_526', 242.2, 940.0, 944.5, '526 制冷1-1故障', '#ef4444', 'HVAC_LP1_LEAK'],
+    ['in_524', 254.9, 938.0, 942.8, '524 紧急断电SB3', '#ef4444', null],
+    ['in_523', 261.0, 927.7, 938.5, '523 自动供电', '#22c55e', null],
+    ['in_522', 266.6, 940.0, 945.6, '522 II路供电', '#22c55e', null],
+    ['in_521', 272.5, 940.0, 945.6, '521 I路供电', '#22c55e', 'KM1_AUX_FB'],
+    ['in_520', 279.2, 927.8, 938.5, '520 空调自动', '#38bdf8', null]
+  ].forEach(function (it) {
+    addSig('plcAlive', [[921.6, it[1]], [it[2], it[1]]], '#ef4444', R_PLC, '+24V→' + it[4], null, 0.9);
+    addSig(it[0], [[it[3], it[1]], [960.4, it[1]]], it[5], R_PLC, it[4], it[6], 0.95);
+  });
+  addSig('plcAlive', [[924.8, 200.7], [960.4, 200.7]], '#38bdf8', R_PLC, '-24V COM', null, 0.95);
+  addSig('plcAlive', [[924.8, 286.5], [960.4, 286.5]], '#38bdf8', R_PLC, '-24V', null, 0.95);
+  // KA24/KA23/KA14/KA13 并联故障输入支路
+  [
+    ['ka24Fault', 227.0, 223.7, 'KA24→529'],
+    ['ka23Fault', 233.1, 229.8, 'KA23→528'],
+    ['ka14Fault', 239.4, 236.1, 'KA14→527'],
+    ['ka13Fault', 245.6, 242.3, 'KA13→526']
+  ].forEach(function (br) {
+    addSig('plcAlive', [[921.7, br[1]], [932.3, br[1]]], '#ef4444', R_PLC, '+24V→' + br[3], null, 0.85);
+    addSig(br[0], [[935.0, br[1]], [948.7, br[1]]], '#ef4444', R_PLC, br[3], null, 0.85);
+    addSig(br[0], [[948.7, br[2]], [948.7, br[1]]], '#ef4444', R_PLC, br[3], null, 0.85);
+  });
   // AGND + 16 路模拟量 A16..A1
   addSig('dc12Ok', [[951.2, 294.5], [951.2, 494.3]], '#a78bfa', R_PLC, 'AGND 模拟量参考', 'AGND', 0.9, true);
   [['a16', 309.5, 'A16 逆变2 V2-W2'], ['a15', 322.2, 'A15 逆变2 U2-V2'], ['a14', 334.5, 'A14 逆变1 V1-W1'], ['a13', 346.7, 'A13 逆变1 U1-V1'],
@@ -787,9 +837,11 @@
   // 梯形图公共母线 401 (左) 与 -112 (右)
   addSig('hw_401', [[1016.0, 306.0], [1016.0, 444.4]], '#f59e0b', R_PLC, '401 PLC输出公共线', null, 1.0);
   addSig('hvacCtrlOk', [[1107.9, 274.7], [1107.9, 445.3]], '#38bdf8', R_PLC, '-112 接触器线圈负母线', '-112', 1.05);
-  // 客室电热 I/II 线圈支路 KM8/KM9
-  addSig('km8', [[1070.7, 291.8], [1107.8, 291.8]], '#fb923c', R_PLC, 'KM8 客室电热I', 'DR15_OPEN', 1.0);
-  addSig('km9', [[1070.8, 298.9], [1107.8, 298.9]], '#fb923c', R_PLC, 'KM9 客室电热II', 'DR16_OPEN', 1.0);
+  // 客室电热 I/II 线圈支路 KM8/KM9 (精确在 KA8/KA9 触点处分段)
+  addSig('hvacCtrlOk', [[1070.7, 291.8], [1080.5, 291.8]], '#ef4444', R_PLC, '+112→KA8', '+112', 0.95);
+  addSig('km8', [[1085.3, 291.8], [1107.8, 291.8]], '#fb923c', R_PLC, 'KM8 客室电热I', 'DR15_OPEN', 1.0);
+  addSig('hvacCtrlOk', [[1070.8, 298.9], [1080.6, 298.9]], '#ef4444', R_PLC, '+112→KA9', '+112', 0.95);
+  addSig('km9', [[1084.9, 298.9], [1107.8, 298.9]], '#fb923c', R_PLC, 'KM9 客室电热II', 'DR16_OPEN', 1.0);
   // 全 16 条空调接触器梯形图支路
   [['km9', 311.9, '567→KA9 电热II', '#fb923c'], ['km24', 320.3, '566→KM24 冷凝风机24', '#22c55e'],
    ['km22', 327.8, '565→KM22 强风2', '#22c55e'], ['km21', 335.5, '564→KM21 弱风2', '#22c55e'],
@@ -800,12 +852,68 @@
    ['km17', 415.4, '287→KM17 制冷1-2', '#22c55e'], ['km16', 422.5, '187→KM16 制冷1-1', '#22c55e'],
    ['km19', 430.0, '43→KM19 制暖1-2', '#fb923c'], ['km18', 437.1, '63→KM18 制暖1-1', '#fb923c']]
     .forEach(function (it) { addSig(it[0], [[1006.3, it[1]], [1107.8, it[1]]], it[3], R_PLC, it[2], null, 0.95); });
-  // 底部 12 路运行/故障反馈输入 511..500
-  [['fb_511', 451.9, '511 FR22 2号强风故障'], ['fb_510', 458.9, '510 FR12 1号强风故障'], ['fb_509', 466.2, '509 FR21 2号弱风故障'],
-   ['fb_508', 473.1, '508 FR11 1号弱风故障'], ['fb_507', 480.7, '507 KM27 制冷2-2运行'], ['fb_506', 488.0, '506 KM26 制冷2-1运行'],
-   ['fb_505', 495.1, '505 KM17 制冷1-2运行'], ['fb_504', 502.7, '504 KM16 制冷1-1运行'], ['fb_503', 509.6, '503 KM29 制暖2-2运行'],
-   ['fb_502', 516.9, '502 KM28 制暖2-1运行'], ['fb_501', 524.1, '501 KM19 制暖1-2运行'], ['fb_500', 531.7, '500 KM18 制暖1-1运行']]
-    .forEach(function (it) { addSig(it[0], [[1006.4, it[1]], [1035.1, it[1]]], '#22c55e', R_PLC, it[2], null, 0.95); });
+  // KA11~KA24 故障锁存支路 (精确 PDF 坐标)
+  [
+    ['ka22Fault', [[1021.7, 315.0], [1021.7, 342.6]], 'KA22 锁存'],
+    ['ka22Fault', [[1021.7, 315.0], [1050.1, 315.0]], 'KA22 锁存'],
+    ['ka22Fault', [[1053.0, 315.0], [1084.0, 315.0]], 'KA22 锁存'],
+    ['ka22Fault', [[1080.2, 315.0], [1080.2, 342.6]], 'KA22 锁存'],
+    ['ka22Fault', [[1088.0, 314.6], [1107.8, 314.6]], 'KA22→-112'],
+    ['ka21Fault', [[1021.7, 349.8], [1021.7, 353.7]], 'KA21 锁存'],
+    ['ka21Fault', [[1021.7, 353.8], [1064.0, 353.8]], 'KA21 锁存'],
+    ['ka21Fault', [[1066.9, 353.9], [1084.0, 353.9]], 'KA21 锁存'],
+    ['ka21Fault', [[1080.2, 349.8], [1080.2, 353.7]], 'KA21 锁存'],
+    ['ka21Fault', [[1088.0, 353.4], [1107.8, 353.4]], 'KA21→-112'],
+    ['ka24Fault', [[1021.7, 358.0], [1021.7, 363.8]], 'KA24 锁存'],
+    ['ka24Fault', [[1021.7, 358.1], [1047.1, 358.1]], 'KA24 锁存'],
+    ['ka24Fault', [[1050.0, 358.0], [1084.1, 358.0]], 'KA24 锁存'],
+    ['ka24Fault', [[1080.2, 358.0], [1080.2, 363.7]], 'KA24 锁存'],
+    ['ka24Fault', [[1088.0, 358.1], [1107.8, 358.1]], 'KA24→-112'],
+    ['ka23Fault', [[1021.7, 371.5], [1021.7, 375.2]], 'KA23 锁存'],
+    ['ka23Fault', [[1021.7, 375.2], [1059.8, 375.2]], 'KA23 锁存'],
+    ['ka23Fault', [[1062.7, 375.2], [1084.1, 375.2]], 'KA23 锁存'],
+    ['ka23Fault', [[1080.2, 371.5], [1080.2, 375.2]], 'KA23 锁存'],
+    ['ka23Fault', [[1088.0, 375.2], [1107.8, 375.2]], 'KA23→-112'],
+    ['ka12Fault', [[1021.7, 398.1], [1021.7, 415.3]], 'KA12 锁存'],
+    ['ka12Fault', [[1021.8, 398.1], [1056.4, 398.1]], 'KA12 锁存'],
+    ['ka12Fault', [[1059.1, 398.1], [1084.6, 398.1]], 'KA12 锁存'],
+    ['ka12Fault', [[1081.9, 398.1], [1081.9, 415.3]], 'KA12 锁存'],
+    ['ka12Fault', [[1088.0, 398.1], [1107.8, 398.1]], 'KA12→-112'],
+    ['ka11Fault', [[1024.4, 402.0], [1024.4, 422.5]], 'KA11 锁存'],
+    ['ka11Fault', [[1024.5, 402.0], [1040.6, 402.0]], 'KA11 锁存'],
+    ['ka11Fault', [[1043.3, 402.0], [1084.5, 402.0]], 'KA11 锁存'],
+    ['ka11Fault', [[1080.1, 402.0], [1080.1, 422.5]], 'KA11 锁存'],
+    ['ka11Fault', [[1088.0, 402.0], [1107.8, 402.0]], 'KA11→-112'],
+    ['ka14Fault', [[1024.4, 430.0], [1024.4, 441.4]], 'KA14 锁存'],
+    ['ka14Fault', [[1024.4, 441.5], [1058.4, 441.5]], 'KA14 锁存'],
+    ['ka14Fault', [[1061.2, 441.5], [1087.4, 441.5]], 'KA14 锁存'],
+    ['ka14Fault', [[1077.8, 429.9], [1077.8, 441.4]], 'KA14 锁存'],
+    ['ka14Fault', [[1089.8, 441.5], [1107.8, 441.5]], 'KA14→-112'],
+    ['ka13Fault', [[1021.7, 437.1], [1021.7, 445.3]], 'KA13 锁存'],
+    ['ka13Fault', [[1021.8, 445.4], [1040.0, 445.4]], 'KA13 锁存'],
+    ['ka13Fault', [[1042.8, 445.4], [1084.3, 445.4]], 'KA13 锁存'],
+    ['ka13Fault', [[1080.2, 437.1], [1080.2, 445.3]], 'KA13 锁存'],
+    ['ka13Fault', [[1088.0, 445.4], [1107.8, 445.4]], 'KA13→-112']
+  ].forEach(function (it) { addSig(it[0], it[1], '#ef4444', R_PLC, it[2], null, 0.85); });
+  // 底部 12 路运行/故障反馈输入 511..500 (精确在触点处分段 + +24V 垂直公共线)
+  addSig('plcAlive', [[1035.1, 451.9], [1035.1, 540.3]], '#ef4444', R_PLC, 'PLC1 +24V 反馈公共线', '+24V', 1.05);
+  [
+    ['fb_511', 451.9, 1020.1, 1025.0, '511 FR22 2号强风故障', 'FR22_NC'],
+    ['fb_510', 458.9, 1020.1, 1025.0, '510 FR12 1号强风故障', 'FR12_NC'],
+    ['fb_509', 466.2, 1020.1, 1025.0, '509 FR21 2号弱风故障', 'FR21_NC'],
+    ['fb_508', 473.1, 1020.1, 1025.0, '508 FR11 1号弱风故障', 'FR11_NC'],
+    ['fb_507', 480.7, 1020.1, 1025.0, '507 KM27 制冷2-2运行', 'U27'],
+    ['fb_506', 488.0, 1020.0, 1025.5, '506 KM26 制冷2-1运行', 'U26'],
+    ['fb_505', 495.1, 1019.6, 1024.6, '505 KM17 制冷1-2运行', 'U17'],
+    ['fb_504', 502.7, 1020.1, 1025.0, '504 KM16 制冷1-1运行', 'U16'],
+    ['fb_503', 509.6, 1020.1, 1025.0, '503 KM29 制暖2-2运行', 'U29'],
+    ['fb_502', 516.9, 1020.1, 1025.0, '502 KM28 制暖2-1运行', 'U28'],
+    ['fb_501', 524.1, 1020.1, 1025.0, '501 KM19 制暖1-2运行', 'U19'],
+    ['fb_500', 531.7, 1020.1, 1025.5, '500 KM18 制暖1-1运行', 'U18']
+  ].forEach(function (it) {
+    addSig(it[0], [[1006.4, it[1]], [it[2], it[1]]], '#22c55e', R_PLC, it[4], it[5], 0.95);
+    addSig('plcAlive', [[it[3], it[1]], [1035.1, it[1]]], '#ef4444', R_PLC, '+24V→' + it[4], null, 0.9);
+  });
   addSig('plcAlive', [[1006.3, 538.9], [1020.0, 538.9]], '#38bdf8', R_PLC, 'PLC1 -24V', '-24V', 1.0);
 
   // 6) HL1~HL6 指示灯箱完整供电干线与支路 (6D，精确 y=453.5) + KM11/12/21/22 并联桥接
@@ -855,6 +963,9 @@
   var R_LOAD = ['overview', 'dc110_load'];
   addSig('main113Ok', [[573.9, 624.1], [573.9, 685.7]], '#ef4444', R_LOAD, '+113 照明控制箱供电', '+113', 1.05);
   addSig('main113Ok', [[573.9, 693.4], [573.9, 726.2]], '#ef4444', R_LOAD, '+113 照明控制箱供电', '+113', 1.05);
+  addSig('main113Ok', [[574.0, 715.8], [579.0, 715.8]], '#ef4444', R_LOAD, '+113→SA4(1)', '+113', 0.95);
+  addSig('main113Ok', [[574.0, 721.0], [579.0, 721.0]], '#ef4444', R_LOAD, '+113→SA4(3)', '+113', 0.95);
+  addSig('main113Ok', [[574.0, 726.2], [579.0, 726.2]], '#ef4444', R_LOAD, '+113→SA4(5)', '+113', 0.95);
   addSig('km5Coil', [[580.1, 715.8], [601.3, 715.8]], '#fb923c', R_LOAD, 'SA4 半灯→+105', null, 0.95);
   addSig('km6Coil', [[580.1, 721.0], [606.3, 721.0]], '#fb923c', R_LOAD, 'SA4 全灯→+106', null, 0.95);
   addSig('km7Coil', [[580.2, 726.3], [611.3, 726.3]], '#fb923c', R_LOAD, 'SA4→+107 (KM7)', null, 0.95);

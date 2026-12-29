@@ -1003,6 +1003,7 @@
     var dy2OutOk = !!(dy2InOk && brOn('FU11') && !isOpen(state, 'FU11_FUSE') && !isOpen(state, '+48V1') && !isOpen(state, '-48V'));
     var dy3InOk = !!(main113Ok && brOn('FU24') && !isOpen(state, 'FU24_FUSE') && !isOpen(state, '+158'));
     var dy3OutOk = !!(dy3InOk && brOn('FU25') && !isOpen(state, 'FU25_FUSE') && !isOpen(state, '+48V3') && !isOpen(state, '-48V1'));
+    var km7Energized = !!(main113Ok && ctrl111NegOk && (sa4.half || !dc600BusOk));
     var dcAux = {
       cdqCtrl: cdqCtrlOk,
       nbqCtrl: nbqCtrlOk,
@@ -1027,8 +1028,8 @@
       tckz: !!(load121Ok && brOn('Q29') && !isOpen(state, '+129')),
       toiletDisp: !!(load121Ok && brOn('Q45') && !isOpen(state, '+136')),
       washLight: !!(load121Ok && brOn('Q32') && !isOpen(state, '+132')),
-      emergReady: !!(load121Ok && brOn('Q31') && !isOpen(state, '+108') && !isOpen(state, '+131')),
-      emergLight: !!(load121Ok && brOn('Q31') && !isOpen(state, '+108') && !isOpen(state, '+131') && !dc600BusOk),
+      emergReady: !!(main113Ok && ctrl111NegOk && brOn('Q31') && !isOpen(state, '+108')),
+      emergLight: !!(main113Ok && ctrl111NegOk && brOn('Q31') && !isOpen(state, '+108') && !isOpen(state, '+131') && (sa4.half || !dc600BusOk)),
       maintLight: !!(load121Ok && brOn('Q43') && !isOpen(state, '+143')),
       fhq: !!(bus110PosOk && bus110NegOk && brOn('FU13') && brOn('FU14') && !isOpen(state, '+115') && !isOpen(state, '-115')),
       sideLight: !!(load121Ok && brOn('Q12') && !isOpen(state, '+117A'))
@@ -1264,7 +1265,7 @@
         vLabel = energized ? effective110V.toFixed(1) + 'V' : (isOpen(state, '-140') ? '浮空110V!' : '0V');
         danger = isOpen(state, '-140');
       } else if (w.id === '+108') {
-        energized = load121Ok && brOn('Q31') && !isOpen(state, '+108');
+        energized = main113Ok && ctrl111NegOk && brOn('Q31') && !isOpen(state, '+108');
         vLabel = energized ? effective110V.toFixed(1) + 'V' : '0V';
       } else if (w.id === '+131') {
         energized = dcAux.emergLight;
@@ -1491,9 +1492,9 @@
       in_530: (plcAlive && fr14Open) ? 'fault' : false,
       in_531: (plcAlive && fr24Open) ? 'fault' : false,
       in_526: (plcAlive && (comp11Fault || fp11Tripped || ft13Open)) ? 'fault' : false,
-      in_527: (plcAlive && fp12Tripped) ? 'fault' : false,
+      in_527: (plcAlive && (fp12Tripped || ft14Open || isOpen(state, 'U17'))) ? 'fault' : false,
       in_528: (plcAlive && (comp21Fault || fp21Tripped || ft23Open)) ? 'fault' : false,
-      in_529: (plcAlive && fp22Tripped) ? 'fault' : false,
+      in_529: (plcAlive && (fp22Tripped || ft24Open || isOpen(state, 'U27'))) ? 'fault' : false,
       in_520: !!(plcAlive && ctrl.sa2 === 'auto'),
       in_521: !!(plcAlive && km1On && !km1AuxFbOpen),
       in_522: !!(plcAlive && km2On),
@@ -1564,11 +1565,27 @@
       fp11_ok: fp11Tripped ? 'fault' : true,
       fp12_ok: fp12Tripped ? 'fault' : true,
       ft13_ok: ft13Open ? 'fault' : true,
-      ft14_ok: true,
+      ft14_ok: ft14Open ? 'fault' : true,
       fp21_ok: fp21Tripped ? 'fault' : true,
       fp22_ok: fp22Tripped ? 'fault' : true,
       ft23_ok: ft23Open ? 'fault' : true,
-      ft24_ok: true,
+      ft24_ok: ft24Open ? 'fault' : true,
+      // 热继电器触点状态 (正常true, 故障动作fault)
+      fr11_ok: fr11Open ? 'fault' : true,
+      fr12_ok: fr12Open ? 'fault' : true,
+      fr21_ok: fr21Open ? 'fault' : true,
+      fr22_ok: fr22Open ? 'fault' : true,
+      fr14_ok: fr14Open ? 'fault' : true,
+      fr24_ok: fr24Open ? 'fault' : true,
+      // KA11~KA24 故障锁存继电器
+      ka11Fault: (hvacCtrlAlive && (comp11Fault || fp11Tripped)) ? 'fault' : false,
+      ka12Fault: (hvacCtrlAlive && (fp12Tripped || isOpen(state, 'U17'))) ? 'fault' : false,
+      ka13Fault: (hvacCtrlAlive && ft13Open) ? 'fault' : false,
+      ka14Fault: (hvacCtrlAlive && ft14Open) ? 'fault' : false,
+      ka21Fault: (hvacCtrlAlive && (comp21Fault || fp21Tripped)) ? 'fault' : false,
+      ka22Fault: (hvacCtrlAlive && (fp22Tripped || isOpen(state, 'U27'))) ? 'fault' : false,
+      ka23Fault: (hvacCtrlAlive && ft23Open) ? 'fault' : false,
+      ka24Fault: (hvacCtrlAlive && ft24Open) ? 'fault' : false,
       // HL1~HL6 灯支路
       hl1_green: hl.HL1 === 'green',
       hl1_red: hl.HL1 === 'red' ? 'fault' : false,
@@ -1584,7 +1601,7 @@
       // Row E 照明/防滑器/辅助电源/左侧继电器/列车网补充信号
       km5Coil: !!(main113Ok && ctrl111NegOk && sa4.half),
       km6Coil: !!(main113Ok && ctrl111NegOk && sa4.full),
-      km7Coil: !!(main113Ok && ctrl111NegOk && !dc600BusOk),
+      km7Coil: km7Energized,
       emergLight: !!dcAux.emergLight,
       halfLight: !!halfLightOn,
       fullLight: !!fullLightOn,
