@@ -37,7 +37,7 @@
       </section>
 
       <section class="card">
-        <div class="card-title">转换开关与按钮 <small>SA1 / SA2 / SA4</small></div>
+        <div class="card-title">转换开关与按钮 <small>SA1–SA4</small></div>
         <div class="ctrl-group">
           <div class="ctrl-label"><span>SA1 供电选择</span></div>
           <div class="seg-group">
@@ -54,6 +54,13 @@
             <button type="button" class="seg-btn" data-sa2="stop">停止</button>
             <button type="button" class="seg-btn" data-sa2="auto">自动</button>
             <button type="button" class="seg-btn" data-sa2="test_cool">试冷</button>
+          </div>
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-label"><span>SA3 列车网线</span></div>
+          <div class="seg-group">
+            <button type="button" class="seg-btn" data-sa3="line1">网线I路</button>
+            <button type="button" class="seg-btn" data-sa3="line2">网线II路</button>
           </div>
         </div>
         <div class="ctrl-group">
@@ -194,6 +201,7 @@
           <button type="button" class="wf-chip" data-filter="negative">负线-</button>
           <button type="button" class="wf-chip" data-filter="breaker_fault">空开</button>
           <button type="button" class="wf-chip" data-filter="contactor_fault">触点/保险</button>
+          <button type="button" class="wf-chip" data-filter="sensor_fault">传感器</button>
           <button type="button" class="wf-chip" data-filter="hvac_mech">制冷/机械</button>
         </div>
         <div id="wire-dir-list" class="wire-dir-list"></div>

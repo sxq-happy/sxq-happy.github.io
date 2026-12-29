@@ -42,6 +42,7 @@
       controls: {
         sa1: 'auto',          // auto | stop1 | test1 | stop2 | test2
         sa2: 'auto',          // test_heat | stop | auto | test_cool
+        sa3: 'line1',         // line1 | line2
         sa4: 'full',          // off | half | full
         sb1: false,           // 绝缘测试按钮
         sb2: false,           // 供电请求按钮
@@ -104,6 +105,31 @@
     return list[0];
   }
 
+  function evalContact(state, id, isNC, activeCmd, isMain) {
+    var f = getFault(state, id);
+    if (!f) {
+      return { mode: 'normal', closed: isNC ? !activeCmd : !!activeCmd, r: 0.1, highR: false, welded: false, opened: false };
+    }
+    if (f.type === 'open') {
+      return { mode: 'open', closed: false, r: Infinity, highR: false, welded: false, opened: true };
+    }
+    if (f.type === 'high_r') {
+      var r = typeof f.resistance === 'number' ? f.resistance : 100;
+      var dropped = isMain ? (r >= 50) : (r > 150);
+      return { mode: 'high_r', closed: dropped ? false : (isNC ? !activeCmd : !!activeCmd), r: r, highR: true, welded: false, opened: dropped };
+    }
+    if (f.type === 'short') {
+      return { mode: 'short', closed: true, r: 0.05, highR: false, welded: true, opened: false };
+    }
+    return { mode: f.type, closed: false, r: Infinity, highR: false, welded: false, opened: true };
+  }
+
+  function evalSensor(state, id) {
+    var f = getFault(state, id);
+    if (!f) return null;
+    return { mode: f.type, r: typeof f.resistance === 'number' ? f.resistance : 100 };
+  }
+
   /**
    * 核心仿真求解函数 (纯函数，不修改输入state，除了将短路的断路器标记在结果trippedList中)
    */
@@ -111,6 +137,7 @@
     var ctrl = state.controls;
     var sa1 = findSA(data.SA1_POSITIONS, ctrl.sa1);
     var sa2 = findSA(data.SA2_POSITIONS, ctrl.sa2);
+    var sa3 = findSA(data.SA3_POSITIONS, ctrl.sa3 || 'line1');
     var sa4 = findSA(data.SA4_POSITIONS, ctrl.sa4);
 
     var alarms = [];
@@ -133,6 +160,7 @@
       effTripped[bk] = !!state.breakers[bk].tripped;
     });
     data.WIRES.forEach(function (w) {
+      if (w.contactMode || w.type === 'sensor_fault') return; // 触点粘连与传感器满量程误报不触发 Q19 短路跳闸
       if (isShort(state, w.id)) {
         var up = w.upstream || 'Q19';
         if (effTripped.hasOwnProperty(up)) {
@@ -173,12 +201,25 @@
     var underVoltCutoff = battV < 92; // 图纸: DC90~92V断开, DC96~98V闭合
     var bus142Ok = q30On && bus110NegOk && !isOpen(state, '+110') && !isOpen(state, '+142');
     var battMainOk = bus142Ok && !underVoltCutoff;
-    var emerg110Ok = q44On && bus110NegOk && !isOpen(state, '+110'); // 原图1E: 应急旁路 Q44(常分) -> +113
-    var load121Ok = battMainOk && !isOpen(state, '+121'); // 原图: L+->Q30->+142->KM4->+121 (不经Q19!)
-    var main113Ok = (battMainOk || emerg110Ok) && !isOpen(state, '+113');
+    var q44BypassOk = !!(q44On && bus110NegOk && !isOpen(state, '+110')); // 原图1E: 应急旁路 Q44(常分) -> 顶母排越过Q30/KM4 -> +121 & +113
+    var emerg110Ok = q44BypassOk;
+    var km4Main = evalContact(state, 'KM4_MAIN', false, battMainOk, true);
+    var load121Ok = !!((km4Main.closed || q44BypassOk) && !isOpen(state, '+121')); // 原图: Q30→+142→KM4→+121 或 Q44应急旁路直供+121!
+    var main113Ok = !!((km4Main.closed || q44BypassOk || (q20On && q30On && !isOpen(state, '+110') && !underVoltCutoff)) && !isOpen(state, '+113'));
     var ctrl111PosOk = main113Ok && q19On && !bkQ19Trip && !isOpen(state, '+111');
     var ctrl111NegOk = bus110NegOk && !isOpen(state, '-111');
     var ctrl111Alive = ctrl111PosOk && ctrl111NegOk;
+
+    if (km4Main.mode === 'open') {
+      addAlarm('danger', 'KM4 欠压保护接触器主触头断开', 'KM4主触头断路/甩线，正常路径 +142→+121 中断；可闭合 Q44(40A) 应急供电旁路恢复 +121。', '2E', '排查 KM4 主触头通断或闭合 Q44 应急供电。');
+      addAffected('KM4', '欠压保护接触器', '主触头断路', 'danger');
+    } else if (km4Main.highR) {
+      addAlarm(km4Main.opened ? 'danger' : 'warn', 'KM4 主触头虚接 (' + km4Main.r + 'Ω)', 'KM4主触头接触电阻过大导致 +121 压降/发热' + (km4Main.opened ? '并失电！' : '。'), '2E', '打磨或更换 KM4 主触头。');
+      addAffected('KM4', '欠压保护接触器', '主触头虚接' + km4Main.r + 'Ω', km4Main.opened ? 'danger' : 'warn');
+    } else if (km4Main.welded && !battMainOk) {
+      addAlarm('danger', '危险：KM4 主触头短路/粘连！', '蓄电池欠压(<92V)或 Q30 断开时 KM4 主触头仍粘连闭合，失去欠压保护！', '2E', '更换粘连的 KM4 接触器。');
+      addAffected('KM4', '欠压保护接触器', '主触头粘连', 'danger');
+    }
 
     if (bkQ19Trip) {
       effTripped.Q19 = true;
@@ -200,7 +241,14 @@
     // 供电请求与允许 KM3
     var req41Ok = main113Ok && q18On && !isOpen(state, '+141');
     var vd0Open = isOpen(state, 'VD0_DIODE');
-    var km3Energized = ctrl111NegOk && ctrl.supplyAllow198 && !isOpen(state, '198A') && !vd0Open;
+    var km3CoilOk = ctrl111NegOk && ctrl.supplyAllow198 && !isOpen(state, '198A') && !vd0Open;
+    var km3Main = evalContact(state, 'KM3_MAIN', false, km3CoilOk, true);
+    var km3Energized = km3Main.closed;
+    if (km3Main.mode !== 'normal') {
+      var km3Msg = km3Main.mode === 'open' ? '断路/甩线' : (km3Main.mode === 'high_r' ? '虚接(' + km3Main.r + 'Ω)' : '短路/粘连');
+      addAlarm(km3Main.mode === 'high_r' && !km3Main.opened ? 'warn' : 'danger', 'KM3 主触头故障：' + km3Msg, '供电允许接触器 KM3 主触头异常 (' + km3Msg + ')。', '2E', '断电检查 KM3 主触头接触与粘连情况。');
+      addAffected('KM3', '供电允许接触器', '主触头' + km3Msg, 'danger');
+    }
     if (isOpen(state, '198A')) {
       addAlarm('warn', '供电允许线 198A 断开', '列车干线198供电允许信号无法送达 KM3 线圈，KM3 释放，供电允许互锁条件丢失。', '4A', '测 KM3 线圈 A1(198A) 对 -111 应为 DC110V，若为 0V 检查 39芯连接器及 VD0 二极管。');
       addAffected('KM3', '供电允许继电器', '失电释放', 'warn');
@@ -237,7 +285,32 @@
       addAffected('JK1~JK14', '霍尔传感器组', '采样失真', 'warn');
     }
 
-    // ==================== 2. DC600V 主供电与 KA10/KA20/KM1/KM2 ====================
+    // ==================== 2. DC600V 主供电与 KA10/KA20/KM1/KM2 + 传感器故障 ====================
+    var jk1F = evalSensor(state, 'JK1_FAULT');
+    var jk2F = evalSensor(state, 'JK2_FAULT');
+    var jk11F = evalSensor(state, 'JK11_FAULT');
+    var jk12F = evalSensor(state, 'JK12_FAULT');
+    var jk8F = evalSensor(state, 'JK8_FAULT');
+    var jk3F = evalSensor(state, 'JK3_FAULT');
+    var jk6F = evalSensor(state, 'JK6_FAULT');
+    var jk7F = evalSensor(state, 'JK7_FAULT');
+    var jk9F = evalSensor(state, 'JK9_FAULT');
+    var jk10F = evalSensor(state, 'JK10_FAULT');
+    var jk4F = evalSensor(state, 'JK4_FAULT');
+    var jk5F = evalSensor(state, 'JK5_FAULT');
+    var jk13F = evalSensor(state, 'JK13_FAULT');
+    var jk14F = evalSensor(state, 'JK14_FAULT');
+    var tlmkF = evalSensor(state, 'TLMK_FAULT');
+
+    function sensorLabel(sf) {
+      if (!sf) return '正常';
+      if (sf.mode === 'open') return '本体损坏/信号断线';
+      if (sf.mode === 'high_r') return '接线虚接(' + sf.r + 'Ω)';
+      if (sf.mode === 'ground') return '±12V/AGND电源不接';
+      if (sf.mode === 'short') return '输出短路/满量程误报';
+      return '异常';
+    }
+
     var l1InOk = ctrl.vLine1 > 480 && !isOpen(state, '+601') && !isOpen(state, '-601');
     var l2InOk = ctrl.vLine2 > 480 && !isOpen(state, '+602') && !isOpen(state, '-602');
     var bkQ1Neg = isOpen(state, 'BK_Q1_NEG');
@@ -245,8 +318,27 @@
     var l2PreOk = l2InOk && brOn('Q2') && !isOpen(state, '+621') && !isOpen(state, '-621');
     var fu5Open = isOpen(state, 'FU5_FUSE');
     var fu6Open = isOpen(state, 'FU6_FUSE');
-    var l1SenseOk = l1PreOk && !fu5Open;
-    var l2SenseOk = l2PreOk && !fu6Open;
+    var jk1Bad = !!(jk1F && (jk1F.mode !== 'high_r' || jk1F.r > 120));
+    var jk2Bad = !!(jk2F && (jk2F.mode !== 'high_r' || jk2F.r > 120));
+    var l1SenseOk = l1PreOk && !fu5Open && !jk1Bad;
+    var l2SenseOk = l2PreOk && !fu6Open && !jk2Bad;
+
+    if (jk1F) {
+      addAlarm(jk1F.mode === 'high_r' && !jk1Bad ? 'warn' : 'danger', 'JK1 电压传感器故障：' + sensorLabel(jk1F), 'I路电压采集通道 A1 异常 (' + sensorLabel(jk1F) + ')' + (jk1Bad ? '，自动模式下误判I路失压切向II路并点亮 HL1 红灯！' : '，读数波动失真。'), '2A', '测量 JK1 ±12V 供电与 A1 信号线通断，必要时更换 JK1。');
+      addAffected('JK1', 'I路电压传感器', sensorLabel(jk1F), jk1Bad ? 'danger' : 'warn');
+    }
+    if (jk2F) {
+      addAlarm(jk2F.mode === 'high_r' && !jk2Bad ? 'warn' : 'danger', 'JK2 电压传感器故障：' + sensorLabel(jk2F), 'II路电压采集通道 A2 异常 (' + sensorLabel(jk2F) + ')' + (jk2Bad ? '，PLC 误判II路失压并点亮 HL2 红灯！' : '，读数波动失真。'), '2A', '测量 JK2 ±12V 供电与 A2 信号线，必要时更换 JK2。');
+      addAffected('JK2', 'II路电压传感器', sensorLabel(jk2F), jk2Bad ? 'danger' : 'warn');
+    }
+    if (jk11F) {
+      addAlarm(jk11F.mode === 'short' ? 'danger' : 'warn', 'JK11 正对地传感器故障：' + sensorLabel(jk11F), jk11F.mode === 'short' ? '输出短路满偏，PLC2 A18 误报 I路正对地电压严重偏移！' : 'PLC2 A18 对地绝缘监测失真 (' + sensorLabel(jk11F) + ')。', '2A', '排查 JK11 ±12V/AGND 及 A18 信号线。');
+      addAffected('JK11', 'I路对地传感器', sensorLabel(jk11F), jk11F.mode === 'short' ? 'danger' : 'warn');
+    }
+    if (jk12F) {
+      addAlarm(jk12F.mode === 'short' ? 'danger' : 'warn', 'JK12 正对地传感器故障：' + sensorLabel(jk12F), jk12F.mode === 'short' ? '输出短路满偏，PLC2 A19 误报 II路正对地电压严重偏移！' : 'PLC2 A19 对地绝缘监测失真 (' + sensorLabel(jk12F) + ')。', '2A', '排查 JK12 ±12V/AGND 及 A19 信号线。');
+      addAffected('JK12', 'II路对地传感器', sensorLabel(jk12F), jk12F.mode === 'short' ? 'danger' : 'warn');
+    }
 
     if (bkQ1Neg) {
       addAlarm('danger', 'Q1 主断路器负极极(3-4)内部不通', 'Q1 手柄在合位且 +611 有电，但负极极(3-4)内部断开，导致 I路主回路无法形成闭合。', '2A', '断电用 Ω 档测 Q1 的 3 与 4 端子为 OL，更换 Q1 断路器。');
@@ -264,21 +356,51 @@
     // SA1 驱动 KA10/KA20 -> +151/+152 -> KM1/KM2 两级驱动 (原图 4A & 5B)
     var sb3Pressed = ctrl.sb3 || isOpen(state, '524');
     var bus111AOk = ctrl111Alive && !sb3Pressed && !isOpen(state, '+111A');
-    var km2NcOpen = isOpen(state, 'KM2_NC');
     var km1CoilOpen = isOpen(state, 'KM1_COIL');
     var km1MainStuck = isOpen(state, 'KM1_MAIN_STUCK');
-    var km1AuxFbOpen = isOpen(state, 'KM1_AUX_FB');
 
     var want1 = (sa1.id === 'test1' && !isOpen(state, '540')) || (sa1.id === 'auto' && plcAlive && l1SenseOk && !sb3Pressed);
     var want2 = (sa1.id === 'test2' && !isOpen(state, '541')) || (sa1.id === 'auto' && plcAlive && !l1SenseOk && l2SenseOk && !sb3Pressed);
 
-    // 电气互锁
-    var ka10On = bus111AOk && want1 && !want2 && !isOpen(state, '+191') && !km2NcOpen;
-    var ka20On = bus111AOk && want2 && !isOpen(state, '+192');
-    var km1CoilEnergized = !!(ka10On && !sb3Pressed && !isOpen(state, '+151'));
-    var km2CoilEnergized = !!(ka20On && !sb3Pressed && !isOpen(state, '+152'));
-    var km1On = !!(((km1CoilEnergized && !km1CoilOpen) || km1MainStuck) && l1PreOk);
-    var km2On = !!(km2CoilEnergized && !km1On && l2PreOk);
+    // 电气互锁 (支持 KM2_NC / KM1_NC 断路·虚接·短路粘连)
+    var km2NcCt = evalContact(state, 'KM2_NC', true, false, false);
+    var km1NcCt = evalContact(state, 'KM1_NC', true, false, false);
+    var km2NcOpen = !km2NcCt.closed;
+    var km1NcOpen = !km1NcCt.closed;
+    var ka10On = bus111AOk && want1 && (!want2 || km2NcCt.welded) && !isOpen(state, '+191') && km2NcCt.closed;
+    var ka20On = bus111AOk && want2 && !isOpen(state, '+192') && km1NcCt.closed;
+    var ka10AuxCt = evalContact(state, 'KA10_AUX', false, ka10On, false);
+    var ka20AuxCt = evalContact(state, 'KA20_AUX', false, ka20On, false);
+    var km1CoilEnergized = !!(ka10AuxCt.closed && bus111AOk && !isOpen(state, '+151'));
+    var km2CoilEnergized = !!(ka20AuxCt.closed && bus111AOk && !isOpen(state, '+152'));
+    var km1MainCt = evalContact(state, 'KM1_MAIN', false, km1CoilEnergized && !km1CoilOpen, true);
+    var km2MainCt = evalContact(state, 'KM2_MAIN', false, km2CoilEnergized, true);
+    var km1On = !!((km1MainCt.closed || km1MainStuck) && l1PreOk);
+    var km2On = !!((km2MainCt.closed && (!km1On || km2MainCt.welded)) && l2PreOk);
+    var km1AuxFbCt = evalContact(state, 'KM1_AUX_FB', false, km1On, false);
+    var km2AuxFbCt = evalContact(state, 'KM2_AUX_FB', false, km2On, false);
+    var km1AuxFbOpen = !km1AuxFbCt.closed;
+
+    if (km1On && km2On) {
+      addAlarm('danger', '极度危险：KM1 与 KM2 同时吸合/粘连！', 'I路与II路 DC600V 发生双路并行风险，请立即分断 Q1/Q2！', '2A', '立即断电检查 KM1/KM2 主触头与 KM1_NC/KM2_NC 互锁触点。');
+    }
+    [['KM1_NC', 'KM1常闭互锁', km1NcCt], ['KA10_AUX', 'KA10常开辅助', ka10AuxCt], ['KA20_AUX', 'KA20常开辅助', ka20AuxCt], ['KM1_MAIN', 'KM1主触头', km1MainCt], ['KM2_MAIN', 'KM2主触头', km2MainCt], ['KM2_AUX_FB', 'KM2反馈(522)', km2AuxFbCt]].forEach(function (it) {
+      if (it[2].mode !== 'normal') {
+        var mTxt = it[2].mode === 'open' ? '断路/甩线' : (it[2].mode === 'high_r' ? '虚接(' + it[2].r + 'Ω)' : '短路/粘连');
+        addAlarm(it[2].mode === 'high_r' && !it[2].opened ? 'warn' : 'danger', it[1] + ' 故障：' + mTxt, it[1] + '处于' + mTxt + '状态。', '4A', '断电排查 ' + it[0] + ' 触点状态与接线。');
+        addAffected(it[0], it[1], mTxt, it[2].mode === 'high_r' && !it[2].opened ? 'warn' : 'danger');
+      }
+    });
+    if (km2NcCt.mode === 'high_r') {
+      addAlarm(km2NcCt.opened ? 'danger' : 'warn', 'KM2 常闭互锁触点虚接 (' + km2NcCt.r + 'Ω)', 'KM2常闭互锁触点氧化高阻，导致 +191 压降/发热' + (km2NcCt.opened ? '，KA10无法吸合！' : '。'), '4A', '打磨或更换 KM2 常闭触点。');
+    } else if (km2NcCt.welded) {
+      addAlarm('danger', '危险：KM2 常闭互锁触点短路/粘连！', 'KM2吸合时仍不能断开 540→+191 互锁链，丧失I/II路电气互锁！', '4A', '更换 KM2 辅助触点模块。');
+    }
+    if (km1AuxFbCt.mode === 'high_r') {
+      addAlarm('warn', 'KM1 常开辅助反馈触点(521)虚接 (' + km1AuxFbCt.r + 'Ω)', '521反馈触点接触不良' + (km1AuxFbCt.opened ? '，PLC1收不到信号误报HL1红灯！' : '。'), '7B', '检查 KM1 辅助触点(521)。');
+    } else if (km1AuxFbCt.welded && !km1On) {
+      addAlarm('danger', '危险：KM1 反馈触点(521)短路/粘连！', 'KM1 已释放但 PLC1 仍收到 521=ON 误报 I路供电！', '7B', '更换 KM1 辅助触点模块。');
+    }
 
     if (isOpen(state, '+111A')) {
       addAlarm('danger', '控制线 +111A 断开', 'SB3 出线 +111A 中断，SA1 及 KA10/KA20 触点无控制电源，KM1/KM2 无法吸合。', '4A', '排查 SB3(NC) 出线 +111A 至 SA1(1)/(7) 端子。');
@@ -332,9 +454,48 @@
     var negGnd = isGround(state, '-600') || isGround(state, '-601') || isGround(state, '-602');
     var v600PosToPE = dc600BusOk ? (posGnd ? 5 : (negGnd ? dc600BusV - 5 : dc600BusV / 2)) : 0;
     var v600NegToPE = dc600BusOk ? (negGnd ? -5 : (posGnd ? -(dc600BusV - 5) : -dc600BusV / 2)) : 0;
-    var leakCurrentMa = (posGnd || negGnd) ? 118 : (ctrl.sb1 && !isOpen(state, '+118') ? 108 : 2.1);
-    var insulFault = (posGnd || negGnd || ctrl.sb1) && !isOpen(state, '200');
-    var insulRawFault = posGnd || negGnd;
+    var jk8Blind = !!(jk8F && (jk8F.mode === 'open' || jk8F.mode === 'ground'));
+    var jk8Short = !!(jk8F && jk8F.mode === 'short');
+    var leakCurrentMa = jk8Short ? 165 : (jk8Blind ? 0 : ((posGnd || negGnd) ? 118 : (ctrl.sb1 && !isOpen(state, '+118') ? 108 : 2.1)));
+    var insulRawFault = jk8Short || (!jk8Blind && (posGnd || negGnd));
+    var insulFault = (insulRawFault || (!jk8Blind && ctrl.sb1)) && !isOpen(state, '200');
+
+    if (jk8F) {
+      if (jk8Short) {
+        addAlarm('danger', 'JK8 漏电流传感器短路/满偏误报！', 'JK8 输出短路钳位满量程，JYJC 误读漏电流 165.0mA（超 100mA 阈值），触发 HL5 红灯误报警！', '3A', '断开 +118/A20 校验是否为 JK8 本体输出短路故障。');
+        addAffected('JK8', '漏电流传感器', '短路满偏(HL5误报)', 'danger');
+      } else if (jk8Blind) {
+        addAlarm('danger', 'JK8 漏电流传感器失电/断线（绝缘监测盲区！）', sensorLabel(jk8F) + '，漏电流采样归零，按 SB1 自检无法触发 HL5，真实接地故障将被漏报！', '3A', '检查 JK8 ±12V 供电与 A20 穿心输出线，及时更换 JK8。');
+        addAffected('JK8', '漏电流传感器', sensorLabel(jk8F) + '(盲区)', 'danger');
+      } else {
+        addAlarm('warn', 'JK8 漏电流传感器接线虚接 (' + jk8F.r + 'Ω)', 'A20 采样信号漂移，绝缘告警灵敏度下降。', '3A', '紧固 JK8 端子排接线。');
+        addAffected('JK8', '漏电流传感器', sensorLabel(jk8F), 'warn');
+      }
+    }
+    if (jk3F) {
+      addAlarm(jk3F.mode === 'short' ? 'danger' : 'warn', 'JK3 干线电流传感器故障：' + sensorLabel(jk3F), jk3F.mode === 'short' ? '输出短路误报 DC600V 干线过流 (>350A)！' : 'PLC1 A3 干线电流采样失真/归零 (' + sensorLabel(jk3F) + ')。', '3A', '排查 JK3 ±12V/AGND 及 A3 信号线。');
+      addAffected('JK3', '干线电流传感器', sensorLabel(jk3F), jk3F.mode === 'short' ? 'danger' : 'warn');
+    }
+    if (jk4F) {
+      addAlarm(jk4F.mode === 'short' ? 'danger' : 'warn', 'JK4 电压传感器故障：' + sensorLabel(jk4F), 'DC110V 母线电压采集(PLC2 A82)异常：' + sensorLabel(jk4F) + '。', '2E', '排查 JK4 ±12V 及 A82 信号线。');
+      addAffected('JK4', 'DC110V电压传感器', sensorLabel(jk4F), jk4F.mode === 'short' ? 'danger' : 'warn');
+    }
+    if (jk5F) {
+      addAlarm(jk5F.mode === 'short' ? 'danger' : 'warn', 'JK5 蓄电池电压传感器故障：' + sensorLabel(jk5F), '蓄电池电压采集(PLC1 A5)异常：' + sensorLabel(jk5F) + '。', '2E', '排查 JK5 ±12V 及 A5 信号线。');
+      addAffected('JK5', '蓄电池电压传感器', sensorLabel(jk5F), jk5F.mode === 'short' ? 'danger' : 'warn');
+    }
+    if (jk13F) {
+      addAlarm(jk13F.mode === 'short' ? 'danger' : 'warn', 'JK13 漏电流传感器故障：' + sensorLabel(jk13F), jk13F.mode === 'short' ? '输出短路误报 DC110V 母线接地漏流！' : 'DC110V 漏电流监测失真 (' + sensorLabel(jk13F) + ')。', '2E', '排查 JK13 ±12V 及至 TLMK 输入线。');
+      addAffected('JK13', 'DC110V漏电传感器', sensorLabel(jk13F), jk13F.mode === 'short' ? 'danger' : 'warn');
+    }
+    if (jk14F) {
+      addAlarm(jk14F.mode === 'short' ? 'danger' : 'warn', 'JK14 正对地传感器故障：' + sensorLabel(jk14F), 'DC110V 正对地电压采集(PLC2 A83)异常：' + sensorLabel(jk14F) + '。', '2E', '排查 JK14 ±12V 及 A83 信号线。');
+      addAffected('JK14', 'DC110V对地传感器', sensorLabel(jk14F), jk14F.mode === 'short' ? 'danger' : 'warn');
+    }
+    if (tlmkF) {
+      addAlarm(tlmkF.mode === 'short' ? 'danger' : 'warn', 'TLMK 调理模块故障：' + sensorLabel(tlmkF), 'PLC1 A4 DC110V 绝缘与调理信号异常：' + sensorLabel(tlmkF) + '。', '2E', '排查 TLMK ±12V 供电及 A4 输出线。');
+      addAffected('TLMK', 'DC110V调理模块', sensorLabel(tlmkF), tlmkF.mode === 'short' ? 'danger' : 'warn');
+    }
 
     if (posGnd || negGnd) {
       addAlarm('danger', 'DC600V 系统接地故障', (posGnd ? '正极' : '负极') + '发生对车体接地，正对地电压偏移为 ' + v600PosToPE.toFixed(0) + 'V，JK8 漏电流 ' + leakCurrentMa.toFixed(1) + 'mA（超 JYJC 100mA 保护阈值），HL5 绝缘故障红灯点亮！', '3A', '逐路分断 Q15/Q16/Q3 及空调支路，配合绝缘表确认接地支路。');
@@ -373,11 +534,29 @@
       addAlarm('danger', '逆变器控制电源 Q35 / +135 中断', 'NBQ1/NBQ2 控制失电停止逆变输出，全车 AC380V/220V（空调、伴热、排风机、开水炉）全部失电！', '2E', '检查 Q35(6A) 与 +135 连线。');
       addAffected('NBQ1/NBQ2', '主逆变器1/2', '控制失电停机', 'danger');
     }
+    var nbq1SenseBad = fu20Open || !!jk9F;
+    var nbq2SenseBad = fu22Open || !!jk10F;
     if (fu20Open) {
       addAlarm('warn', '逆变器1电压测量保险 FU20(1A) 熔断', 'NBQ1 实际输出正常，但 JK9 采不到电压信号，PLC 误报逆变器1异常。', '2B', '检查更换 FU20(1A) 熔断器。');
     }
+    if (jk9F) {
+      addAlarm(jk9F.mode === 'short' ? 'danger' : 'warn', 'JK9 逆变1电压传感器故障：' + sensorLabel(jk9F), 'NBQ1 输出电压采样(A13~A14)异常，PLC 误报逆变器1故障并点亮 HL4 红灯！', '2B', '排查 JK9 ±12V 及 A13/A14 信号线。');
+      addAffected('JK9', '逆变1电压传感器', sensorLabel(jk9F), jk9F.mode === 'short' ? 'danger' : 'warn');
+    }
     if (fu22Open) {
       addAlarm('warn', '逆变器2电压测量保险 FU22(1A) 熔断', 'NBQ2 实际输出正常，但 JK10 采不到电压信号，PLC 误报逆变器2异常。', '2B', '检查更换 FU22(1A) 熔断器。');
+    }
+    if (jk10F) {
+      addAlarm(jk10F.mode === 'short' ? 'danger' : 'warn', 'JK10 逆变2电压传感器故障：' + sensorLabel(jk10F), 'NBQ2 输出电压采样(A15~A16)异常，PLC 误报逆变器2故障并点亮 HL4 红灯！', '2B', '排查 JK10 ±12V 及 A15/A16 信号线。');
+      addAffected('JK10', '逆变2电压传感器', sensorLabel(jk10F), jk10F.mode === 'short' ? 'danger' : 'warn');
+    }
+    if (jk6F) {
+      addAlarm(jk6F.mode === 'short' ? 'danger' : 'warn', 'JK6 机组1电流传感器故障：' + sensorLabel(jk6F), jk6F.mode === 'short' ? '输出短路满偏，误报空调机组1过流并点亮 HL3 红灯！' : '机组1三相电流采样(A6~A8)异常：' + sensorLabel(jk6F) + '。', '4B', '排查 JK6 ±12V/AGND 及 A6~A8 信号线。');
+      addAffected('JK6', '机组1电流传感器', sensorLabel(jk6F), jk6F.mode === 'short' ? 'danger' : 'warn');
+    }
+    if (jk7F) {
+      addAlarm(jk7F.mode === 'short' ? 'danger' : 'warn', 'JK7 机组2电流传感器故障：' + sensorLabel(jk7F), jk7F.mode === 'short' ? '输出短路满偏，误报空调机组2过流并点亮 HL3 红灯！' : '机组2三相电流采样(A9~A11)异常：' + sensorLabel(jk7F) + '。', '4C', '排查 JK7 ±12V/AGND 及 A9~A11 信号线。');
+      addAffected('JK7', '机组2电流传感器', sensorLabel(jk7F), jk7F.mode === 'short' ? 'danger' : 'warn');
     }
 
     // 单相逆变器 (原图 2E: 由独立负载母线 +121 -> Q38(25A) -> +140/-140 供电，不经 Q19!)
@@ -544,24 +723,85 @@
       dr15: false, dr16: false
     };
 
+    // KA3 / KA4 线圈与全部 16 路硬接线辅助触点 (问题十)
+    var ka4CoilOk = !!(hvacCtrlAlive && sa2.id === 'test_cool' && !isOpen(state, 'KA4_COIL'));
+    var ka3CoilOk = !!(hvacCtrlAlive && sa2.id === 'test_heat' && !isOpen(state, 'KA3_COIL'));
+    var q41FeedOk = !!(hvacCtrlAlive && brOn('Q41'));
+    var q42FeedOk = !!(hvacCtrlAlive && brOn('Q42'));
+
+    var ka4_555 = evalContact(state, 'KA4_555', false, ka4CoilOk, false);
+    var ka4_565 = evalContact(state, 'KA4_565', false, ka4CoilOk, false);
+    var ka4_556 = evalContact(state, 'KA4_556', false, ka4CoilOk, false);
+    var ka4_566 = evalContact(state, 'KA4_566', false, ka4CoilOk, false);
+    var ka4_187 = evalContact(state, 'KA4_187', false, ka4CoilOk && q41FeedOk, false);
+    var ka4_387 = evalContact(state, 'KA4_387', false, ka4CoilOk && q41FeedOk, false);
+    var ka4_287 = evalContact(state, 'KA4_287', false, ka4CoilOk && q42FeedOk, false);
+    var ka4_487 = evalContact(state, 'KA4_487', false, ka4CoilOk && q42FeedOk, false);
+
+    var ka3_554 = evalContact(state, 'KA3_554', false, ka3CoilOk, false);
+    var ka3_564 = evalContact(state, 'KA3_564', false, ka3CoilOk, false);
+    var ka3_63  = evalContact(state, 'KA3_63',  false, ka3CoilOk && q41FeedOk, false);
+    var ka3_67  = evalContact(state, 'KA3_67',  false, ka3CoilOk && q41FeedOk, false);
+    var ka3_557 = evalContact(state, 'KA3_557', false, ka3CoilOk && q41FeedOk, false);
+    var ka3_43  = evalContact(state, 'KA3_43',  false, ka3CoilOk && q42FeedOk, false);
+    var ka3_45  = evalContact(state, 'KA3_45',  false, ka3CoilOk && q42FeedOk, false);
+    var ka3_567 = evalContact(state, 'KA3_567', false, ka3CoilOk && q42FeedOk, false);
+
+    var kaList = [
+      ['KA4_555', 'KA4(555 强风1)', ka4_555], ['KA4_565', 'KA4(565 强风2)', ka4_565],
+      ['KA4_556', 'KA4(556 冷凝1)', ka4_556], ['KA4_566', 'KA4(566 冷凝2)', ka4_566],
+      ['KA4_187', 'KA4(187 制冷1-1)', ka4_187], ['KA4_387', 'KA4(387 制冷2-1)', ka4_387],
+      ['KA4_287', 'KA4(287 制冷1-2)', ka4_287], ['KA4_487', 'KA4(487 制冷2-2)', ka4_487],
+      ['KA3_554', 'KA3(554 弱风1)', ka3_554], ['KA3_564', 'KA3(564 弱风2)', ka3_564],
+      ['KA3_63',  'KA3(63 制暖1-1)', ka3_63], ['KA3_67',  'KA3(67 制暖2-1)', ka3_67],
+      ['KA3_557', 'KA3(557 电热I)', ka3_557], ['KA3_43',  'KA3(43 制暖1-2)', ka3_43],
+      ['KA3_45',  'KA3(45 制暖2-2)', ka3_45], ['KA3_567', 'KA3(567 电热II)', ka3_567]
+    ];
+    kaList.forEach(function (it) {
+      if (it[2].mode !== 'normal') {
+        var mt = it[2].mode === 'open' ? '断路/甩线' : (it[2].mode === 'high_r' ? '虚接(' + it[2].r + 'Ω)' : '短路/粘连');
+        addAlarm(it[2].mode === 'high_r' && !it[2].opened ? 'warn' : 'danger', it[1] + ' 触头故障：' + mt, it[1] + '辅助常开触点异常 (' + mt + ')。', '5A', '检查 ' + it[0] + ' 触头通断及接线紧固度。');
+        addAffected(it[0], it[1], mt, it[2].mode === 'high_r' && !it[2].opened ? 'warn' : 'danger');
+      }
+    });
+    if (isOpen(state, 'KA4_COIL') && sa2.id === 'test_cool') {
+      addAlarm('danger', 'KA4 试验冷继电器线圈断路', 'SA2在试验冷位置，但 KA4 线圈断路导致无法吸合！', '5A', '断电 Ω 档测 KA4 线圈阻值。');
+      addAffected('KA4', '试验冷继电器', '线圈断路', 'danger');
+    }
+    if (isOpen(state, 'KA3_COIL') && sa2.id === 'test_heat') {
+      addAlarm('danger', 'KA3 试验暖继电器线圈断路', 'SA2在试验暖位置，但 KA3 线圈断路导致无法吸合！', '5A', '断电 Ω 档测 KA3 线圈阻值。');
+      addAffected('KA3', '试验暖继电器', '线圈断路', 'danger');
+    }
+
     if (sa2.id === 'test_cool') {
       hvacMode = 'test_cool';
-      hvacLabel = '试验冷 (KA4硬接线)';
+      hvacLabel = '试验冷 (KA4硬接线·强风)';
       if (hvacCtrlAlive) {
-        cmd.ventStrong1 = cmd.ventStrong2 = true;
-        cmd.cond1 = cmd.cond2 = true;
-        cmd.comp11 = cmd.comp21 = brOn('Q41');
-        cmd.comp12 = cmd.comp22 = brOn('Q42');
+        cmd.ventStrong1 = ka4_555.closed;
+        cmd.ventStrong2 = ka4_565.closed;
+        cmd.ventWeak1 = false;
+        cmd.ventWeak2 = false;
+        cmd.cond1 = ka4_556.closed;
+        cmd.cond2 = ka4_566.closed;
+        cmd.comp11 = ka4_187.closed;
+        cmd.comp21 = ka4_387.closed;
+        cmd.comp12 = ka4_287.closed;
+        cmd.comp22 = ka4_487.closed;
       }
     } else if (sa2.id === 'test_heat') {
       hvacMode = 'test_heat';
-      hvacLabel = '试验暖 (KA3硬接线)';
+      hvacLabel = '试验暖 (KA3硬接线·弱风)';
       if (hvacCtrlAlive) {
-        cmd.ventWeak1 = cmd.ventWeak2 = true;
-        cmd.heat11 = cmd.heat21 = brOn('Q41');
-        cmd.heat12 = cmd.heat22 = brOn('Q42');
-        cmd.dr15 = q15On && brOn('Q41');
-        cmd.dr16 = q16On && brOn('Q42');
+        cmd.ventWeak1 = ka3_554.closed;
+        cmd.ventWeak2 = ka3_564.closed;
+        cmd.ventStrong1 = false;
+        cmd.ventStrong2 = false;
+        cmd.heat11 = ka3_63.closed;
+        cmd.heat21 = ka3_67.closed;
+        cmd.heat12 = ka3_43.closed;
+        cmd.heat22 = ka3_45.closed;
+        cmd.dr15 = q15On && ka3_557.closed;
+        cmd.dr16 = q16On && ka3_567.closed;
       }
     } else if (sa2.id === 'auto') {
       if (!plcAlive) {
@@ -601,14 +841,42 @@
       }
     }
 
+    // 若KA3/KA4某触点短路/粘连，即使在 stop/auto 下也会异常强送该硬接线支路
+    if (hvacCtrlAlive && sa2.id !== 'test_cool') {
+      if (ka4_555.welded) cmd.ventStrong1 = true;
+      if (ka4_565.welded) cmd.ventStrong2 = true;
+      if (ka4_556.welded) cmd.cond1 = true;
+      if (ka4_566.welded) cmd.cond2 = true;
+      if (ka4_187.welded) cmd.comp11 = true;
+      if (ka4_387.welded) cmd.comp21 = true;
+      if (ka4_287.welded) cmd.comp12 = true;
+      if (ka4_487.welded) cmd.comp22 = true;
+    }
+    if (hvacCtrlAlive && sa2.id !== 'test_heat') {
+      if (ka3_554.welded) cmd.ventWeak1 = true;
+      if (ka3_564.welded) cmd.ventWeak2 = true;
+      if (ka3_63.welded) cmd.heat11 = true;
+      if (ka3_67.welded) cmd.heat21 = true;
+      if (ka3_557.welded && q15On) cmd.dr15 = true;
+      if (ka3_43.welded) cmd.heat12 = true;
+      if (ka3_45.welded) cmd.heat22 = true;
+      if (ka3_567.welded && q16On) cmd.dr16 = true;
+    }
+
     // 三相电机缺相检测与热继电器过载 + 空调制冷循环机电耦合联锁 (严格按图纸8C & 制冷原理图)
     var q11On = brOn('Q11') && nbq1Alive;
     var q21On = brOn('Q21') && nbq2Alive;
     var bkQ11Ph = isOpen(state, 'BK_Q11_PH');
-    var km16MainU = isOpen(state, 'KM16_MAIN_U');
-    var fr11Open = isOpen(state, 'FR11_NC');
-    var fr12Open = isOpen(state, 'FR12_NC');
-    var fr14Open = isOpen(state, 'FR14_NC');
+    var km16MainCt = evalContact(state, 'KM16_MAIN_U', false, true, true);
+    var km16MainU = km16MainCt.mode === 'open' || (km16MainCt.mode === 'high_r' && km16MainCt.opened);
+    var fr11Ct = evalContact(state, 'FR11_NC', true, false, false);
+    var fr12Ct = evalContact(state, 'FR12_NC', true, false, false);
+    var fr14Ct = evalContact(state, 'FR14_NC', true, false, false);
+    var fr11Open = !fr11Ct.closed;
+    var fr12Open = !fr12Ct.closed;
+    var fr14Open = !fr14Ct.closed;
+    var fa16Ct = evalContact(state, 'FA16_NC', true, false, false);
+    var fa17Ct = evalContact(state, 'FA17_NC', true, false, false);
     var km14CoilOpen = isOpen(state, 'KM14_COIL');
     var fp11SwOpen = isOpen(state, 'FP11_SW');
     var lp1Leak = isOpen(state, 'HVAC_LP1_LEAK');
@@ -618,6 +886,20 @@
     var hp2SwOpen = isOpen(state, 'HVAC_HP2_SW');
     var ft13Open = isOpen(state, 'HVAC_FT13_OT');
     var ft14Open = isOpen(state, 'HVAC_FT14_OT');
+
+    // PLC1 梯形图辅助触点 (问题一强弱风严格互锁 + 问题七全部KM/FA/KA触头故障)
+    var km11NcCt = evalContact(state, 'KM11_NC', true, false, false);
+    var km12NcCt = evalContact(state, 'KM12_NC', true, false, false);
+    var km12NoCt = evalContact(state, 'KM12_NO', false, true, false);
+    var km14NoCt = evalContact(state, 'KM14_NO', false, true, false);
+    var km14NcCt = evalContact(state, 'KM14_NC', true, false, false);
+    var km11NoCt = evalContact(state, 'KM11_NO', false, true, false);
+    var ka11AuxCt = evalContact(state, 'KA11_AUX', true, false, false);
+    var ka12AuxCt = evalContact(state, 'KA12_AUX', true, false, false);
+    var ka13AuxCt = evalContact(state, 'KA13_AUX', true, false, false);
+    var ka14AuxCt = evalContact(state, 'KA14_AUX', true, false, false);
+    var ka8AuxCt = evalContact(state, 'KA8_AUX', false, true, false);
+    var ka9AuxCt = evalContact(state, 'KA9_AUX', false, true, false);
 
     // 车外环境温度 → 双空调顶冷凝器热力学压力模型 (-30℃ ~ 50℃)
     var ambT = typeof ctrl.ambientTemp === 'number' ? ctrl.ambientTemp : 32;
@@ -632,14 +914,20 @@
     var envCoolLpTrip = runLpBase <= 0.19;
     var ratedCompA = Math.max(6.8, Math.min(10.5, Number((8.0 + (ambT - 32) * 0.08).toFixed(1))));
 
-    // 1号机组联锁链 (图纸8C): 通风机 M11(弱风)/M12(强风) → 冷凝风机 M14(与KM12强风联锁) → 压缩机 M16/M17 (制冷) 或 预热器 DR11/DR12
-    var m11Weak = !!(hvacCtrlAlive && cmd.ventWeak1 && q11On && !bkQ11Ph && !fr11Open && !isOpen(state, 'U11'));
-    var m12Strong = !!(hvacCtrlAlive && cmd.ventStrong1 && q11On && !bkQ11Ph && !fr11Open && !fr12Open && !isOpen(state, 'U11') && !isOpen(state, 'U12'));
+    // 1号机组严格互锁链 (问题一: 试验冷仅强风KM12吸合, 试验暖仅弱风KM11吸合!)
+    var km12CoilOn = !!(hvacCtrlAlive && cmd.ventStrong1 && !fr12Open && km11NcCt.closed);
+    var km11CoilOn = !!(hvacCtrlAlive && cmd.ventWeak1 && (!km12CoilOn || km12NcCt.welded) && !fr11Open && km12NcCt.closed);
+    var km12MainCt = evalContact(state, 'KM12_MAIN', false, km12CoilOn, true);
+    var km11MainCt = evalContact(state, 'KM11_MAIN', false, km11CoilOn, true);
+    var m12Strong = !!(q11On && !bkQ11Ph && !isOpen(state, 'U12') && km12MainCt.closed);
+    var m11Weak = !!(q11On && !bkQ11Ph && !isOpen(state, 'U11') && km11MainCt.closed);
     var m11Running = m11Weak || m12Strong;
-    var m14Running = !!(hvacCtrlAlive && m12Strong && cmd.cond1 && q11On && !bkQ11Ph && !fr14Open && !km14CoilOpen && !isOpen(state, 'U14'));
+    var km14CoilOn = !!(hvacCtrlAlive && (km12CoilOn || km12NoCt.welded) && km12NoCt.closed && cmd.cond1 && !fr14Open && !km14CoilOpen);
+    var km14MainCt = evalContact(state, 'KM14_MAIN', false, km14CoilOn, true);
+    var m14Running = !!(q11On && !bkQ11Ph && !isOpen(state, 'U14') && km14MainCt.closed);
 
-    var u1Want1 = !!(cmd.comp11 && q11On && m14Running);
-    var u1Want2 = !!(cmd.comp12 && q11On && m14Running);
+    var u1Want1 = !!(cmd.comp11 && q11On && (m14Running || km14NoCt.welded) && km14NoCt.closed && fa16Ct.closed && ka11AuxCt.closed);
+    var u1Want2 = !!(cmd.comp12 && q11On && (m14Running || km14NoCt.welded) && km14NoCt.closed && fa17Ct.closed && ka12AuxCt.closed);
     var u1EnvHp1 = u1Want1 && envCoolHpTrip;
     var u1EnvHp2 = u1Want2 && envCoolHpTrip;
     var u1EnvLp1 = envStaticLpTrip || (u1Want1 && envCoolLpTrip);
@@ -650,7 +938,7 @@
 
     var comp11Fault = false;
     var comp11Current = 0;
-    var hvacFault = !hvacCtrlAlive || !pt100Ok || bkQ11Ph || km16MainU || fr11Open || fr12Open || fr14Open || km14CoilOpen || fp11SwOpen || lp1Leak || hp1Dirty || filter1Clog || lp2Leak || hp2SwOpen || ft13Open || ft14Open || (u1Want1 && (u1EnvHp1 || u1EnvLp1)) || (u1Want2 && (u1EnvHp2 || u1EnvLp2)) || isOpen(state, 'U16') || isOpen(state, 'V16') || isOpen(state, 'W16') || isOpen(state, 'U26') || isOpen(state, 'U17') || isOpen(state, 'U27');
+    var hvacFault = !hvacCtrlAlive || !pt100Ok || bkQ11Ph || km16MainU || !fa16Ct.closed || !fa17Ct.closed || !!jk6F || !!jk7F || fr11Open || fr12Open || fr14Open || km14CoilOpen || fp11SwOpen || lp1Leak || hp1Dirty || filter1Clog || lp2Leak || hp2SwOpen || ft13Open || ft14Open || (u1Want1 && (u1EnvHp1 || u1EnvLp1)) || (u1Want2 && (u1EnvHp2 || u1EnvLp2)) || isOpen(state, 'U16') || isOpen(state, 'V16') || isOpen(state, 'W16') || isOpen(state, 'U26') || isOpen(state, 'U17') || isOpen(state, 'U27');
 
     if (fr11Open) {
       addAlarm('danger', '通风机1热继电器 FR11 断开 (报508)', '机组1蒸发风机停转，按图纸8C联锁切断整台机组1（冷凝风机、压缩机、预热器全部闭锁）！', '8C', '查 FR11 常闭触点及 554→KM11 回路，排查蒸发风机 M11/M12 过载原因。');
@@ -719,12 +1007,18 @@
       }
     }
 
-    // 2号空调机组对称联锁 (KLD-29)
-    var fr21Open = isOpen(state, 'FR21_NC');
-    var fr22Open = isOpen(state, 'FR22_NC');
-    var fr24Open = isOpen(state, 'FR24_NC');
+    // 2号空调机组对称联锁 (KLD-29 + 问题一强弱风严格互锁 + 问题七全部KM/FA/KA触头)
+    var fr21Ct = evalContact(state, 'FR21_NC', true, false, false);
+    var fr22Ct = evalContact(state, 'FR22_NC', true, false, false);
+    var fr24Ct = evalContact(state, 'FR24_NC', true, false, false);
+    var fr21Open = !fr21Ct.closed;
+    var fr22Open = !fr22Ct.closed;
+    var fr24Open = !fr24Ct.closed;
+    var fa26Ct = evalContact(state, 'FA26_NC', true, false, false);
+    var fa27Ct = evalContact(state, 'FA27_NC', true, false, false);
     var km24CoilOpen = isOpen(state, 'KM24_COIL');
-    var km26MainU = isOpen(state, 'KM26_MAIN_U');
+    var km26MainCt = evalContact(state, 'KM26_MAIN_U', false, true, true);
+    var km26MainU = km26MainCt.mode === 'open' || (km26MainCt.mode === 'high_r' && km26MainCt.opened);
     var fp21Open = isOpen(state, 'FP21_SW');
     var lp3Leak = isOpen(state, 'HVAC_LP3_LEAK');
     var hp3Dirty = isOpen(state, 'HVAC_HP3_DIRTY');
@@ -734,13 +1028,30 @@
     var ft23Open = isOpen(state, 'HVAC_FT23_OT');
     var ft24Open = isOpen(state, 'HVAC_FT24_OT');
 
-    var m21Weak = !!(hvacCtrlAlive && cmd.ventWeak2 && q21On && !fr21Open);
-    var m22Strong = !!(hvacCtrlAlive && cmd.ventStrong2 && q21On && !fr21Open && !fr22Open);
-    var m21Running = m21Weak || m22Strong;
-    var m24Running = !!(hvacCtrlAlive && m22Strong && cmd.cond2 && q21On && !fr24Open && !km24CoilOpen);
+    var km21NcCt = evalContact(state, 'KM21_NC', true, false, false);
+    var km22NcCt = evalContact(state, 'KM22_NC', true, false, false);
+    var km22NoCt = evalContact(state, 'KM22_NO', false, true, false);
+    var km24NoCt = evalContact(state, 'KM24_NO', false, true, false);
+    var km24NcCt = evalContact(state, 'KM24_NC', true, false, false);
+    var km21NoCt = evalContact(state, 'KM21_NO', false, true, false);
+    var ka21AuxCt = evalContact(state, 'KA21_AUX', true, false, false);
+    var ka22AuxCt = evalContact(state, 'KA22_AUX', true, false, false);
+    var ka23AuxCt = evalContact(state, 'KA23_AUX', true, false, false);
+    var ka24AuxCt = evalContact(state, 'KA24_AUX', true, false, false);
 
-    var u2Want1 = !!(cmd.comp21 && q21On && m24Running);
-    var u2Want2 = !!(cmd.comp22 && q21On && m24Running);
+    var km22CoilOn = !!(hvacCtrlAlive && cmd.ventStrong2 && !fr22Open && km21NcCt.closed);
+    var km21CoilOn = !!(hvacCtrlAlive && cmd.ventWeak2 && (!km22CoilOn || km22NcCt.welded) && !fr21Open && km22NcCt.closed);
+    var km22MainCt = evalContact(state, 'KM22_MAIN', false, km22CoilOn, true);
+    var km21MainCt = evalContact(state, 'KM21_MAIN', false, km21CoilOn, true);
+    var m22Strong = !!(q21On && km22MainCt.closed);
+    var m21Weak = !!(q21On && km21MainCt.closed);
+    var m21Running = m21Weak || m22Strong;
+    var km24CoilOn = !!(hvacCtrlAlive && (km22CoilOn || km22NoCt.welded) && km22NoCt.closed && cmd.cond2 && !fr24Open && !km24CoilOpen);
+    var km24MainCt = evalContact(state, 'KM24_MAIN', false, km24CoilOn, true);
+    var m24Running = !!(q21On && km24MainCt.closed);
+
+    var u2Want1 = !!(cmd.comp21 && q21On && (m24Running || km24NoCt.welded) && km24NoCt.closed && fa26Ct.closed && ka21AuxCt.closed);
+    var u2Want2 = !!(cmd.comp22 && q21On && (m24Running || km24NoCt.welded) && km24NoCt.closed && fa27Ct.closed && ka22AuxCt.closed);
     var u2EnvHp1 = u2Want1 && envCoolHpTrip;
     var u2EnvHp2 = u2Want2 && envCoolHpTrip;
     var u2EnvLp1 = envStaticLpTrip || (u2Want1 && envCoolLpTrip);
@@ -752,9 +1063,32 @@
     var comp21Fault = false;
     var comp21Current = 0;
 
-    if (fr21Open || fr22Open || fr24Open || km24CoilOpen || fp21Open || lp3Leak || hp3Dirty || filter3Clog || lp4Leak || hp4SwOpen || km26MainU || ft23Open || ft24Open || (u2Want1 && (u2EnvHp1 || u2EnvLp1)) || (u2Want2 && (u2EnvHp2 || u2EnvLp2))) {
+    if (fr21Open || fr22Open || fr24Open || !fa26Ct.closed || !fa27Ct.closed || km24CoilOpen || fp21Open || lp3Leak || hp3Dirty || filter3Clog || lp4Leak || hp4SwOpen || km26MainU || ft23Open || ft24Open || (u2Want1 && (u2EnvHp1 || u2EnvLp1)) || (u2Want2 && (u2EnvHp2 || u2EnvLp2))) {
       hvacFault = true;
     }
+
+    // 统一上报 PLC1 梯形图 KM/FR/FA/KA 辅助触点与机组主触头故障
+    [
+      ['FR11_NC', 'FR11热继', fr11Ct], ['FR12_NC', 'FR12热继', fr12Ct], ['FR14_NC', 'FR14热继', fr14Ct],
+      ['FR21_NC', 'FR21热继', fr21Ct], ['FR22_NC', 'FR22热继', fr22Ct], ['FR24_NC', 'FR24热继', fr24Ct],
+      ['FA16_NC', 'FA16热继', fa16Ct], ['FA17_NC', 'FA17热继', fa17Ct], ['FA26_NC', 'FA26热继', fa26Ct], ['FA27_NC', 'FA27热继', fa27Ct],
+      ['KM11_NC', 'KM11常闭互锁', km11NcCt], ['KM12_NC', 'KM12常闭互锁', km12NcCt], ['KM12_NO', 'KM12常开联锁', km12NoCt],
+      ['KM14_NO', 'KM14常开联锁', km14NoCt], ['KM14_NC', 'KM14常闭互锁', km14NcCt], ['KM11_NO', 'KM11常开联锁', km11NoCt],
+      ['KM21_NC', 'KM21常闭互锁', km21NcCt], ['KM22_NC', 'KM22常闭互锁', km22NcCt], ['KM22_NO', 'KM22常开联锁', km22NoCt],
+      ['KM24_NO', 'KM24常开联锁', km24NoCt], ['KM24_NC', 'KM24常闭互锁', km24NcCt], ['KM21_NO', 'KM21常开联锁', km21NoCt],
+      ['KA8_AUX', 'KA8辅助', ka8AuxCt], ['KA9_AUX', 'KA9辅助', ka9AuxCt],
+      ['KA11_AUX', 'KA11锁存辅助', ka11AuxCt], ['KA12_AUX', 'KA12锁存辅助', ka12AuxCt], ['KA13_AUX', 'KA13锁存辅助', ka13AuxCt], ['KA14_AUX', 'KA14锁存辅助', ka14AuxCt],
+      ['KA21_AUX', 'KA21锁存辅助', ka21AuxCt], ['KA22_AUX', 'KA22锁存辅助', ka22AuxCt], ['KA23_AUX', 'KA23锁存辅助', ka23AuxCt], ['KA24_AUX', 'KA24锁存辅助', ka24AuxCt],
+      ['KM11_MAIN', 'KM11主触头', km11MainCt], ['KM12_MAIN', 'KM12主触头', km12MainCt], ['KM14_MAIN', 'KM14主触头', km14MainCt],
+      ['KM21_MAIN', 'KM21主触头', km21MainCt], ['KM22_MAIN', 'KM22主触头', km22MainCt], ['KM24_MAIN', 'KM24主触头', km24MainCt]
+    ].forEach(function (it) {
+      var ct = it[2];
+      if (ct.mode === 'normal') return;
+      if (it[0].indexOf('FR') === 0 && ct.mode === 'open') return; // FR open 已有专门报警
+      var mt = ct.mode === 'open' ? '断路/甩线' : (ct.mode === 'high_r' ? '虚接(' + ct.r + 'Ω)' : '短路/粘连');
+      addAlarm(ct.mode === 'high_r' && !ct.opened ? 'warn' : 'danger', it[1] + ' 故障：' + mt, it[1] + '处于' + mt + '状态。', '7C', '断电排查 ' + it[0] + ' 触点通断与粘连情况。');
+      addAffected(it[0], it[1], mt, ct.mode === 'high_r' && !ct.opened ? 'warn' : 'danger');
+    });
 
     if (u1EnvHp1 || u1EnvHp2 || u2EnvHp1 || u2EnvHp2) {
       addAlarm('danger', '车外高温 ' + ambT + '℃ → 双空调顶高压保护 HP 动作！', '车顶冷凝器室外散热恶化，高压升至 ' + runHpBase.toFixed(2) + ' MPa（≥ KLD-29 保护值 2.9±0.1 MPa 断开 / 2.4±0.15 MPa 接通），HP1~HP4 动作切断压缩机！', '双空调顶', '改善散热/喷淋降温，或待室外温度回落后高压降至 2.4±0.15 MPa 自动恢复。');
@@ -825,30 +1159,52 @@
       }
     }
 
+    var km17MainCt = evalContact(state, 'KM17_MAIN', false, !!(u1Want2 && !fp12Tripped && !isOpen(state, 'U17')), true);
+    var km27MainCt = evalContact(state, 'KM27_MAIN', false, !!(u2Want2 && !fp22Tripped && !isOpen(state, 'U27')), true);
+    var km18MainCt = evalContact(state, 'KM18_MAIN', false, !!(hvacCtrlAlive && (m11Weak || km11NoCt.welded) && km11NoCt.closed && (!m14Running || km14NcCt.welded) && km14NcCt.closed && cmd.heat11 && q11On && brOn('Q13') && !ft13Open && ka13AuxCt.closed && !isOpen(state, 'U18')), true);
+    var km19MainCt = evalContact(state, 'KM19_MAIN', false, !!(hvacCtrlAlive && (m11Weak || km11NoCt.welded) && km11NoCt.closed && (!m14Running || km14NcCt.welded) && km14NcCt.closed && cmd.heat12 && q11On && brOn('Q14') && !ft14Open && ka14AuxCt.closed && !isOpen(state, 'U19')), true);
+    var km28MainCt = evalContact(state, 'KM28_MAIN', false, !!(hvacCtrlAlive && (m21Weak || km21NoCt.welded) && km21NoCt.closed && (!m24Running || km24NcCt.welded) && km24NcCt.closed && cmd.heat21 && q21On && brOn('Q23') && !ft23Open && ka23AuxCt.closed && !isOpen(state, 'U28')), true);
+    var km29MainCt = evalContact(state, 'KM29_MAIN', false, !!(hvacCtrlAlive && (m21Weak || km21NoCt.welded) && km21NoCt.closed && (!m24Running || km24NcCt.welded) && km24NcCt.closed && cmd.heat22 && q21On && brOn('Q24') && !ft24Open && ka24AuxCt.closed && !isOpen(state, 'U29')), true);
+
     var compStatus = {
       m11: m11Running,
+      m11Weak: m11Weak,
+      m12Strong: m12Strong,
       m14: m14Running,
-      m16: !!(cmd.comp11 && q11On && m14Running && !fp11Tripped && !comp11Fault),
-      m17: !!(cmd.comp12 && q11On && m14Running && !fp12Tripped && !isOpen(state, 'U17')),
+      m16: !!(q11On && ((u1Want1 && !fp11Tripped && !comp11Fault) || km16MainCt.welded)),
+      m17: !!(q11On && km17MainCt.closed),
       m21: m21Running,
+      m21Weak: m21Weak,
+      m22Strong: m22Strong,
       m24: m24Running,
-      m26: !!(cmd.comp21 && q21On && m24Running && !fp21Tripped && !comp21Fault),
-      m27: !!(cmd.comp22 && q21On && m24Running && !fp22Tripped && !isOpen(state, 'U27')),
-      dr11: !!(m11Weak && !m14Running && cmd.heat11 && q11On && brOn('Q13') && !ft13Open && !isOpen(state, 'U18')),
-      dr12: !!(m11Weak && !m14Running && cmd.heat12 && q11On && brOn('Q14') && !ft14Open && !isOpen(state, 'U19')),
-      dr21: !!(m21Weak && !m24Running && cmd.heat21 && q21On && brOn('Q23') && !ft23Open && !isOpen(state, 'U28')),
-      dr22: !!(m21Weak && !m24Running && cmd.heat22 && q21On && brOn('Q24') && !ft24Open && !isOpen(state, 'U29')),
+      m26: !!(q21On && ((u2Want1 && !fp21Tripped && !comp21Fault) || km26MainCt.welded)),
+      m27: !!(q21On && km27MainCt.closed),
+      dr11: !!(q11On && brOn('Q13') && km18MainCt.closed),
+      dr12: !!(q11On && brOn('Q14') && km19MainCt.closed),
+      dr21: !!(q21On && brOn('Q23') && km28MainCt.closed),
+      dr22: !!(q21On && brOn('Q24') && km29MainCt.closed),
       dr15: !!(cmd.dr15 && !isOpen(state, '+615') && !isOpen(state, '-615')),
       dr16: !!(cmd.dr16 && !isOpen(state, '+616') && !isOpen(state, '-616'))
     };
 
-    // 客室电热 DR15 / DR16 加热片故障 (LT DC600V 300×200/225W, Tf 150℃ / RH-R DC600V 1A)
+    // 客室电热 DR15 / DR16 加热片故障 + KM8/KM9/KA8/KA9 触头控制
     var dr15Open = isOpen(state, 'DR15_OPEN');
     var dr15Insul = isOpen(state, 'DR15_INSUL');
     var dr16Open = isOpen(state, 'DR16_OPEN');
     var dr16Insul = isOpen(state, 'DR16_INSUL');
-    var dr15EnergizedRaw = !!(cmd.dr15 && !isOpen(state, '+615') && !isOpen(state, '-615'));
-    var dr16EnergizedRaw = !!(cmd.dr16 && !isOpen(state, '+616') && !isOpen(state, '-616'));
+    var km8CoilOk = !!(cmd.dr15 && km12NcCt.closed && ka8AuxCt.closed);
+    var km9CoilOk = !!(cmd.dr16 && km22NcCt.closed && ka9AuxCt.closed);
+    var km8MainCt = evalContact(state, 'KM8_MAIN', false, km8CoilOk, true);
+    var km9MainCt = evalContact(state, 'KM9_MAIN', false, km9CoilOk, true);
+    var dr15EnergizedRaw = !!(q15On && km8MainCt.closed && !isOpen(state, '+615') && !isOpen(state, '-615'));
+    var dr16EnergizedRaw = !!(q16On && km9MainCt.closed && !isOpen(state, '+616') && !isOpen(state, '-616'));
+    [['KM8_MAIN', 'KM8主触头', km8MainCt], ['KM9_MAIN', 'KM9主触头', km9MainCt], ['KM17_MAIN', 'KM17主触头', km17MainCt], ['KM27_MAIN', 'KM27主触头', km27MainCt], ['KM18_MAIN', 'KM18主触头', km18MainCt], ['KM19_MAIN', 'KM19主触头', km19MainCt], ['KM28_MAIN', 'KM28主触头', km28MainCt], ['KM29_MAIN', 'KM29主触头', km29MainCt]].forEach(function (it) {
+      if (it[2].mode !== 'normal') {
+        var mt = it[2].mode === 'open' ? '断路/甩线' : (it[2].mode === 'high_r' ? '虚接(' + it[2].r + 'Ω)' : '短路/粘连');
+        addAlarm(it[2].mode === 'high_r' && !it[2].opened ? 'warn' : 'danger', it[1] + ' 故障：' + mt, it[1] + '处于' + mt + '状态。', '4B', '断电排查 ' + it[0] + ' 触头。');
+        addAffected(it[0], it[1], mt, 'danger');
+      }
+    });
     compStatus.dr15 = dr15EnergizedRaw && !dr15Open;
     compStatus.dr16 = dr16EnergizedRaw && !dr16Open;
     var dr15InsulActive = !!(dr15Insul && dr15EnergizedRaw);
@@ -990,9 +1346,22 @@
       addAffected('M26', '压缩机2-1', '缺相停机', 'danger');
     }
 
-    // 照明 (原图 2E: 独立母线 +121，半夜灯 +102→KM5→+101/-101，终夜灯 +104→KM6→+103/-103) 与 DC110V/48V 辅助电源支路
-    var halfLightOn = load121Ok && brOn('Q9') && sa4.half && !isOpen(state, '+102') && !isOpen(state, '+101') && !isOpen(state, '-101');
-    var fullLightOn = load121Ok && brOn('Q10') && sa4.full && !isOpen(state, '+104') && !isOpen(state, '+103') && !isOpen(state, '-103');
+    // 照明 (原图 2E + 用户原图 SA4 触点表: 半灯=3-4(KM6终夜灯)+5-6(KM7应急灯), 全灯=1-2(KM5半夜灯)+3-4+5-6!)
+    var km5CoilOn = !!(main113Ok && ctrl111NegOk && sa4.half);
+    var km6CoilOn = !!(main113Ok && ctrl111NegOk && sa4.full);
+    var km7Energized = !!(main113Ok && ctrl111NegOk && (sa4.emerg || !dc600BusOk));
+    var km5MainCt = evalContact(state, 'KM5_MAIN', false, km5CoilOn, true);
+    var km6MainCt = evalContact(state, 'KM6_MAIN', false, km6CoilOn, true);
+    var km7MainCt = evalContact(state, 'KM7_MAIN', false, km7Energized, true);
+    var halfLightOn = load121Ok && brOn('Q9') && km5MainCt.closed && !isOpen(state, '+102') && !isOpen(state, '+101') && !isOpen(state, '-101');
+    var fullLightOn = load121Ok && brOn('Q10') && km6MainCt.closed && !isOpen(state, '+104') && !isOpen(state, '+103') && !isOpen(state, '-103');
+    [['KM5_MAIN', 'KM5主触头', km5MainCt], ['KM6_MAIN', 'KM6主触头', km6MainCt], ['KM7_MAIN', 'KM7主触头', km7MainCt]].forEach(function (it) {
+      if (it[2].mode !== 'normal') {
+        var mt = it[2].mode === 'open' ? '断路/甩线' : (it[2].mode === 'high_r' ? '虚接(' + it[2].r + 'Ω)' : '短路/粘连');
+        addAlarm(it[2].mode === 'high_r' && !it[2].opened ? 'warn' : 'danger', it[1] + ' 故障：' + mt, it[1] + '处于' + mt + '状态。', '2E', '断电排查 ' + it[0] + ' 主触头。');
+        addAffected(it[0], it[1], mt, 'warn');
+      }
+    });
     if (isOpen(state, '-101') || isOpen(state, '+102')) {
       addAffected('EL_HALF', '半夜灯', '回路断开不亮', 'warn');
     }
@@ -1003,7 +1372,6 @@
     var dy2OutOk = !!(dy2InOk && brOn('FU11') && !isOpen(state, 'FU11_FUSE') && !isOpen(state, '+48V1') && !isOpen(state, '-48V'));
     var dy3InOk = !!(main113Ok && brOn('FU24') && !isOpen(state, 'FU24_FUSE') && !isOpen(state, '+158'));
     var dy3OutOk = !!(dy3InOk && brOn('FU25') && !isOpen(state, 'FU25_FUSE') && !isOpen(state, '+48V3') && !isOpen(state, '-48V1'));
-    var km7Energized = !!(main113Ok && ctrl111NegOk && (sa4.half || !dc600BusOk));
     var dcAux = {
       cdqCtrl: cdqCtrlOk,
       nbqCtrl: nbqCtrlOk,
@@ -1029,7 +1397,7 @@
       toiletDisp: !!(load121Ok && brOn('Q45') && !isOpen(state, '+136')),
       washLight: !!(load121Ok && brOn('Q32') && !isOpen(state, '+132')),
       emergReady: !!(main113Ok && ctrl111NegOk && brOn('Q31') && !isOpen(state, '+108')),
-      emergLight: !!(main113Ok && ctrl111NegOk && brOn('Q31') && !isOpen(state, '+108') && !isOpen(state, '+131') && (sa4.half || !dc600BusOk)),
+      emergLight: !!(main113Ok && ctrl111NegOk && brOn('Q31') && !isOpen(state, '+108') && !isOpen(state, '+131') && km7MainCt.closed),
       maintLight: !!(load121Ok && brOn('Q43') && !isOpen(state, '+143')),
       fhq: !!(bus110PosOk && bus110NegOk && brOn('FU13') && brOn('FU14') && !isOpen(state, '+115') && !isOpen(state, '-115')),
       sideLight: !!(load121Ok && brOn('Q12') && !isOpen(state, '+117A'))
@@ -1081,10 +1449,10 @@
 
     // ==================== 5. 柜面指示灯 HL1~HL6 状态 ====================
     var hl = {
-      HL1: !ctrl111NegOk ? 'off' : ((km1On && !km1AuxFbOpen && !fu5Open) ? 'green' : ((l1SenseOk && !km1AuxFbOpen) ? 'off' : 'red')),
-      HL2: !ctrl111NegOk ? 'off' : ((km2On && !fu6Open) ? 'green' : (l2SenseOk ? 'off' : 'red')),
+      HL1: !ctrl111NegOk ? 'off' : ((km1On && km1AuxFbCt.closed && !fu5Open && !jk1Bad) ? 'green' : ((l1SenseOk && !km1AuxFbOpen) ? 'off' : 'red')),
+      HL2: !ctrl111NegOk ? 'off' : ((km2On && km2AuxFbCt.closed && !fu6Open && !jk2Bad) ? 'green' : ((l2SenseOk && km2AuxFbCt.closed) ? 'off' : 'red')),
       HL3: !ctrl111NegOk ? 'off' : (hvacFault ? 'red' : ((compStatus.m11 || compStatus.m21) ? 'green' : 'off')),
-      HL4: !ctrl111NegOk ? 'off' : ((cdqInputOk && nbq1Alive && nbq2Alive) ? 'green' : (dc600BusOk ? 'red' : 'off')),
+      HL4: !ctrl111NegOk ? 'off' : ((cdqInputOk && nbq1Alive && nbq2Alive && !nbq1SenseBad && !nbq2SenseBad) ? 'green' : (dc600BusOk ? 'red' : 'off')),
       HL5: (!ctrl111NegOk || isOpen(state, '200')) ? 'off' : (insulFault ? 'red' : 'off'),
       HL6: !ctrl111NegOk ? 'off' : (inv1InputOk ? 'green' : 'red')
     };
@@ -1344,14 +1712,27 @@
         vLabel = energized ? 'ON' : '0V';
       }
 
-      if (f && f.type === 'open') {
-        if (w.id === 'DR15_OPEN' || w.id === 'DR16_OPEN') vLabel = '烧坏不热';
-        else if (w.id === 'DR15_INSUL' || w.id === 'DR16_INSUL') { /* 保留 漏电135mA! / 已隔离 */ }
-        else if (w.type === 'breaker_fault' || w.type === 'contactor_fault' || w.type === 'hvac_mech') vLabel = '故障动作';
-        else vLabel = '断开(甩线)';
+      if (w.type === 'sensor_fault') {
+        if (!f) { energized = sensor12Ok; vLabel = sensor12Ok ? '正常' : '±12V失电'; }
+        else if (f.type === 'open') { energized = false; vLabel = '本体/断线'; danger = true; }
+        else if (f.type === 'high_r') { energized = true; vLabel = '虚接' + (f.resistance || 100) + 'Ω'; danger = true; }
+        else if (f.type === 'ground') { energized = false; vLabel = '±12V断电'; danger = true; }
+        else if (f.type === 'short') { energized = true; vLabel = '短路/满偏'; danger = true; }
+      } else if (w.contactMode) {
+        if (!f) { energized = true; vLabel = '正常'; }
+        else if (f.type === 'open') { energized = false; vLabel = '断路/甩线'; danger = true; }
+        else if (f.type === 'high_r') { energized = true; vLabel = '虚接' + (f.resistance || 100) + 'Ω'; danger = true; }
+        else if (f.type === 'short') { energized = true; vLabel = '短路/粘连'; danger = true; }
+      } else {
+        if (f && f.type === 'open') {
+          if (w.id === 'DR15_OPEN' || w.id === 'DR16_OPEN') vLabel = '烧坏不热';
+          else if (w.id === 'DR15_INSUL' || w.id === 'DR16_INSUL') { /* 保留 漏电135mA! / 已隔离 */ }
+          else if (w.type === 'breaker_fault' || w.type === 'contactor_fault' || w.type === 'hvac_mech') vLabel = '故障动作';
+          else vLabel = '断开(甩线)';
+        }
+        if (f && f.type === 'ground') { vLabel = '接地!'; danger = true; }
+        if (f && f.type === 'short') { vLabel = '短路!'; danger = true; }
       }
-      if (f && f.type === 'ground') { vLabel = '接地!'; danger = true; }
-      if (f && f.type === 'short') { vLabel = '短路!'; danger = true; }
 
       wireStatus[w.id] = {
         energized: energized,
@@ -1425,6 +1806,27 @@
     };
 
     // ==================== 8. 全图统一动态信号表 cadSignals 与传感器实时读数 sensorMeta ====================
+    var hwSig = function (ct) {
+      if (ct.mode === 'high_r' && !ct.opened) return 'fault';
+      if (ct.welded) return 'fault';
+      return !!ct.closed;
+    };
+    var ka15AuxCt = evalContact(state, 'KA15_AUX', false, nbq1Alive, false);
+    var ka16AuxCt = evalContact(state, 'KA16_AUX', false, nbq2Alive, false);
+    var ka17AuxCt = evalContact(state, 'KA17_AUX', false, cdqInputOk, false);
+    var ka18AuxCt = evalContact(state, 'KA18_AUX', false, false, false);
+    var ka25AuxCt = evalContact(state, 'KA25_AUX', false, !nbq1Alive && dc600BusOk, false);
+    var ka26AuxCt = evalContact(state, 'KA26_AUX', false, !nbq2Alive && dc600BusOk, false);
+    var ka27AuxCt = evalContact(state, 'KA27_AUX', false, !cdqInputOk && dc600BusOk, false);
+    var km18AuxCt = evalContact(state, 'KM18_AUX', false, compStatus.dr11, false);
+    var km19AuxCt = evalContact(state, 'KM19_AUX', false, compStatus.dr12, false);
+    var km28AuxCt = evalContact(state, 'KM28_AUX', false, compStatus.dr21, false);
+    var km29AuxCt = evalContact(state, 'KM29_AUX', false, compStatus.dr22, false);
+    var km16AuxCt = evalContact(state, 'KM16_AUX', false, compStatus.m16, false);
+    var km17AuxCt = evalContact(state, 'KM17_AUX', false, compStatus.m17, false);
+    var km26AuxCt = evalContact(state, 'KM26_AUX', false, compStatus.m26, false);
+    var km27AuxCt = evalContact(state, 'KM27_AUX', false, compStatus.m27, false);
+
     var cadSignals = {
       // 电源与核心母线
       dc600BusOk: !!dc600BusOk,
@@ -1437,6 +1839,8 @@
       cdqOk: !!cdqInputOk,
       inv1Ok: !!inv1InputOk,
       bus110Ok: !!bus110Alive,
+      battInput110Ok: !!(bus110NegOk && !isOpen(state, '+110')),
+      q44BypassOk: !!q44BypassOk,
       main113Ok: !!(main113Ok && ctrl111NegOk),
       ctrl111Ok: !!ctrl111Alive,
       hvacCtrlOk: !!hvacCtrlAlive,
@@ -1449,79 +1853,80 @@
       // 转换开关与继电器
       sa1_pos: ctrl.sa1,
       sa2_pos: ctrl.sa2,
+      sa3_pos: sa3.id,
       sa4_pos: ctrl.sa4,
       ka10On: !!ka10On,
       ka20On: !!ka20On,
       km1On: !!km1On,
       km2On: !!km2On,
       km3On: !!km3Energized,
-      ka3On: !!(hvacCtrlAlive && ctrl.sa2 === 'test_heat'),
-      ka4On: !!(hvacCtrlAlive && ctrl.sa2 === 'test_cool'),
-      q41On: !!(hvacCtrlAlive && brOn('Q41')),
-      q42On: !!(hvacCtrlAlive && brOn('Q42')),
-      // SA2 / KA3 / KA4 硬接线输出
+      ka3On: !!ka3CoilOk,
+      ka4On: !!ka4CoilOk,
+      q41On: !!q41FeedOk,
+      q42On: !!q42FeedOk,
+      // SA2 / KA3 / KA4 硬接线输出 (含问题十16路触头状态)
       hw_400: !!(hvacCtrlAlive && (ctrl.sa2 === 'test_cool' || ctrl.sa2 === 'test_heat')),
       hw_401: !!(hvacCtrlAlive && ctrl.sa2 === 'auto'),
       hw_520: !!(plcAlive && ctrl.sa2 === 'auto'),
       hw_402: !!(hvacCtrlAlive && ctrl.sa2 === 'test_heat'),
       hw_403: !!(hvacCtrlAlive && ctrl.sa2 === 'test_cool'),
-      hw_555: !!(hvacCtrlAlive && ctrl.sa2 === 'test_cool'),
-      hw_565: !!(hvacCtrlAlive && ctrl.sa2 === 'test_cool'),
-      hw_556: !!(hvacCtrlAlive && ctrl.sa2 === 'test_cool'),
-      hw_566: !!(hvacCtrlAlive && ctrl.sa2 === 'test_cool'),
-      hw_187: !!(hvacCtrlAlive && ctrl.sa2 === 'test_cool' && brOn('Q41')),
-      hw_387: !!(hvacCtrlAlive && ctrl.sa2 === 'test_cool' && brOn('Q41')),
-      hw_287: !!(hvacCtrlAlive && ctrl.sa2 === 'test_cool' && brOn('Q42')),
-      hw_487: !!(hvacCtrlAlive && ctrl.sa2 === 'test_cool' && brOn('Q42')),
-      hw_554: !!(hvacCtrlAlive && ctrl.sa2 === 'test_heat'),
-      hw_564: !!(hvacCtrlAlive && ctrl.sa2 === 'test_heat'),
-      hw_63: !!(hvacCtrlAlive && ctrl.sa2 === 'test_heat' && brOn('Q41')),
-      hw_67: !!(hvacCtrlAlive && ctrl.sa2 === 'test_heat' && brOn('Q41')),
-      hw_557: !!(hvacCtrlAlive && ctrl.sa2 === 'test_heat' && brOn('Q41')),
-      hw_43: !!(hvacCtrlAlive && ctrl.sa2 === 'test_heat' && brOn('Q42')),
-      hw_45: !!(hvacCtrlAlive && ctrl.sa2 === 'test_heat' && brOn('Q42')),
-      hw_567: !!(hvacCtrlAlive && ctrl.sa2 === 'test_heat' && brOn('Q42')),
+      hw_555: hwSig(ka4_555),
+      hw_565: hwSig(ka4_565),
+      hw_556: hwSig(ka4_556),
+      hw_566: hwSig(ka4_566),
+      hw_187: hwSig(ka4_187),
+      hw_387: hwSig(ka4_387),
+      hw_287: hwSig(ka4_287),
+      hw_487: hwSig(ka4_487),
+      hw_554: hwSig(ka3_554),
+      hw_564: hwSig(ka3_564),
+      hw_63: hwSig(ka3_63),
+      hw_67: hwSig(ka3_67),
+      hw_557: hwSig(ka3_557),
+      hw_43: hwSig(ka3_43),
+      hw_45: hwSig(ka3_45),
+      hw_567: hwSig(ka3_567),
       // PLC1 左侧数字量输入
-      in_570: !!(plcAlive && nbq1Alive),
-      in_571: !!(plcAlive && nbq2Alive),
-      in_572: !!(plcAlive && cdqInputOk),
-      in_573: (plcAlive && !nbq1Alive && dc600BusOk) ? 'fault' : false,
-      in_574: (plcAlive && !nbq2Alive && dc600BusOk) ? 'fault' : false,
-      in_575: (plcAlive && !cdqInputOk && dc600BusOk) ? 'fault' : false,
-      in_576: false,
+      in_570: !!(plcAlive && ka15AuxCt.closed),
+      in_571: !!(plcAlive && ka16AuxCt.closed),
+      in_572: !!(plcAlive && ka17AuxCt.closed),
+      in_573: (plcAlive && ka25AuxCt.closed) ? 'fault' : false,
+      in_574: (plcAlive && ka26AuxCt.closed) ? 'fault' : false,
+      in_575: (plcAlive && ka27AuxCt.closed) ? 'fault' : false,
+      in_576: (plcAlive && ka18AuxCt.closed) ? 'fault' : false,
       in_530: (plcAlive && fr14Open) ? 'fault' : false,
       in_531: (plcAlive && fr24Open) ? 'fault' : false,
-      in_526: (plcAlive && (comp11Fault || fp11Tripped || ft13Open)) ? 'fault' : false,
-      in_527: (plcAlive && (fp12Tripped || ft14Open || isOpen(state, 'U17'))) ? 'fault' : false,
-      in_528: (plcAlive && (comp21Fault || fp21Tripped || ft23Open)) ? 'fault' : false,
-      in_529: (plcAlive && (fp22Tripped || ft24Open || isOpen(state, 'U27'))) ? 'fault' : false,
+      in_526: (plcAlive && (comp11Fault || fp11Tripped || ft13Open || ka11AuxCt.welded || ka13AuxCt.welded)) ? 'fault' : false,
+      in_527: (plcAlive && (fp12Tripped || ft14Open || isOpen(state, 'U17') || ka12AuxCt.welded || ka14AuxCt.welded)) ? 'fault' : false,
+      in_528: (plcAlive && (comp21Fault || fp21Tripped || ft23Open || ka21AuxCt.welded || ka23AuxCt.welded)) ? 'fault' : false,
+      in_529: (plcAlive && (fp22Tripped || ft24Open || isOpen(state, 'U27') || ka22AuxCt.welded || ka24AuxCt.welded)) ? 'fault' : false,
       in_520: !!(plcAlive && ctrl.sa2 === 'auto'),
-      in_521: !!(plcAlive && km1On && !km1AuxFbOpen),
-      in_522: !!(plcAlive && km2On),
+      in_521: !!(plcAlive && km1AuxFbCt.closed),
+      in_522: !!(plcAlive && km2AuxFbCt.closed),
       in_523: !!(plcAlive && ctrl.sa1 === 'auto'),
       in_524: (plcAlive && ctrl.sb3) ? 'fault' : false,
-      // PLC1 / PLC2 模拟量通道
-      a1: !!(sensor12Ok && l1SenseOk),
-      a2: !!(sensor12Ok && l2SenseOk),
-      a3: !!(sensor12Ok && dc600BusOk),
-      a4: !!(sensor12Ok && bus110Alive),
-      a5: !!(sensor12Ok && bus110Alive),
-      a6: !!(sensor12Ok && q11On),
-      a7: !!(sensor12Ok && q11On),
-      a8: !!(sensor12Ok && q11On),
-      a9: !!(sensor12Ok && q21On),
-      a10: !!(sensor12Ok && q21On),
-      a11: !!(sensor12Ok && q21On),
-      a12: insulFault ? 'fault' : !!(sensor12Ok && ctrl111Alive),
-      a13: !!(sensor12Ok && nbq1Alive && !fu20Open),
-      a14: !!(sensor12Ok && nbq1Alive && !fu20Open),
-      a15: !!(sensor12Ok && nbq2Alive && !fu22Open),
-      a16: !!(sensor12Ok && nbq2Alive && !fu22Open),
-      a18: !!(sensor12Ok && l1InOk),
-      a19: !!(sensor12Ok && l2InOk),
-      a82: !!(sensor12Ok && bus110Alive),
-      a83: !!(sensor12Ok && bus110Alive),
-      // PLC1 右侧指示灯/SA1输出与接触器梯形图
+      // PLC1 / PLC2 模拟量通道 (耦合传感器故障!)
+      a1: jk1F ? 'fault' : !!(sensor12Ok && l1SenseOk),
+      a2: jk2F ? 'fault' : !!(sensor12Ok && l2SenseOk),
+      a3: jk3F ? 'fault' : !!(sensor12Ok && dc600BusOk),
+      a4: (jk13F || tlmkF) ? 'fault' : !!(sensor12Ok && bus110Alive),
+      a5: jk5F ? 'fault' : !!(sensor12Ok && bus110Alive),
+      a6: jk6F ? 'fault' : !!(sensor12Ok && q11On),
+      a7: jk6F ? 'fault' : !!(sensor12Ok && q11On),
+      a8: jk6F ? 'fault' : !!(sensor12Ok && q11On),
+      a9: jk7F ? 'fault' : !!(sensor12Ok && q21On),
+      a10: jk7F ? 'fault' : !!(sensor12Ok && q21On),
+      a11: jk7F ? 'fault' : !!(sensor12Ok && q21On),
+      a12: (insulFault || jk8F) ? 'fault' : !!(sensor12Ok && ctrl111Alive),
+      a13: jk9F ? 'fault' : !!(sensor12Ok && nbq1Alive && !fu20Open),
+      a14: jk9F ? 'fault' : !!(sensor12Ok && nbq1Alive && !fu20Open),
+      a15: jk10F ? 'fault' : !!(sensor12Ok && nbq2Alive && !fu22Open),
+      a16: jk10F ? 'fault' : !!(sensor12Ok && nbq2Alive && !fu22Open),
+      a18: jk11F ? 'fault' : !!(sensor12Ok && l1InOk),
+      a19: jk12F ? 'fault' : !!(sensor12Ok && l2InOk),
+      a82: jk4F ? 'fault' : !!(sensor12Ok && bus110Alive),
+      a83: jk14F ? 'fault' : !!(sensor12Ok && bus110Alive),
+      // PLC1 右侧指示灯/SA1输出与接触器梯形图 (严格强弱风互斥!)
       out_547: hl.HL5 === 'red' ? 'fault' : false,
       out_546: hl.HL4 === 'red' ? 'fault' : false,
       out_545: hl.HL4 === 'green',
@@ -1535,28 +1940,28 @@
       km8: !!compStatus.dr15,
       km9: !!compStatus.dr16,
       km24: !!compStatus.m24,
-      km22: !!(compStatus.m21 && cmd.ventStrong2),
-      km21: !!compStatus.m21,
+      km22: !!km22CoilOn,
+      km21: !!km21CoilOn,
       km27: !!compStatus.m27,
       km26: !!compStatus.m26,
       km29: !!compStatus.dr22,
       km28: !!compStatus.dr21,
       km14: !!compStatus.m14,
-      km12: !!(compStatus.m11 && cmd.ventStrong1),
-      km11: !!compStatus.m11,
+      km12: !!km12CoilOn,
+      km11: !!km11CoilOn,
       km17: !!compStatus.m17,
       km16: !!compStatus.m16,
       km19: !!compStatus.dr12,
       km18: !!compStatus.dr11,
-      // PLC1 右下角反馈输入 500..511
-      fb_500: !!compStatus.dr11,
-      fb_501: !!compStatus.dr12,
-      fb_502: !!compStatus.dr21,
-      fb_503: !!compStatus.dr22,
-      fb_504: !!compStatus.m16,
-      fb_505: !!compStatus.m17,
-      fb_506: !!compStatus.m26,
-      fb_507: !!compStatus.m27,
+      // PLC1 右下角反馈输入 500..511 (通过 KM16~KM29 辅助触点!)
+      fb_500: !!(plcAlive && km18AuxCt.closed),
+      fb_501: !!(plcAlive && km19AuxCt.closed),
+      fb_502: !!(plcAlive && km28AuxCt.closed),
+      fb_503: !!(plcAlive && km29AuxCt.closed),
+      fb_504: !!(plcAlive && km16AuxCt.closed),
+      fb_505: !!(plcAlive && km17AuxCt.closed),
+      fb_506: !!(plcAlive && km26AuxCt.closed),
+      fb_507: !!(plcAlive && km27AuxCt.closed),
       fb_508: (plcAlive && fr11Open) ? 'fault' : false,
       fb_509: (plcAlive && fr21Open) ? 'fault' : false,
       fb_510: (plcAlive && fr12Open) ? 'fault' : false,
@@ -1578,14 +1983,14 @@
       fr14_ok: fr14Open ? 'fault' : true,
       fr24_ok: fr24Open ? 'fault' : true,
       // KA11~KA24 故障锁存继电器
-      ka11Fault: (hvacCtrlAlive && (comp11Fault || fp11Tripped)) ? 'fault' : false,
-      ka12Fault: (hvacCtrlAlive && (fp12Tripped || isOpen(state, 'U17'))) ? 'fault' : false,
-      ka13Fault: (hvacCtrlAlive && ft13Open) ? 'fault' : false,
-      ka14Fault: (hvacCtrlAlive && ft14Open) ? 'fault' : false,
-      ka21Fault: (hvacCtrlAlive && (comp21Fault || fp21Tripped)) ? 'fault' : false,
-      ka22Fault: (hvacCtrlAlive && (fp22Tripped || isOpen(state, 'U27'))) ? 'fault' : false,
-      ka23Fault: (hvacCtrlAlive && ft23Open) ? 'fault' : false,
-      ka24Fault: (hvacCtrlAlive && ft24Open) ? 'fault' : false,
+      ka11Fault: (hvacCtrlAlive && (comp11Fault || fp11Tripped || !fa16Ct.closed || ka11AuxCt.welded)) ? 'fault' : false,
+      ka12Fault: (hvacCtrlAlive && (fp12Tripped || isOpen(state, 'U17') || !fa17Ct.closed || ka12AuxCt.welded)) ? 'fault' : false,
+      ka13Fault: (hvacCtrlAlive && (ft13Open || ka13AuxCt.welded)) ? 'fault' : false,
+      ka14Fault: (hvacCtrlAlive && (ft14Open || ka14AuxCt.welded)) ? 'fault' : false,
+      ka21Fault: (hvacCtrlAlive && (comp21Fault || fp21Tripped || !fa26Ct.closed || ka21AuxCt.welded)) ? 'fault' : false,
+      ka22Fault: (hvacCtrlAlive && (fp22Tripped || isOpen(state, 'U27') || !fa27Ct.closed || ka22AuxCt.welded)) ? 'fault' : false,
+      ka23Fault: (hvacCtrlAlive && (ft23Open || ka23AuxCt.welded)) ? 'fault' : false,
+      ka24Fault: (hvacCtrlAlive && (ft24Open || ka24AuxCt.welded)) ? 'fault' : false,
       // HL1~HL6 灯支路
       hl1_green: hl.HL1 === 'green',
       hl1_red: hl.HL1 === 'red' ? 'fault' : false,
@@ -1599,8 +2004,8 @@
       hl6_green: hl.HL6 === 'green',
       hl6_red: hl.HL6 === 'red' ? 'fault' : false,
       // Row E 照明/防滑器/辅助电源/左侧继电器/列车网补充信号
-      km5Coil: !!(main113Ok && ctrl111NegOk && sa4.half),
-      km6Coil: !!(main113Ok && ctrl111NegOk && sa4.full),
+      km5Coil: km5CoilOn,
+      km6Coil: km6CoilOn,
       km7Coil: km7Energized,
       emergLight: !!dcAux.emergLight,
       halfLight: !!halfLightOn,
@@ -1615,6 +2020,8 @@
       req41Ok: !!req41Ok,
       km3AllowOk: !!km3Energized,
       trainNetOk: !!plcAlive,
+      trainNet1: !!(plcAlive && sa3.id === 'line1'),
+      trainNet2: !!(plcAlive && sa3.id === 'line2'),
       isoOk: !!isoSourceOk,
       czOk: !!czPowerOk,
       q15TopOk: !!(dc600BusOk && brOn('FU1')),
@@ -1633,21 +2040,21 @@
     };
 
     var sensorMeta = {
-      JK1: 'I路电压采样: ' + (l1SenseOk ? ctrl.vLine1 + 'V DC' : '失电/FU5断'),
-      JK2: 'II路电压采样: ' + (l2SenseOk ? ctrl.vLine2 + 'V DC' : '失电/FU6断'),
-      JK11: 'I路正对地采样: ' + (l1InOk ? v600PosToPE.toFixed(0) + 'V' : '0V'),
-      JK12: 'II路正对地采样: ' + (l2InOk ? v600PosToPE.toFixed(0) + 'V' : '0V'),
-      JK8: '漏电流穿心CT: ' + leakCurrentMa.toFixed(1) + 'mA (阈值100mA)',
-      JK3: 'DC600V干线电流: ' + (dc600BusOk ? ((compStatus.m16 ? 8 : 0) + (compStatus.m26 ? 8 : 0) + (compStatus.dr15 ? 15 : 0) + 12).toFixed(1) + 'A' : '0A'),
-      JK6: '机组1三相电流: ' + (q11On ? (comp11Fault ? comp11Current.toFixed(1) + 'A(缺相!)' : (compStatus.m16 ? ratedCompA.toFixed(1) + 'A' : '待机')) : '失电'),
-      JK7: '机组2三相电流: ' + (q21On ? (comp21Fault ? comp21Current.toFixed(1) + 'A(缺相!)' : (compStatus.m26 ? ratedCompA.toFixed(1) + 'A' : '待机')) : '失电'),
-      JK9: '逆变器1线电压: ' + ((nbq1Alive && !fu20Open) ? '380V AC' : '无信号/FU20断'),
-      JK10: '逆变器2线电压: ' + ((nbq2Alive && !fu22Open) ? '380V AC' : '无信号/FU22断'),
-      JK4: 'DC110V母线电压: ' + (bus110Alive ? effective110V.toFixed(1) + 'V' : '0V'),
-      JK5: 'DC110V蓄电池电压: ' + (bus110Alive ? effective110V.toFixed(1) + 'V' : '0V'),
-      JK13: 'DC110V漏电流采样: ' + (bus110Alive ? '正常 (<5mA)' : '0'),
-      JK14: 'DC110V正对地采样: ' + (bus110Alive ? (effective110V / 2).toFixed(1) + 'V' : '0V'),
-      TLMK: '调理模块 TLMK: ' + (sensor12Ok ? '±12V正常' : '失电异常'),
+      JK1: 'I路电压采样: ' + (jk1F ? sensorLabel(jk1F) : (l1SenseOk ? ctrl.vLine1 + 'V DC' : '失电/FU5断')),
+      JK2: 'II路电压采样: ' + (jk2F ? sensorLabel(jk2F) : (l2SenseOk ? ctrl.vLine2 + 'V DC' : '失电/FU6断')),
+      JK11: 'I路正对地采样: ' + (jk11F ? sensorLabel(jk11F) : (l1InOk ? v600PosToPE.toFixed(0) + 'V' : '0V')),
+      JK12: 'II路正对地采样: ' + (jk12F ? sensorLabel(jk12F) : (l2InOk ? v600PosToPE.toFixed(0) + 'V' : '0V')),
+      JK8: '漏电流穿心CT: ' + (jk8F ? sensorLabel(jk8F) + ' (' + leakCurrentMa.toFixed(1) + 'mA)' : leakCurrentMa.toFixed(1) + 'mA (阈值100mA)'),
+      JK3: 'DC600V干线电流: ' + (jk3F ? sensorLabel(jk3F) : (dc600BusOk ? ((compStatus.m16 ? 8 : 0) + (compStatus.m26 ? 8 : 0) + (compStatus.dr15 ? 15 : 0) + 12).toFixed(1) + 'A' : '0A')),
+      JK6: '机组1三相电流: ' + (jk6F ? sensorLabel(jk6F) : (q11On ? (comp11Fault ? comp11Current.toFixed(1) + 'A(缺相!)' : (compStatus.m16 ? ratedCompA.toFixed(1) + 'A' : '待机')) : '失电')),
+      JK7: '机组2三相电流: ' + (jk7F ? sensorLabel(jk7F) : (q21On ? (comp21Fault ? comp21Current.toFixed(1) + 'A(缺相!)' : (compStatus.m26 ? ratedCompA.toFixed(1) + 'A' : '待机')) : '失电')),
+      JK9: '逆变器1线电压: ' + (jk9F ? sensorLabel(jk9F) : ((nbq1Alive && !fu20Open) ? '380V AC' : '无信号/FU20断')),
+      JK10: '逆变器2线电压: ' + (jk10F ? sensorLabel(jk10F) : ((nbq2Alive && !fu22Open) ? '380V AC' : '无信号/FU22断')),
+      JK4: 'DC110V母线电压: ' + (jk4F ? sensorLabel(jk4F) : (bus110Alive ? effective110V.toFixed(1) + 'V' : '0V')),
+      JK5: 'DC110V蓄电池电压: ' + (jk5F ? sensorLabel(jk5F) : (bus110Alive ? effective110V.toFixed(1) + 'V' : '0V')),
+      JK13: 'DC110V漏电流采样: ' + (jk13F ? sensorLabel(jk13F) : (bus110Alive ? '正常 (<5mA)' : '0')),
+      JK14: 'DC110V正对地采样: ' + (jk14F ? sensorLabel(jk14F) : (bus110Alive ? (effective110V / 2).toFixed(1) + 'V' : '0V')),
+      TLMK: '调理模块 TLMK: ' + (tlmkF ? sensorLabel(tlmkF) : (sensor12Ok ? '±12V正常' : '失电异常')),
       ST: 'PT100车内温度: ' + (pt100Ok ? ctrl.indoorTemp.toFixed(1) + '℃ (' + (100 + 0.385 * ctrl.indoorTemp).toFixed(1) + 'Ω)' : '断线 OL!')
     };
 

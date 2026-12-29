@@ -1225,6 +1225,23 @@
     // 2. 动态发光器件层 (零遮挡透明边框: normal fill=none; PLC RUN/OFF 置于框顶外侧; HL1~HL6 透光光环)
     cad.COMPONENTS.forEach(function (c) {
       if (c.regions.indexOf(viewId) === -1) return;
+      if (c.kind === 'contact') {
+        var ctSt = (result.wireStatus && result.wireStatus[c.wireId]) || {};
+        var ctFault = !_blindMode && ctSt.fault && ctSt.fault !== 'normal';
+        var ctCol = ctFault
+          ? (ctSt.fault === 'high_r' ? '#f59e0b' : (ctSt.fault === 'short' ? '#f472b6' : '#ef4444'))
+          : (light ? 'rgba(14,165,233,0.18)' : 'rgba(56,189,248,0.16)');
+        var ctFill = ctFault
+          ? (ctSt.fault === 'high_r' ? 'rgba(245,158,11,0.28)' : (ctSt.fault === 'short' ? 'rgba(244,114,182,0.28)' : 'rgba(239,68,68,0.28)'))
+          : 'transparent';
+        var ctTip = (c.label || c.wireId) + (ctFault ? ' [' + (ctSt.voltageLabel || ctSt.fault) + ']' : ' [正常]') + ' — 点击设定触头故障(断路/虚接/短路粘连)';
+        s += '<g class="wire-group cad-load-node" data-wire-id="' + esc(c.wireId) + '">'
+          + '<title>' + esc(ctTip) + '</title>'
+          + '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="0.9" fill="' + ctFill + '" stroke="' + ctCol + '" stroke-width="' + (ctFault ? '1.15' : '0.45') + '"' + (ctFault ? ' class="wire-danger-pulse"' : '') + '/>'
+          + (ctFault ? '<circle cx="' + (c.x + c.w) + '" cy="' + c.y + '" r="1.4" fill="' + ctCol + '"/>' : '')
+          + '</g>';
+        return;
+      }
       if (c.kind === 'sensor') {
         var sOn = c.sig ? sigs[c.sig] : sigs.dc12Ok;
         var sBad = !_blindMode && (sOn === 'fault' || !sigs.dc12Ok || (c.wireId && result.wireStatus && result.wireStatus[c.wireId] && result.wireStatus[c.wireId].fault !== 'normal'));
@@ -1360,8 +1377,8 @@
         ok = c.id === 'KM1' ? result.dc600.km1On : result.dc600.km2On;
       } else if (c.kind === 'jyjc') {
         bad = result.dc600.insulFault;
-        ok = !bad && result.dc110.ctrl111Alive;
-        badgeTxt = bad ? (result.dc600.leakCurrentMa.toFixed(0) + 'mA!') : '';
+        ok = !bad && !!sigs.main113Ok;
+        badgeTxt = bad ? (result.dc600.leakCurrentMa.toFixed(0) + 'mA!') : (ok ? '+113' : '');
       } else if (c.kind === 'nbq1') {
         ok = result.dc600.nbq1Alive; bad = !ok;
       } else if (c.kind === 'nbq2') {
@@ -1429,19 +1446,30 @@
         + '</g>';
     });
 
-    // 5. 直接点击旋转开关档位列 (SA1 / SA2 / SA4)
+    // 5. 直接点击旋转开关档位列 (SA1 / SA2 / SA3 / SA4) 及精确触点黑点渲染
     if (cad.ROTARY_SWITCHES) {
       cad.ROTARY_SWITCHES.forEach(function (sw) {
         if (sw.regions && sw.regions.indexOf(viewId) === -1) return;
         var curPos = sigs[sw.sigKey];
+        var actKey = (sw.actionId || sw.id).toLowerCase();
         sw.positions.forEach(function (pos) {
           var isAct = curPos === pos.val;
           var rx = pos.x - pos.w / 2;
           var ry = pos.y0;
           var rh = pos.y1 - pos.y0;
-          s += '<g class="cad-ctrl-node" data-ctrl-action="' + esc(sw.id.toLowerCase() + ':' + pos.val) + '">'
-            + '<title>' + esc('点击切换 ' + sw.id + ' → ' + pos.label + (isAct ? ' (当前档位)' : '')) + '</title>'
+          var dotSvg = '';
+          if (pos.dots && pos.dots.length) {
+            var dr = sw.id.indexOf('_TABLE') > -1 ? 1.55 : 1.05;
+            var dotFill = isAct ? '#38bdf8' : (light ? '#0f172a' : '#e2e8f0');
+            var dotStroke = isAct ? '#ffffff' : (light ? '#0f172a' : '#0f172a');
+            pos.dots.forEach(function (pt) {
+              dotSvg += '<circle cx="' + pt[0] + '" cy="' + pt[1] + '" r="' + dr + '" fill="' + dotFill + '" stroke="' + dotStroke + '" stroke-width="0.45"/>';
+            });
+          }
+          s += '<g class="cad-ctrl-node" data-ctrl-action="' + esc(actKey + ':' + pos.val) + '">'
+            + '<title>' + esc('点击切换 ' + (sw.actionId ? sw.actionId.toUpperCase() : sw.id) + ' → ' + pos.label + (isAct ? ' (当前档位)' : '')) + '</title>'
             + '<rect x="' + rx + '" y="' + ry + '" width="' + pos.w + '" height="' + rh + '" rx="1.2" fill="' + (isAct ? 'rgba(56,189,248,0.20)' : 'transparent') + '" stroke="' + (isAct ? '#38bdf8' : 'transparent') + '" stroke-width="0.9"/>'
+            + dotSvg
             + (isAct ? '<circle cx="' + pos.x + '" cy="' + (ry + 2.5) + '" r="1.5" fill="#38bdf8"/>' : '')
             + '</g>';
         });

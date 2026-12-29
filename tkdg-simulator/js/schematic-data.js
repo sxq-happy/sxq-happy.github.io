@@ -30,6 +30,7 @@
     sensor: { label: '传感器与采集', color: '#2dd4bf', desc: 'PT100温度、电流/电压霍尔、压力开关' },
     breaker_fault: { label: '空开内部故障', color: '#f472b6', desc: '空开假合闸、单极触头烧蚀、氧化高阻、误脱扣' },
     contactor_fault: { label: '接触器触点/保险', color: '#fb7185', desc: '主触点粘连/烧蚀、常闭互锁断开、线圈断路、辅助反馈、1A测量保险' },
+    sensor_fault: { label: '传感器/调理模块', color: '#2dd4bf', desc: 'JK电压/电流/漏电霍尔传感器及TLMK调理模块本体或接线虚接/断线/短路' },
     hvac_mech: { label: '空调制冷/机械', color: '#34d399', desc: '冷媒泄漏、冷凝器脏堵、毛细管冰堵、HP/LP压力开关、超温保护FT' }
   };
 
@@ -163,10 +164,10 @@
 
     // ==================== 7. 接触器主/辅助触点、线圈与1A测量保险 ====================
     { id: 'KM1_MAIN_STUCK', label: 'KM1主触粘连', name: 'KM1主触点烧结粘连', type: 'contactor_fault', system: 'dc600', zone: '2A', from: 'KM1(+1/-3)', to: 'KM1(-2/+4)', upstream: null, desc: 'SA1打至“停止”或发急断命令后，KM1主触点仍粘连不断开，DC600V母线持续带电（极度危险！）。' },
-    { id: 'KM2_NC', label: 'KM2常闭', name: 'KM2常闭互锁触点氧化断开', type: 'contactor_fault', system: 'dc110', zone: '4A', from: '540', to: '+191(KA10)', upstream: null, desc: 'KM2未吸合但其常闭互锁触点接触不良/断开，导致I路前置继电器KA10与主接触器KM1死活吸不上。' },
+    { id: 'KM2_NC', label: 'KM2常闭', name: 'KM2常闭互锁触点', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '4A', from: '540', to: '+191(KA10)', upstream: null, desc: 'KM2常闭互锁触点(540→+191)：可设定断路/甩线、虚接高阻或短路/粘连。断开时I路前置继电器KA10与KM1无法吸合；粘连时失去II/I互锁保护！' },
     { id: 'KM1_COIL', label: 'KM1线圈', name: 'KM1线圈断路', type: 'contactor_fault', system: 'dc110', zone: '5B', from: 'KM1(A1:+151)', to: 'KM1(A2:-111)', upstream: null, desc: '万用表电压档测线圈A1/A2两端有DC110V但KM1不吸合；断电用Ω档测阻值为OL（正常约180Ω）。' },
-    { id: 'KM1_AUX_FB', label: 'KM1辅(521)', name: 'KM1常开辅助反馈触点不良', type: 'contactor_fault', system: 'plc', zone: '7B', from: 'KM1常开', to: 'PLC1-521', upstream: null, desc: 'KM1实际已吸合并正常送出DC600V，但PLC1收不到521反馈信号，触摸屏误报I路故障且HL1报红！' },
-    { id: 'KM16_MAIN_U', label: 'KM16(U相)', name: 'KM16压缩机主触点U相烧蚀', type: 'contactor_fault', system: 'hvac', zone: '4B', from: 'KM16(1: U1)', to: 'KM16(2: U16)', upstream: null, desc: 'KM16线圈正常吸合，但U相主触点烧蚀不通造成缺相，压缩机电流飙至~1.73倍并触发FA16跳闸！' },
+    { id: 'KM1_AUX_FB', label: 'KM1辅(521)', name: 'KM1常开辅助反馈触点(521)', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7B', from: 'KM1常开', to: 'PLC1-521', upstream: null, desc: 'KM1常开辅助反馈触点(521)：断路/虚接时PLC1误报I路故障、HL1亮红灯；粘连时KM1释放仍误报I路有电！' },
+    { id: 'KM16_MAIN_U', label: 'KM16主触', name: 'KM16压缩机1-1主触点', type: 'contactor_fault', contactMode: true, system: 'hvac', zone: '4B', from: 'KM16(1: U1)', to: 'KM16(2: U16)', upstream: null, desc: 'KM16主触点：断路/甩线模拟U相烧蚀缺相（电流飙至~1.73倍触发FA16跳闸）；虚接高阻过热跳闸；短路/粘连时停机压缩机仍带电运转！' },
     { id: 'FU5_FUSE', label: 'FU5(1A)', name: 'I路电压测量熔断器熔断', type: 'contactor_fault', system: 'dc600', zone: '2A', from: '+610', to: 'JK1(A1)', upstream: null, desc: '主回路DC600V完全正常，但1A测量保险FU5熔断，JK1采样为0导致PLC误判I路失压！' },
     { id: 'VD0_DIODE', label: 'VD0二极管', name: '供电允许续流/隔离二极管开路', type: 'contactor_fault', system: 'dc110', zone: '4A', from: '干线198', to: '198A→KM3', upstream: null, desc: '外部198信号正常，但VD0开路导致198A无电、KM3不吸合。' },
     { id: 'FP11_SW', label: 'FP11压力', name: '压缩机1-1压力开关断开', type: 'contactor_fault', system: 'hvac', zone: '7A', from: '187', to: 'KM16线圈', upstream: null, desc: '通风机运行正常，但FP11高/低压压力开关断开闭锁KM16，仅压缩机1-1不启动。' },
@@ -180,16 +181,16 @@
     { id: 'HVAC_FT13_OT', label: 'FT13超温', name: '预热器1-1超温保护动作', type: 'hvac_mech', system: 'hvac', zone: '7A', from: '63', to: '64→KM18', upstream: null, desc: '空气预热器1-1超温保护FT13断开，制暖工况下切断63→64→KM18，预热器DR11停止加热。' },
     { id: 'HVAC_FT14_OT', label: 'FT14超温', name: '预热器1-2超温保护动作', type: 'hvac_mech', system: 'hvac', zone: '7A', from: '43', to: '44→KM19', upstream: null, desc: '空气预热器1-2超温保护FT14断开，制暖工况下切断43→44→KM19，预热器DR12停止加热。' },
     { id: 'KM14_COIL', label: 'KM14线圈', name: '冷凝风机接触器线圈断路', type: 'hvac_mech', system: 'hvac', zone: '8C', from: '556', to: 'KM14(-112)', upstream: null, desc: '冷凝风机M14无法启动，按控制链电气互锁直接闭锁压缩机1-1/1-2，防止无散热憋压！' },
-    { id: 'FR14_NC', label: 'FR14热继', name: '冷凝风机热继电器过载断开', type: 'hvac_mech', system: 'hvac', zone: '8C', from: '556', to: 'KM14/530', upstream: null, desc: 'FR14过载断开切断KM14，电气联锁停掉两台压缩机并经530向PLC1报“1号机组冷凝故障”。' },
-    { id: 'FR11_NC', label: 'FR11热继', name: '通风机1热继电器断开', type: 'hvac_mech', system: 'hvac', zone: '8C', from: '554', to: 'KM11/508', upstream: null, desc: 'FR11断开切断通风机KM11，联锁切断整台机组1（冷凝/压缩机/预热全停），经508报“1号机组弱风故障”。' },
-    { id: 'FR12_NC', label: 'FR12热继', name: '通风机1强风热继电器断开', type: 'hvac_mech', system: 'hvac', zone: '8C', from: '555', to: 'KM12/510', upstream: 'Q4', desc: 'FR12过载断开切断强风KM12，联锁闭锁冷凝风机M14与压缩机M16/M17，经510报“1号机组强风故障”。' },
+    { id: 'FR14_NC', label: 'FR14热继', name: '冷凝风机14热继电器FR14触点', type: 'hvac_mech', contactMode: true, system: 'hvac', zone: '8C', from: '556', to: 'KM14/530', upstream: null, desc: 'FR14常闭热继触点：断路/甩线切断KM14并经530报冷凝故障、联锁停压缩机；虚接高阻；短路时热保护失效！' },
+    { id: 'FR11_NC', label: 'FR11热继', name: '通风机1弱风热继电器FR11触点', type: 'hvac_mech', contactMode: true, system: 'hvac', zone: '8C', from: '554', to: 'KM11/508', upstream: null, desc: 'FR11常闭热继触点：断路/甩线切断弱风KM11并经508报弱风故障；虚接高阻；短路时热保护失效！' },
+    { id: 'FR12_NC', label: 'FR12热继', name: '通风机1强风热继电器FR12触点', type: 'hvac_mech', contactMode: true, system: 'hvac', zone: '8C', from: '555', to: 'KM12/510', upstream: 'Q4', desc: 'FR12常闭热继触点：断路/甩线切断强风KM12，联锁闭锁冷凝风机M14与压缩机并经510报警；短路时热保护失效！' },
 
     // ==================== 9. 2号空调机组对称控制与制冷故障 (KLD-29) ====================
-    { id: 'FR21_NC', label: 'FR21热继', name: '通风机2热继电器断开', type: 'hvac_mech', system: 'hvac', zone: '8C', from: '564', to: 'KM21/509', upstream: null, desc: 'FR21断开切断2号机组通风机KM21，联锁切断机组2（冷凝风机24/压缩机2-1·2-2/预热2-1·2-2全停），经509报故障。' },
-    { id: 'FR22_NC', label: 'FR22热继', name: '通风机2强风热继电器断开', type: 'hvac_mech', system: 'hvac', zone: '8C', from: '565', to: 'KM22/511', upstream: 'Q4', desc: 'FR22过载断开切断2号机组强风KM22，联锁闭锁冷凝风机M24与压缩机M26/M27，经511报“2号机组强风故障”。' },
-    { id: 'FR24_NC', label: 'FR24热继', name: '冷凝风机24热继电器断开', type: 'hvac_mech', system: 'hvac', zone: '8C', from: '566', to: 'KM24/531', upstream: null, desc: 'FR24(4.3A)过载断开切断KM24，联锁闭锁压缩机2-1/2-2，经531报“2号机组冷凝故障”。' },
+    { id: 'FR21_NC', label: 'FR21热继', name: '通风机2弱风热继电器FR21触点', type: 'hvac_mech', contactMode: true, system: 'hvac', zone: '8C', from: '564', to: 'KM21/509', upstream: null, desc: 'FR21常闭热继触点：断路/甩线切断2号机组弱风KM21并经509报故障；虚接高阻；短路时热保护失效！' },
+    { id: 'FR22_NC', label: 'FR22热继', name: '通风机2强风热继电器FR22触点', type: 'hvac_mech', contactMode: true, system: 'hvac', zone: '8C', from: '565', to: 'KM22/511', upstream: 'Q4', desc: 'FR22常闭热继触点：断路/甩线切断2号机组强风KM22，联锁闭锁M24/M26/M27并经511报警；短路时热保护失效！' },
+    { id: 'FR24_NC', label: 'FR24热继', name: '冷凝风机24热继电器FR24触点', type: 'hvac_mech', contactMode: true, system: 'hvac', zone: '8C', from: '566', to: 'KM24/531', upstream: null, desc: 'FR24(4.3A)常闭热继触点：断路/甩线切断KM24并经531报警、联锁停压缩机2；短路时热保护失效！' },
     { id: 'KM24_COIL', label: 'KM24线圈', name: '冷凝风机24接触器线圈断路', type: 'contactor_fault', system: 'hvac', zone: '8C', from: '566', to: 'KM24(-112)', upstream: null, desc: 'KM24线圈断路致冷凝风机24停转，电气联锁闭锁压缩机2-1/2-2。' },
-    { id: 'KM26_MAIN_U', label: 'KM26(U相)', name: '压缩机2-1主触点U相烧蚀', type: 'contactor_fault', system: 'hvac', zone: '4C', from: 'KM26(1: U2)', to: 'KM26(2: U26)', upstream: null, desc: 'KM26主触点烧蚀致压缩机M26缺相运行，电流飙至~13.9A（超热继13.2A整定值）触发FA26过载跳闸。' },
+    { id: 'KM26_MAIN_U', label: 'KM26主触', name: '压缩机2-1主触点KM26', type: 'contactor_fault', contactMode: true, system: 'hvac', zone: '4C', from: 'KM26(1: U2)', to: 'KM26(2: U26)', upstream: null, desc: 'KM26主触点：断路模拟U相烧蚀缺相触发FA26过载跳闸；虚接高阻压降过热；短路/粘连时停机压机仍带电运转！' },
     { id: 'FP21_SW', label: 'FP21压力', name: '压缩机2-1压力开关断开', type: 'hvac_mech', system: 'hvac', zone: '7A', from: '387', to: '389→KM26', upstream: null, desc: '2号机组压力开关FP21动作/开路，闭锁压缩机2-1 KM26。' },
     { id: 'HVAC_LP3_LEAK', label: 'LP3/缺氟3', name: '系统3冷媒泄漏/低压保护', type: 'hvac_mech', system: 'hvac', zone: '制冷2', from: '蒸发器2', to: 'LP3(FP21)', upstream: null, desc: '2号机组系统3冷媒泄漏致低压跌至 0.14MPa（KLD-29 LP保护: 0.19±0.05MPa断开 / 0.32±0.05MPa接通），LP3(FP21)断开切断KM26。' },
     { id: 'HVAC_HP3_DIRTY', label: 'HP3/脏堵3', name: '冷凝器3脏堵/高压保护', type: 'hvac_mech', system: 'hvac', zone: '制冷2', from: '冷凝器3', to: 'HP3(FP21)', upstream: null, desc: '2号机组冷凝器3散热不良脏堵，高压飙升至 3.02MPa（KLD-29 HP保护: 2.9±0.1MPa断开 / 2.4±0.15MPa接通），HP3(FP21)断开切断KM26。' },
@@ -227,7 +228,124 @@
     { id: '+132', label: '+132', name: '洗脸室灯正线', type: 'live_dc', system: 'dc110', zone: '4E', from: 'Q32(3A)', to: '洗脸室灯', upstream: 'Q32', desc: '断线导致洗脸室灯熄灭。' },
     { id: '+131', label: '+131', name: '应急灯输出正线', type: 'live_dc', system: 'dc110', zone: '5E', from: 'Q31/KM7', to: '应急灯', upstream: 'Q31', desc: '断线导致应急灯在失主电时无法点亮。' },
     { id: '+143', label: '+143', name: '检修灯正线', type: 'live_dc', system: 'dc110', zone: '5E', from: 'Q43(3A)', to: '检修灯', upstream: 'Q43', desc: '断线导致柜内检修灯无电。' },
-    { id: '+117A', label: '+117A', name: '列车侧灯电源正线', type: 'live_dc', system: 'dc110', zone: '7E', from: 'Q12(2A)', to: 'VD3→侧灯', upstream: 'Q12', desc: '断线导致列车侧灯电源中断。' }
+    { id: '+117A', label: '+117A', name: '列车侧灯电源正线', type: 'live_dc', system: 'dc110', zone: '7E', from: 'Q12(2A)', to: 'VD3→侧灯', upstream: 'Q12', desc: '断线导致列车侧灯电源中断。' },
+
+    // ==================== 11. 15个霍尔电压/电流/漏电传感器与TLMK调理模块 (问题三) ====================
+    { id: 'JK1_FAULT', label: 'JK1传感器', name: 'I路DC600V电压传感器 JK1 (A1)', type: 'sensor_fault', system: 'dc600', zone: '2A', from: '+613/-613', to: 'PLC1/PLC2 A1', upstream: null, desc: 'JK1电压霍尔传感器：可模拟本体故障/信号断线、接线虚接、±12V电源线不接或输出短路满量程误报，自动模式下将导致误判I路失压切II路及HL1红灯！' },
+    { id: 'JK2_FAULT', label: 'JK2传感器', name: 'II路DC600V电压传感器 JK2 (A2)', type: 'sensor_fault', system: 'dc600', zone: '2A', from: '+623/-623', to: 'PLC1/PLC2 A2', upstream: null, desc: 'JK2电压霍尔传感器：本体/断线/虚接/±12V不接/短路将导致PLC误判II路失压、HL2亮红灯。' },
+    { id: 'JK11_FAULT', label: 'JK11传感器', name: 'I路正对地电压传感器 JK11 (A18)', type: 'sensor_fault', system: 'dc600', zone: '2A', from: '+614/-614', to: 'PLC2 A18', upstream: null, desc: 'JK11检测I路正极对车体电压：异常会导致PLC2 A18对地绝缘监测失真或误报接地偏移。' },
+    { id: 'JK12_FAULT', label: 'JK12传感器', name: 'II路正对地电压传感器 JK12 (A19)', type: 'sensor_fault', system: 'dc600', zone: '2A', from: '+624/-624', to: 'PLC2 A19', upstream: null, desc: 'JK12检测II路正极对车体电压：异常会导致PLC2 A19对地监测失真或误报接地。' },
+    { id: 'JK8_FAULT', label: 'JK8传感器', name: 'DC600V漏电流传感器 JK8 (A20)', type: 'sensor_fault', system: 'dc600', zone: '3A', from: '穿心CT(+118)', to: 'JYJC/PLC1 A12', upstream: null, desc: 'JK8漏电流霍尔传感器：输出短路/满偏将误报>150mA漏电并点亮HL5红灯；本体/断线/±12V断电将导致绝缘监测盲区（按SB1无法自检报警）！' },
+    { id: 'JK3_FAULT', label: 'JK3传感器', name: 'DC600V干线电流传感器 JK3 (A3)', type: 'sensor_fault', system: 'dc600', zone: '3A', from: '+600母线穿心', to: 'PLC1 A3', upstream: null, desc: 'JK3干线电流传感器：本体/断线/虚接/±12V不接/短路导致PLC1 A3干线电流采样失真或误报过流。' },
+    { id: 'JK6_FAULT', label: 'JK6传感器', name: '机组1三相电流传感器 JK6 (A6~A8)', type: 'sensor_fault', system: 'hvac', zone: '4B', from: 'U1/V1/W1穿心', to: 'PLC1 A6~A8', upstream: null, desc: 'JK6机组1三相电流传感器：本体/断线/虚接/±12V断电导致电流采集异常；输出短路触发空调过流报警(HL3亮红灯)！' },
+    { id: 'JK7_FAULT', label: 'JK7传感器', name: '机组2三相电流传感器 JK7 (A9~A11)', type: 'sensor_fault', system: 'hvac', zone: '4C', from: 'U2/V2/W2穿心', to: 'PLC1 A9~A11', upstream: null, desc: 'JK7机组2三相电流传感器：本体/断线/虚接/±12V断电导致电流采集异常；输出短路触发空调过流报警(HL3亮红灯)！' },
+    { id: 'JK9_FAULT', label: 'JK9传感器', name: '逆变器1电压传感器 JK9 (A13~A14)', type: 'sensor_fault', system: 'ac_main', zone: '2B', from: 'NBQ1 U1/V1/W1', to: 'PLC1 A13~A14', upstream: null, desc: 'JK9检测NBQ1输出线电压：异常导致PLC误判逆变器1电压故障并点亮HL4红灯。' },
+    { id: 'JK10_FAULT', label: 'JK10传感器', name: '逆变器2电压传感器 JK10 (A15~A16)', type: 'sensor_fault', system: 'ac_main', zone: '2B', from: 'NBQ2 U2/V2/W2', to: 'PLC1 A15~A16', upstream: null, desc: 'JK10检测NBQ2输出线电压：异常导致PLC误判逆变器2电压故障并点亮HL4红灯。' },
+    { id: 'JK4_FAULT', label: 'JK4传感器', name: 'DC110V母线电压传感器 JK4 (A82)', type: 'sensor_fault', system: 'dc110', zone: '2E', from: '+113A/-111', to: 'PLC2 A82', upstream: null, desc: 'JK4检测DC110V母线电压：异常导致PLC2 A82读数归零/漂移或过压告警。' },
+    { id: 'JK5_FAULT', label: 'JK5传感器', name: 'DC110V蓄电池电压传感器 JK5 (A5)', type: 'sensor_fault', system: 'dc110', zone: '2E', from: '+142A/-111', to: 'PLC1 A5', upstream: null, desc: 'JK5检测蓄电池电压：异常导致PLC1 A5欠/过压监测失真。' },
+    { id: 'JK13_FAULT', label: 'JK13传感器', name: 'DC110V漏电流传感器 JK13', type: 'sensor_fault', system: 'dc110', zone: '2E', from: '+118/311/198', to: 'TLMK调理模块', upstream: null, desc: 'JK13 DC110V漏电流霍尔传感器：异常导致TLMK输入与A4漏电流监控失真或误报DC110V接地。' },
+    { id: 'JK14_FAULT', label: 'JK14传感器', name: 'DC110V正对地传感器 JK14 (A83)', type: 'sensor_fault', system: 'dc110', zone: '2E', from: '+113D/PE', to: 'PLC2 A83', upstream: null, desc: 'JK14检测DC110V正线对地电压：异常导致PLC2 A83对地监测失真。' },
+    { id: 'TLMK_FAULT', label: 'TLMK模块', name: 'DC110V调理模块 TLMK (A4)', type: 'sensor_fault', system: 'dc110', zone: '2E', from: 'JK13/±12V', to: 'PLC1 A4', upstream: null, desc: 'TLMK调理模块：本体损坏/信号断线/虚接/±12V供电不接/输出短路将导致PLC1 A4 DC110V绝缘与电压监测异常。' },
+
+    // ==================== 12. 全部交流接触器与直流接触器主触头 (问题二、七) ====================
+    { id: 'KM1_MAIN', label: 'KM1主触', name: 'I路主接触器 KM1 主触头', type: 'contactor_fault', contactMode: true, system: 'dc600', zone: '2A', from: '+611/-611', to: '+600/-600', upstream: null, desc: 'KM1主触头：断路/甩线致I路无法送电；虚接高阻压降发热；短路/粘连致失电仍持续带600V！' },
+    { id: 'KM2_MAIN', label: 'KM2主触', name: 'II路主接触器 KM2 主触头', type: 'contactor_fault', contactMode: true, system: 'dc600', zone: '2A', from: '+621/-621', to: '+600/-600', upstream: null, desc: 'KM2主触头：断路/甩线致II路无法送电；虚接高阻发热；短路/粘连致失电不断开（双路并行风险！）' },
+    { id: 'KM3_MAIN', label: 'KM3主触', name: '供电允许接触器 KM3 主触头', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '2E', from: '+110(Q30后)', to: '+113', upstream: null, desc: 'KM3主触头：断路/虚接高阻/短路粘连（影响DC110V供电允许与母线切换支路）。' },
+    { id: 'KM4_MAIN', label: 'KM4主触', name: '欠压保护接触器 KM4 主触头', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '2E', from: '+142', to: '+121', upstream: null, desc: 'KM4主触头：断路/甩线切断+121母线（照明/单逆/监控全失电，可合Q44应急）；短路/粘连致蓄电池<92V无法欠压保护！' },
+    { id: 'KM5_MAIN', label: 'KM5主触', name: '半夜灯接触器 KM5 主触头', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '2E', from: '+102(Q9)', to: '+101(半夜灯)', upstream: null, desc: 'KM5主触头：断路/虚接高阻致半夜灯不亮；短路/粘连致SA4在停止/半灯时半夜灯常亮！' },
+    { id: 'KM6_MAIN', label: 'KM6主触', name: '终夜灯接触器 KM6 主触头', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '2E', from: '+104(Q10)', to: '+103(终夜灯)', upstream: null, desc: 'KM6主触头：断路/虚接高阻致终夜灯不亮；短路/粘连致SA4停止时终夜灯常亮！' },
+    { id: 'KM7_MAIN', label: 'KM7主触', name: '应急灯接触器 KM7 主触头', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '5E', from: '+108(Q31)', to: '+131(应急灯)', upstream: null, desc: 'KM7主触头：断路/虚接高阻致应急灯无法点亮；短路/粘连致应急灯常亮！' },
+    { id: 'KM8_MAIN', label: 'KM8主触', name: '客室电热I接触器 KM8 主触头', type: 'contactor_fault', contactMode: true, system: 'dc600', zone: '2C', from: '+605(Q15)', to: '+615(DR15)', upstream: null, desc: 'KM8主触头：断路/虚接高阻致DR15不热；短路/粘连致非制暖工况下DR15持续带DC600V干烧！' },
+    { id: 'KM9_MAIN', label: 'KM9主触', name: '客室电热II接触器 KM9 主触头', type: 'contactor_fault', contactMode: true, system: 'dc600', zone: '3C', from: '+606(Q16)', to: '+616(DR16)', upstream: null, desc: 'KM9主触头：断路/虚接高阻致DR16不热；短路/粘连致非制暖工况下DR16持续带DC600V干烧！' },
+    { id: 'KM11_MAIN', label: 'KM11主触', name: '弱风1接触器 KM11 主触头', type: 'contactor_fault', contactMode: true, system: 'hvac', zone: '4B', from: 'Q11(U1/V1/W1)', to: 'U11/V11/W11', upstream: null, desc: 'KM11主触头：断路/虚接高阻致机组1弱风不转；短路/粘连致弱风常转且与强风KM12冲突！' },
+    { id: 'KM12_MAIN', label: 'KM12主触', name: '强风1接触器 KM12 主触头', type: 'contactor_fault', contactMode: true, system: 'hvac', zone: '4B', from: 'Q11(U1/V1/W1)', to: 'U12/V12/W12', upstream: null, desc: 'KM12主触头：断路/虚接高阻致机组1强风不转；短路/粘连致强风常转风险！' },
+    { id: 'KM14_MAIN', label: 'KM14主触', name: '冷凝风机14接触器 KM14 主触头', type: 'contactor_fault', contactMode: true, system: 'hvac', zone: '4B', from: 'Q11(U1/V1/W1)', to: 'U14/V14/W14', upstream: null, desc: 'KM14主触头：断路/虚接高阻致M14冷凝风机不转；短路/粘连致M14常转！' },
+    { id: 'KM17_MAIN', label: 'KM17主触', name: '压缩机1-2接触器 KM17 主触头', type: 'contactor_fault', contactMode: true, system: 'hvac', zone: '4B', from: 'Q11(U1/V1/W1)', to: 'U17/V17/W17', upstream: null, desc: 'KM17主触头：断路/虚接高阻致压缩机1-2不启动；短路/粘连致停机压机仍带电运转！' },
+    { id: 'KM18_MAIN', label: 'KM18主触', name: '预热1-1接触器 KM18 主触头', type: 'contactor_fault', contactMode: true, system: 'hvac', zone: '3B', from: 'Q13', to: 'U18(DR11)', upstream: null, desc: 'KM18主触头：断路/虚接高阻致DR11不加热；短路/粘连致无风干烧危险！' },
+    { id: 'KM19_MAIN', label: 'KM19主触', name: '预热1-2接触器 KM19 主触头', type: 'contactor_fault', contactMode: true, system: 'hvac', zone: '3B', from: 'Q14', to: 'U19(DR12)', upstream: null, desc: 'KM19主触头：断路/虚接高阻致DR12不加热；短路/粘连致无风干烧危险！' },
+    { id: 'KM21_MAIN', label: 'KM21主触', name: '弱风2接触器 KM21 主触头', type: 'contactor_fault', contactMode: true, system: 'hvac', zone: '4C', from: 'Q21(U2/V2/W2)', to: 'U21/V21/W21', upstream: null, desc: 'KM21主触头：断路/虚接高阻致机组2弱风不转；短路/粘连致弱风常转！' },
+    { id: 'KM22_MAIN', label: 'KM22主触', name: '强风2接触器 KM22 主触头', type: 'contactor_fault', contactMode: true, system: 'hvac', zone: '4C', from: 'Q21(U2/V2/W2)', to: 'U22/V22/W22', upstream: null, desc: 'KM22主触头：断路/虚接高阻致机组2强风不转；短路/粘连致强风常转！' },
+    { id: 'KM24_MAIN', label: 'KM24主触', name: '冷凝风机24接触器 KM24 主触头', type: 'contactor_fault', contactMode: true, system: 'hvac', zone: '4C', from: 'Q21(U2/V2/W2)', to: 'U24/V24/W24', upstream: null, desc: 'KM24主触头：断路/虚接高阻致M24不转；短路/粘连致M24常转！' },
+    { id: 'KM27_MAIN', label: 'KM27主触', name: '压缩机2-2接触器 KM27 主触头', type: 'contactor_fault', contactMode: true, system: 'hvac', zone: '4C', from: 'Q21(U2/V2/W2)', to: 'U27/V27/W27', upstream: null, desc: 'KM27主触头：断路/虚接高阻致压缩机2-2不启动；短路/粘连致停机仍带电运转！' },
+    { id: 'KM28_MAIN', label: 'KM28主触', name: '预热2-1接触器 KM28 主触头', type: 'contactor_fault', contactMode: true, system: 'hvac', zone: '3C', from: 'Q23', to: 'U28(DR21)', upstream: null, desc: 'KM28主触头：断路/虚接高阻致DR21不加热；短路/粘连致干烧危险！' },
+    { id: 'KM29_MAIN', label: 'KM29主触', name: '预热2-2接触器 KM29 主触头', type: 'contactor_fault', contactMode: true, system: 'hvac', zone: '3C', from: 'Q24', to: 'U29(DR22)', upstream: null, desc: 'KM29主触头：断路/虚接高阻致DR22不加热；短路/粘连致干烧危险！' },
+
+    // ==================== 13. KA3 / KA4 线圈与全部 16 路辅助触头 (问题十) ====================
+    { id: 'KA4_COIL', label: 'KA4线圈', name: '试验冷继电器 KA4 线圈断路', type: 'contactor_fault', system: 'dc110', zone: '5A', from: '403', to: '-112', upstream: null, desc: 'KA4线圈断路：SA2切“试验冷”时KA4不吸合，所有试验冷硬接线支路均无电。' },
+    { id: 'KA3_COIL', label: 'KA3线圈', name: '试验暖继电器 KA3 线圈断路', type: 'contactor_fault', system: 'dc110', zone: '5A', from: '402', to: '-112', upstream: null, desc: 'KA3线圈断路：SA2切“试验暖”时KA3不吸合，所有试验暖硬接线支路均无电。' },
+    { id: 'KA4_555', label: 'KA4-555', name: 'KA4辅助常开 (555 强风1)', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '5A', from: '400', to: '555(KM12)', upstream: null, desc: 'KA4常开触头(555 强风1)：断路/甩线或高阻(>150Ω)致试冷时机组1强风不起并连锁停冷凝/压机；粘连时异常送电！' },
+    { id: 'KA4_565', label: 'KA4-565', name: 'KA4辅助常开 (565 强风2)', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '5A', from: '400', to: '565(KM22)', upstream: null, desc: 'KA4常开触头(565 强风2)：断路/甩线致试冷时机组2强风不起并连锁停M24/M26/M27。' },
+    { id: 'KA4_556', label: 'KA4-556', name: 'KA4辅助常开 (556 冷凝风机1)', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '5A', from: '400', to: '556(KM14)', upstream: null, desc: 'KA4常开触头(556 冷凝风机1)：断路/甩线致试冷时M14停转并联锁闭锁压机1-1/1-2。' },
+    { id: 'KA4_566', label: 'KA4-566', name: 'KA4辅助常开 (566 冷凝风机2)', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '5A', from: '400', to: '566(KM24)', upstream: null, desc: 'KA4常开触头(566 冷凝风机2)：断路/甩线致试冷时M24停转并联锁闭锁压机2-1/2-2。' },
+    { id: 'KA4_187', label: 'KA4-187', name: 'KA4辅助常开 (187 制冷1-1)', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '5A', from: '405(Q41)', to: '187(KM16)', upstream: null, desc: 'KA4常开触头(187 制冷1-1)：断路/甩线致试冷时压缩机1-1不启动；短路/粘连致异常带电！' },
+    { id: 'KA4_387', label: 'KA4-387', name: 'KA4辅助常开 (387 制冷2-1)', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '5A', from: '405(Q41)', to: '387(KM26)', upstream: null, desc: 'KA4常开触头(387 制冷2-1)：断路/甩线致试冷时压缩机2-1不启动；短路/粘连致异常带电！' },
+    { id: 'KA4_287', label: 'KA4-287', name: 'KA4辅助常开 (287 制冷1-2)', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '5A', from: '406(Q42)', to: '287(KM17)', upstream: null, desc: 'KA4常开触头(287 制冷1-2)：断路/甩线致试冷时压缩机1-2不启动；短路/粘连致异常带电！' },
+    { id: 'KA4_487', label: 'KA4-487', name: 'KA4辅助常开 (487 制冷2-2)', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '5A', from: '406(Q42)', to: '487(KM27)', upstream: null, desc: 'KA4常开触头(487 制冷2-2)：断路/甩线致试冷时压缩机2-2不启动；短路/粘连致异常带电！' },
+    { id: 'KA3_554', label: 'KA3-554', name: 'KA3辅助常开 (554 弱风1)', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '5A', from: '404', to: '554(KM11)', upstream: null, desc: 'KA3常开触头(554 弱风1)：断路/甩线或高阻(>150Ω)致试暖时机组1弱风不起并闭锁预热1-1/1-2！' },
+    { id: 'KA3_564', label: 'KA3-564', name: 'KA3辅助常开 (564 弱风2)', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '5A', from: '404', to: '564(KM21)', upstream: null, desc: 'KA3常开触头(564 弱风2)：断路/甩线致试暖时机组2弱风不起并闭锁预热2-1/2-2！' },
+    { id: 'KA3_63', label: 'KA3-63', name: 'KA3辅助常开 (63 制暖1-1)', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '5A', from: '405(Q41)', to: '63(KM18)', upstream: null, desc: 'KA3常开触头(63 制暖1-1)：断路/甩线致试暖时DR11不加热。' },
+    { id: 'KA3_67', label: 'KA3-67', name: 'KA3辅助常开 (67 制暖2-1)', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '5A', from: '405(Q41)', to: '67(KM28)', upstream: null, desc: 'KA3常开触头(67 制暖2-1)：断路/甩线致试暖时DR21不加热。' },
+    { id: 'KA3_557', label: 'KA3-557', name: 'KA3辅助常开 (557 客室电热I)', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '5A', from: '405(Q41)', to: '557(KA8)', upstream: null, desc: 'KA3常开触头(557 客室电热I)：断路/甩线致试暖时客室电热I(KM8/DR15)不投入。' },
+    { id: 'KA3_43', label: 'KA3-43', name: 'KA3辅助常开 (43 制暖1-2)', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '5A', from: '406(Q42)', to: '43(KM19)', upstream: null, desc: 'KA3常开触头(43 制暖1-2)：断路/甩线致试暖时DR12不加热。' },
+    { id: 'KA3_45', label: 'KA3-45', name: 'KA3辅助常开 (45 制暖2-2)', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '5A', from: '406(Q42)', to: '45(KM29)', upstream: null, desc: 'KA3常开触头(45 制暖2-2)：断路/甩线致试暖时DR22不加热。' },
+    { id: 'KA3_567', label: 'KA3-567', name: 'KA3辅助常开 (567 客室电热II)', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '5A', from: '406(Q42)', to: '567(KA9)', upstream: null, desc: 'KA3常开触头(567 客室电热II)：断路/甩线致试暖时客室电热II(KM9/DR16)不投入。' },
+
+    // ==================== 14. 供电/驱动及PLC1上全部 KM / FR / FA / KA 辅助触头 (问题二、七) ====================
+    { id: 'KM1_NC', label: 'KM1常闭', name: 'KM1常闭互锁触点 (541→+192)', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '4A', from: '541', to: '+192(KA20)', upstream: null, desc: 'KM1常闭互锁触点：断路/甩线阻断II路KA20/KM2吸合；粘连丧失I/II互锁保护！' },
+    { id: 'KM2_AUX_FB', label: 'KM2辅(522)', name: 'KM2常开辅助反馈触点 (522)', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7B', from: 'KM2常开', to: 'PLC1-522', upstream: null, desc: 'KM2常开辅助反馈触点(522)：断路/虚接时PLC1收不到II路吸合信号；粘连时误报II路有电！' },
+    { id: 'KA10_AUX', label: 'KA10常开', name: 'KA10辅助常开触点 (+111A→+151)', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '5B', from: '+111A', to: '+151(KM1)', upstream: null, desc: 'KA10常开触点：断路/虚接致KM1线圈无电不吸合；粘连致KM1强制带电！' },
+    { id: 'KA20_AUX', label: 'KA20常开', name: 'KA20辅助常开触点 (+111A→+152)', type: 'contactor_fault', contactMode: true, system: 'dc110', zone: '5B', from: '+111A', to: '+152(KM2)', upstream: null, desc: 'KA20常开触点：断路/虚接致KM2线圈无电不吸合；粘连致KM2强制带电！' },
+
+    // PLC1 左侧输入继电器辅助触点 (570~576)
+    { id: 'KA15_AUX', label: 'KA15辅(570)', name: 'KA15逆变1正常辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7B', from: '+24V', to: 'PLC1-570', upstream: null, desc: 'KA15常开触点：断路/虚接致PLC误报逆变1失常；粘连误报正常。' },
+    { id: 'KA16_AUX', label: 'KA16辅(571)', name: 'KA16逆变2正常辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7B', from: '+24V', to: 'PLC1-571', upstream: null, desc: 'KA16常开触点：断路/虚接致PLC误报逆变2失常；粘连误报正常。' },
+    { id: 'KA17_AUX', label: 'KA17辅(572)', name: 'KA17充电机正常辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7B', from: '+24V', to: 'PLC1-572', upstream: null, desc: 'KA17常开触点：断路/虚接致PLC误报充电机失常；粘连误报正常。' },
+    { id: 'KA18_AUX', label: 'KA18辅(576)', name: 'KA18逆变减载辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7B', from: '+24V', to: 'PLC1-576', upstream: null, desc: 'KA18常开触点：短路/粘连误报逆变器减载(576)。' },
+    { id: 'KA25_AUX', label: 'KA25辅(573)', name: 'KA25逆变1故障辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7B', from: '+24V', to: 'PLC1-573', upstream: null, desc: 'KA25常开触点：短路/粘连误报逆变1故障(573)；断路导致故障无法上传！' },
+    { id: 'KA26_AUX', label: 'KA26辅(574)', name: 'KA26逆变2故障辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7B', from: '+24V', to: 'PLC1-574', upstream: null, desc: 'KA26常开触点：短路/粘连误报逆变2故障(574)；断路导致故障无法上传！' },
+    { id: 'KA27_AUX', label: 'KA27辅(575)', name: 'KA27充电机故障辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7B', from: '+24V', to: 'PLC1-575', upstream: null, desc: 'KA27常开触点：短路/粘连误报充电机故障(575)；断路导致故障无法上传！' },
+
+    // PLC1 梯形图 KM 互锁常开/常闭 & KA8/KA9
+    { id: 'KM11_NC', label: 'KM11常闭', name: 'KM11常闭互锁 (555→KM12)', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '555', to: 'KM12线圈', upstream: null, desc: '弱风1常闭互锁触点(555支路)：断路/高阻阻断强风KM12吸合；粘连丧失强/弱风互锁！' },
+    { id: 'KM12_NC', label: 'KM12常闭', name: 'KM12常闭互锁 (554→KM11)', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '554', to: 'KM11线圈', upstream: null, desc: '强风1常闭互锁触点(554/557支路)：断路/高阻阻断弱风KM11及电热I(KA8)；粘连丧失互锁！' },
+    { id: 'KM12_NO', label: 'KM12常开', name: 'KM12常开联锁 (556→KM14)', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '556', to: 'KM14线圈', upstream: null, desc: '强风1常开联锁触点：断路/高阻阻断冷凝风机KM14及压缩机1-1/1-2；粘连丧失联锁！' },
+    { id: 'KM14_NO', label: 'KM14常开', name: 'KM14常开联锁 (187/287)', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '187/287', to: 'KM16/KM17', upstream: null, desc: '冷凝风机14常开联锁触点：断路/高阻闭锁压缩机1-1/1-2；粘连丧失无散热保护！' },
+    { id: 'KM14_NC', label: 'KM14常闭', name: 'KM14常闭互锁 (63/43)', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '63/43', to: 'KM18/KM19', upstream: null, desc: '冷凝风机14常闭互锁触点：断路/高阻阻断预热器1-1/1-2；粘连允许制冷时误开预热！' },
+    { id: 'KM11_NO', label: 'KM11常开', name: 'KM11常开联锁 (63/43)', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '63/43', to: 'KM18/KM19', upstream: null, desc: '弱风1常开联锁触点：断路/高阻阻断预热1-1/1-2；粘连丧失无风干烧保护！' },
+    { id: 'KM21_NC', label: 'KM21常闭', name: 'KM21常闭互锁 (565→KM22)', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '565', to: 'KM22线圈', upstream: null, desc: '弱风2常闭互锁触点：断路/高阻阻断强风KM22吸合；粘连丧失强/弱风互锁！' },
+    { id: 'KM22_NC', label: 'KM22常闭', name: 'KM22常闭互锁 (564→KM21)', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '564', to: 'KM21线圈', upstream: null, desc: '强风2常闭互锁触点(564/567支路)：断路/高阻阻断弱风KM21及电热II(KA9)；粘连丧失互锁！' },
+    { id: 'KM22_NO', label: 'KM22常开', name: 'KM22常开联锁 (566→KM24)', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '566', to: 'KM24线圈', upstream: null, desc: '强风2常开联锁触点：断路/高阻阻断冷凝风机KM24及压缩机2-1/2-2；粘连丧失联锁！' },
+    { id: 'KM24_NO', label: 'KM24常开', name: 'KM24常开联锁 (387/487)', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '387/487', to: 'KM26/KM27', upstream: null, desc: '冷凝风机24常开联锁触点：断路/高阻闭锁压缩机2-1/2-2；粘连丧失无散热保护！' },
+    { id: 'KM24_NC', label: 'KM24常闭', name: 'KM24常闭互锁 (67/45)', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '67/45', to: 'KM28/KM29', upstream: null, desc: '冷凝风机24常闭互锁触点：断路/高阻阻断预热器2-1/2-2；粘连允许制冷时误开预热！' },
+    { id: 'KM21_NO', label: 'KM21常开', name: 'KM21常开联锁 (67/45)', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '67/45', to: 'KM28/KM29', upstream: null, desc: '弱风2常开联锁触点：断路/高阻阻断预热2-1/2-2；粘连丧失无风干烧保护！' },
+    { id: 'KA8_AUX', label: 'KA8辅助', name: 'KA8客室电热I辅助常开触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '+112', to: 'KM8线圈', upstream: null, desc: 'KA8辅助触点：断路/高阻致KM8无法吸合(电热I不工作)；粘连致KM8常吸合！' },
+    { id: 'KA9_AUX', label: 'KA9辅助', name: 'KA9客室电热II辅助常开触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '+112', to: 'KM9线圈', upstream: null, desc: 'KA9辅助触点：断路/高阻致KM9无法吸合(电热II不工作)；粘连致KM9常吸合！' },
+
+    // PLC1 梯形图 FA 压缩机热继电器常闭触点
+    { id: 'FA16_NC', label: 'FA16热继', name: '压缩机1-1热继电器 FA16 常闭触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: 'FP11(189)', to: 'KM16/KA11', upstream: null, desc: 'FA16热继常闭触点：断路/高阻切断KM16并触发KA11故障锁存；短路时失去压缩机1-1过载保护！' },
+    { id: 'FA17_NC', label: 'FA17热继', name: '压缩机1-2热继电器 FA17 常闭触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: 'FP12(289)', to: 'KM17/KA12', upstream: null, desc: 'FA17热继常闭触点：断路/高阻切断KM17并触发KA12故障锁存；短路时失去压缩机1-2过载保护！' },
+    { id: 'FA26_NC', label: 'FA26热继', name: '压缩机2-1热继电器 FA26 常闭触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: 'FP21(389)', to: 'KM26/KA21', upstream: null, desc: 'FA26热继常闭触点：断路/高阻切断KM26并触发KA21故障锁存；短路时失去压缩机2-1过载保护！' },
+    { id: 'FA27_NC', label: 'FA27热继', name: '压缩机2-2热继电器 FA27 常闭触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: 'FP22(489)', to: 'KM27/KA22', upstream: null, desc: 'FA27热继常闭触点：断路/高阻切断KM27并触发KA22故障锁存；短路时失去压缩机2-2过载保护！' },
+
+    // PLC1 梯形图 KA11~KA24 故障锁存辅助触点
+    { id: 'KA11_AUX', label: 'KA11辅', name: 'KA11制冷1-1故障锁存辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '187支路', to: 'KM16/526', upstream: null, desc: 'KA11辅助触点：断路/高阻切断制冷1-1；短路/粘连误锁存制冷1-1故障并报526！' },
+    { id: 'KA12_AUX', label: 'KA12辅', name: 'KA12制冷1-2故障锁存辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '287支路', to: 'KM17/527', upstream: null, desc: 'KA12辅助触点：断路/高阻切断制冷1-2；短路/粘连误锁存制冷1-2故障并报527！' },
+    { id: 'KA13_AUX', label: 'KA13辅', name: 'KA13制暖1-1故障锁存辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '63支路', to: 'KM18/526', upstream: null, desc: 'KA13辅助触点：断路/高阻切断预热1-1；短路/粘连误锁存故障！' },
+    { id: 'KA14_AUX', label: 'KA14辅', name: 'KA14制暖1-2故障锁存辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '43支路', to: 'KM19/527', upstream: null, desc: 'KA14辅助触点：断路/高阻切断预热1-2；短路/粘连误锁存故障！' },
+    { id: 'KA21_AUX', label: 'KA21辅', name: 'KA21制冷2-1故障锁存辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '387支路', to: 'KM26/528', upstream: null, desc: 'KA21辅助触点：断路/高阻切断制冷2-1；短路/粘连误锁存制冷2-1故障并报528！' },
+    { id: 'KA22_AUX', label: 'KA22辅', name: 'KA22制冷2-2故障锁存辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '487支路', to: 'KM27/529', upstream: null, desc: 'KA22辅助触点：断路/高阻切断制冷2-2；短路/粘连误锁存制冷2-2故障并报529！' },
+    { id: 'KA23_AUX', label: 'KA23辅', name: 'KA23制暖2-1故障锁存辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '67支路', to: 'KM28/528', upstream: null, desc: 'KA23辅助触点：断路/高阻切断预热2-1；短路/粘连误锁存故障！' },
+    { id: 'KA24_AUX', label: 'KA24辅', name: 'KA24制暖2-2故障锁存辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7C', from: '45支路', to: 'KM29/529', upstream: null, desc: 'KA24辅助触点：断路/高阻切断预热2-2；短路/粘连误锁存故障！' },
+
+    // PLC1 右下角 KM16~KM29 运行反馈辅助常开触点 (500~507)
+    { id: 'KM18_AUX', label: 'KM18辅(500)', name: 'KM18制暖1-1运行反馈辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7D', from: '+24V', to: 'PLC1-500', upstream: null, desc: 'KM18常开反馈触点(500)：断路/高阻致PLC收不到制暖1-1运行信号；粘连致停机误报运行！' },
+    { id: 'KM19_AUX', label: 'KM19辅(501)', name: 'KM19制暖1-2运行反馈辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7D', from: '+24V', to: 'PLC1-501', upstream: null, desc: 'KM19常开反馈触点(501)：断路/高阻致运行信号丢失；粘连致停机误报运行！' },
+    { id: 'KM28_AUX', label: 'KM28辅(502)', name: 'KM28制暖2-1运行反馈辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7D', from: '+24V', to: 'PLC1-502', upstream: null, desc: 'KM28常开反馈触点(502)：断路/高阻致运行信号丢失；粘连致停机误报运行！' },
+    { id: 'KM29_AUX', label: 'KM29辅(503)', name: 'KM29制暖2-2运行反馈辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7D', from: '+24V', to: 'PLC1-503', upstream: null, desc: 'KM29常开反馈触点(503)：断路/高阻致运行信号丢失；粘连致停机误报运行！' },
+    { id: 'KM16_AUX', label: 'KM16辅(504)', name: 'KM16制冷1-1运行反馈辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7D', from: '+24V', to: 'PLC1-504', upstream: null, desc: 'KM16常开反馈触点(504)：断路/高阻致PLC收不到制冷1-1运行信号；粘连致停机误报运行！' },
+    { id: 'KM17_AUX', label: 'KM17辅(505)', name: 'KM17制冷1-2运行反馈辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7D', from: '+24V', to: 'PLC1-505', upstream: null, desc: 'KM17常开反馈触点(505)：断路/高阻致运行信号丢失；粘连致停机误报运行！' },
+    { id: 'KM26_AUX', label: 'KM26辅(506)', name: 'KM26制冷2-1运行反馈辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7D', from: '+24V', to: 'PLC1-506', upstream: null, desc: 'KM26常开反馈触点(506)：断路/高阻致运行信号丢失；粘连致停机误报运行！' },
+    { id: 'KM27_AUX', label: 'KM27辅(507)', name: 'KM27制冷2-2运行反馈辅助触点', type: 'contactor_fault', contactMode: true, system: 'plc', zone: '7D', from: '+24V', to: 'PLC1-507', upstream: null, desc: 'KM27常开反馈触点(507)：断路/高阻致运行信号丢失；粘连致停机误报运行！' }
   ];
 
   /**
@@ -303,10 +421,15 @@
     { id: 'test_cool', label: '试验冷 (+90°)', contacts: { '1-2': true, '5-6': false, '7-8': false, '9-10': true } }
   ];
 
+  var SA3_POSITIONS = [
+    { id: 'line1', label: '网线 I路 (30°)', contacts: { '1-2': true, '3-4': true, '5-6': false, '7-8': false } },
+    { id: 'line2', label: '网线 II路 (30°)', contacts: { '1-2': false, '3-4': false, '5-6': true, '7-8': true } }
+  ];
+
   var SA4_POSITIONS = [
-    { id: 'off', label: '停止 (0°)', half: false, full: false },
-    { id: 'half', label: '半灯 (45°)', half: true, full: false },
-    { id: 'full', label: '全灯 (90°)', half: true, full: true }
+    { id: 'off', label: '停止 (0°)', half: false, full: false, emerg: false, contacts: { '1-2': false, '3-4': false, '5-6': false } },
+    { id: 'half', label: '半灯 (45°)', half: false, full: true, emerg: true, contacts: { '1-2': false, '3-4': true, '5-6': true } },
+    { id: 'full', label: '全灯 (90°)', half: true, full: true, emerg: true, contacts: { '1-2': true, '3-4': true, '5-6': true } }
   ];
 
   /**
@@ -500,6 +623,7 @@
     BREAKERS: BREAKERS,
     SA1_POSITIONS: SA1_POSITIONS,
     SA2_POSITIONS: SA2_POSITIONS,
+    SA3_POSITIONS: SA3_POSITIONS,
     SA4_POSITIONS: SA4_POSITIONS,
     PRESETS: PRESETS
   };
