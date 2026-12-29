@@ -352,6 +352,10 @@ body {
   gap: 5px;
   margin-top: 6px;
 }
+.pb-row-2 {
+  grid-template-columns: repeat(2, 1fr);
+  margin-top: 4px;
+}
 .pb-btn {
   padding: 5px 4px;
   font-size: 10.5px;
@@ -419,10 +423,16 @@ body {
   display: flex;
   align-items: baseline;
   gap: 5px;
-  padding: 1px 0 4px 5px;
+  padding: 1px 4px 4px 5px;
   margin-bottom: 4px;
   border-left: 2.5px solid #38bdf8;
   border-bottom: 1px solid rgba(37, 52, 77, 0.55);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.bk-group-hdr:hover {
+  background: rgba(56, 189, 248, 0.12);
+  border-radius: 3px;
 }
 .bk-group-lbl {
   font-size: 10.5px;

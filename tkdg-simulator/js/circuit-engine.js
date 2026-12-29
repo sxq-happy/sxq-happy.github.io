@@ -1492,10 +1492,10 @@
 
     // ==================== 5. 柜面指示灯 HL1~HL6 状态 ====================
     var hl = {
-      HL1: !ctrl111NegOk ? 'off' : (km1On ? ((km1AuxFbCt.closed && !fu5Open && !jk1Bad) ? 'green' : 'red') : ((l1SenseOk && !fu5Open && !jk1Bad && !km1AuxFbCt.welded) ? 'off' : 'red')),
-      HL2: !ctrl111NegOk ? 'off' : (km2On ? ((km2AuxFbCt.closed && !fu6Open && !jk2Bad) ? 'green' : 'red') : ((l2SenseOk && !fu6Open && !jk2Bad && !km2AuxFbCt.welded) ? 'off' : 'red')),
-      HL3: !ctrl111NegOk ? 'off' : (hvacFault ? 'red' : ((compStatus.m11 || compStatus.m21) ? 'green' : 'off')),
-      HL4: !ctrl111NegOk ? 'off' : ((cdqInputOk && nbq1Alive && nbq2Alive && !nbq1SenseBad && !nbq2SenseBad) ? 'green' : (dc600BusOk ? 'red' : 'off')),
+      HL1: !ctrl111Alive ? 'off' : (km1On ? ((km1AuxFbCt.closed && !fu5Open && !jk1Bad) ? 'green' : 'red') : ((l1SenseOk && !fu5Open && !jk1Bad && !km1AuxFbCt.welded) ? 'off' : 'red')),
+      HL2: !ctrl111Alive ? 'off' : (km2On ? ((km2AuxFbCt.closed && !fu6Open && !jk2Bad) ? 'green' : 'red') : ((l2SenseOk && !fu6Open && !jk2Bad && !km2AuxFbCt.welded) ? 'off' : 'red')),
+      HL3: !ctrl111Alive ? 'off' : (hvacFault ? 'red' : ((compStatus.m11 || compStatus.m21) ? 'green' : 'off')),
+      HL4: !ctrl111Alive ? 'off' : ((cdqInputOk && nbq1Alive && nbq2Alive && !nbq1SenseBad && !nbq2SenseBad) ? 'green' : (dc600BusOk ? 'red' : 'off')),
       HL5: (!ctrl111NegOk || isOpen(state, '200')) ? 'off' : (insulFault ? 'red' : 'off'),
       HL6: !ctrl111NegOk ? 'off' : (inv1InputOk ? 'green' : 'red')
     };
@@ -2013,10 +2013,10 @@
       out_544: hl.HL3 === 'red' ? 'fault' : false,
       out_543: hl.HL2 === 'red' ? 'fault' : false,
       out_542: hl.HL1 === 'red' ? 'fault' : false,
-      out_541: !!ka20On,
-      out_541c: !!km2On,
-      out_540: !!ka10On,
-      out_540c: !!km1On,
+      out_541: !!(main113Ok && ctrl111NegOk && ctrl.sa1 === 'auto' && ka20On),
+      out_541c: !!(main113Ok && ctrl111NegOk && ctrl.sa1 === 'auto' && plcAlive),
+      out_540: !!(main113Ok && ctrl111NegOk && ctrl.sa1 === 'auto' && ka10On),
+      out_540c: !!(main113Ok && ctrl111NegOk && ctrl.sa1 === 'auto' && plcAlive),
       km8: !!compStatus.dr15,
       km9: !!compStatus.dr16,
       km24: !!compStatus.m24,

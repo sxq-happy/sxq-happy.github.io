@@ -334,7 +334,9 @@
     document.querySelectorAll('[data-sa3]').forEach(function (b) { b.classList.toggle('active', b.dataset.sa3 === (state.controls.sa3 || 'line1')); });
     document.querySelectorAll('[data-sa4]').forEach(function (b) { b.classList.toggle('active', b.dataset.sa4 === state.controls.sa4); });
     $('pb-sb1').classList.toggle('active', !!state.controls.sb1);
+    $('pb-sb2').classList.toggle('active', !!state.controls.sb2);
     $('pb-sb3').classList.toggle('active', !!state.controls.sb3);
+    $('pb-sb5').classList.toggle('active', !!state.controls.sb5);
     $('pb-pfj').classList.toggle('active', !!state.controls.pfjEnabled);
 
     $('val-vLine1').textContent = state.controls.vLine1 + 'V';
@@ -403,8 +405,10 @@
           }
           return '';
         }).join('');
+        var bkViewMap = { dc600: 'dc600', ac380: 'ac380', ac220: 'ac_neutral', dc110_ctrl: 'dc110_ctrl', dc110_load: 'dc110_load', dc48: 'dc48', dc24_12: 'dc24' };
+        var gv = bkViewMap[g.id] || 'overview';
         return '<div class="bk-group">'
-          + '<div class="bk-group-hdr" style="border-left-color:' + g.color + '">'
+          + '<div class="bk-group-hdr" data-bk-view="' + gv + '" style="border-left-color:' + g.color + '" title="点击跳转至该电压等级原理图">'
           + '<span class="bk-group-lbl" style="color:' + g.color + '">' + g.label + '</span>'
           + '<span class="bk-group-sub">' + g.sub + '</span>'
           + '<span class="bk-group-cnt">' + g.items.length + '</span>'
@@ -902,7 +906,9 @@
     document.querySelectorAll('[data-sa4]').forEach(function (b) { b.addEventListener('click', function () { state.controls.sa4 = b.dataset.sa4; renderAll(); }); });
 
     $('pb-sb1').addEventListener('click', function () { state.controls.sb1 = !state.controls.sb1; renderAll(); });
+    $('pb-sb2').addEventListener('click', function () { state.controls.sb2 = !state.controls.sb2; renderAll(); });
     $('pb-sb3').addEventListener('click', function () { state.controls.sb3 = !state.controls.sb3; renderAll(); });
+    $('pb-sb5').addEventListener('click', function () { state.controls.sb5 = !state.controls.sb5; renderAll(); });
     $('pb-pfj').addEventListener('click', function () { state.controls.pfjEnabled = !state.controls.pfjEnabled; renderAll(); });
 
     ['vLine1', 'vLine2', 'indoorTemp', 'setTemp', 'ambientTemp', 'battVoltage', 'loadU', 'loadV', 'loadW'].forEach(function (key) {
@@ -929,6 +935,14 @@
       });
     }
     $('breaker-grid').addEventListener('click', function (e) {
+      var hdr = e.target.closest('[data-bk-view]');
+      if (hdr) {
+        currentView = hdr.dataset.bkView;
+        resetView();
+        renderTopbar();
+        renderSchematic();
+        return;
+      }
       var fBtn = e.target.closest('[data-fuse-wire]');
       if (fBtn) {
         var wid = fBtn.dataset.fuseWire;
