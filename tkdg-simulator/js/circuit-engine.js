@@ -47,6 +47,7 @@
         sb1: false,           // 绝缘测试按钮
         sb2: false,           // 供电请求按钮
         sb3: false,           // 紧急断电按钮
+        sb5: false,           // 制动故障声光试验按钮
         vLine1: 600,          // I路DC600V
         vLine2: 600,          // II路DC600V
         battVoltage: 110,     // 蓄电池电压
@@ -238,8 +239,42 @@
       addAffected('HL1~HL6', '柜面指示灯', '全部熄灭', 'danger');
     }
 
-    // 供电请求与允许 KM3
-    var req41Ok = main113Ok && q18On && !isOpen(state, '+141');
+    // 供电请求与允许 KM3 / 采样熔断器与隔离二极管
+    var fu10Open = isOpen(state, 'FU10_FUSE');
+    var fu41Open = isOpen(state, 'FU41_FUSE');
+    var fu9Open = isOpen(state, 'FU9_FUSE');
+    var r1Open = isOpen(state, 'R1_RES');
+    var vd1Open = isOpen(state, 'VD1_DIODE');
+    var vd3Open = isOpen(state, 'VD3_DIODE');
+    var req41Ok = main113Ok && q18On && !isOpen(state, '+141') && !vd1Open;
+    if (fu10Open) {
+      addAlarm('warn', '熔断器 FU10 (1A) 熔断', '蓄电池电压采样保险 FU10 断开，JK5 失电，PLC1 A5 异常！', '2E', '检查并更换 FU10(1A) 保险。');
+      addAffected('FU10', 'FU10(1A)熔断', 'JK5采样失电', 'warn');
+    }
+    if (fu41Open) {
+      addAlarm('warn', '熔断器 FU41 (1A) 熔断', 'DC110V 正对地采样保险 FU41 断开，JK14 失电，PLC2 A83 异常！', '2E', '检查并更换 FU41(1A) 保险。');
+      addAffected('FU41', 'FU41(1A)熔断', 'JK14采样失电', 'warn');
+    }
+    if (fu9Open) {
+      addAlarm('warn', '熔断器 FU9 (1A) 熔断', 'DC110V 母线电压采样保险 FU9 断开，JK4 失电，PLC2 A82 异常！', '2E', '检查并更换 FU9(1A) 保险。');
+      addAffected('FU9', 'FU9(1A)熔断', 'JK4采样失电', 'warn');
+    }
+    if (r1Open) {
+      addAlarm('warn', '自检电阻 R1 开路', 'DC600V 绝缘自检限流电阻 R1 开路，按 SB1 无法产生自检漏电流报警！', '3A', '断电测 R1 通断并更换。');
+      addAffected('R1', '自检电阻R1', '开路(SB1无效)', 'warn');
+    }
+    if (vd1Open) {
+      addAlarm('warn', '隔离二极管 VD1 开路', 'VD1 开路阻断 +141 供电请求通路，SB2 及干线41无请求信号！', '4A', '万用表二极管档测 VD1 并更换。');
+      addAffected('VD1', '二极管VD1', '开路(供电请求中断)', 'warn');
+    }
+    if (vd3Open) {
+      addAlarm('warn', '隔离二极管 VD3 开路', 'VD3 开路阻断列车侧灯电源通路，Q12(+117A)无电！', '7E', '万用表二极管档测 VD3 并更换。');
+      addAffected('VD3', '二极管VD3', '开路(侧灯无电)', 'warn');
+    }
+    if (ctrl.sb2 && req41Ok) {
+      events.push('SB2 供电请求已按下 (+141→干线41)');
+      addAlarm('info', 'SB2 供电请求已按下', '供电请求信号已通过 Q18/VD1 送出至干线41。', '4A', '松开 SB2 恢复待机。');
+    }
     var vd0Open = isOpen(state, 'VD0_DIODE');
     var km3CoilOk = ctrl111NegOk && ctrl.supplyAllow198 && !isOpen(state, '198A') && !vd0Open;
     var km3Main = evalContact(state, 'KM3_MAIN', false, km3CoilOk, true);
@@ -456,9 +491,9 @@
     var v600NegToPE = dc600BusOk ? (negGnd ? -5 : (posGnd ? -(dc600BusV - 5) : -dc600BusV / 2)) : 0;
     var jk8Blind = !!(jk8F && (jk8F.mode === 'open' || jk8F.mode === 'ground'));
     var jk8Short = !!(jk8F && jk8F.mode === 'short');
-    var leakCurrentMa = jk8Short ? 165 : (jk8Blind ? 0 : ((posGnd || negGnd) ? 118 : (ctrl.sb1 && !isOpen(state, '+118') ? 108 : 2.1)));
+    var leakCurrentMa = jk8Short ? 165 : (jk8Blind ? 0 : ((posGnd || negGnd) ? 118 : (ctrl.sb1 && !isOpen(state, '+118') && !r1Open ? 108 : 2.1)));
     var insulRawFault = jk8Short || (!jk8Blind && (posGnd || negGnd));
-    var insulFault = (insulRawFault || (!jk8Blind && ctrl.sb1)) && !isOpen(state, '200');
+    var insulFault = (insulRawFault || (!jk8Blind && ctrl.sb1 && !r1Open)) && !isOpen(state, '200');
 
     if (jk8F) {
       if (jk8Short) {
@@ -1183,6 +1218,10 @@
       dr12: !!(q11On && brOn('Q14') && km19MainCt.closed),
       dr21: !!(q21On && brOn('Q23') && km28MainCt.closed),
       dr22: !!(q21On && brOn('Q24') && km29MainCt.closed),
+      q14Pre: !!(q11On && brOn('Q14')),
+      q13Pre: !!(q11On && brOn('Q13')),
+      q24Pre: !!(q21On && brOn('Q24')),
+      q23Pre: !!(q21On && brOn('Q23')),
       dr15: !!(cmd.dr15 && !isOpen(state, '+615') && !isOpen(state, '-615')),
       dr16: !!(cmd.dr16 && !isOpen(state, '+616') && !isOpen(state, '-616'))
     };
@@ -1400,8 +1439,12 @@
       emergLight: !!(main113Ok && ctrl111NegOk && brOn('Q31') && !isOpen(state, '+108') && !isOpen(state, '+131') && km7MainCt.closed),
       maintLight: !!(load121Ok && brOn('Q43') && !isOpen(state, '+143')),
       fhq: !!(bus110PosOk && bus110NegOk && brOn('FU13') && brOn('FU14') && !isOpen(state, '+115') && !isOpen(state, '-115')),
-      sideLight: !!(load121Ok && brOn('Q12') && !isOpen(state, '+117A'))
+      sideLight: !!(load121Ok && brOn('Q12') && !isOpen(state, '+117A') && !vd3Open)
     };
+    if (ctrl.sb5 && dcAux.lightCtrlBox) {
+      events.push('SB5 制动故障声光试验/消音触发');
+      addAlarm('info', 'SB5 制动故障声光试验已触发', '照明控制箱 SB5 按钮按下，声光指示灯/蜂鸣器自检中。', '4E', '再次点击 SB5 复位。');
+    }
     if (!dy2OutOk && main113Ok) {
       var dy2Reason = !dy2InOk ? 'FU15(3A) 或 +148 断开' : (isOpen(state, '-48V') ? '负线 -48V 断开(负端浮空48V)' : 'FU11(3A) 或 +48V1 断开');
       addAlarm('warn', '尾灯工作电源 DY2 (48V) 失电', dy2Reason + '，+48V1/-48V 无正常输出，尾灯熄灭。', '6E', '先测 +148 对 -111 是否 DC110V，再查 FU11(3A)、+48V1 与 -48V。');
@@ -1486,7 +1529,8 @@
         else if (w.id === 'DR15_INSUL') { energized = dr15InsulActive; danger = dr15InsulActive; }
         else if (w.id === 'DR16_OPEN') energized = dr16EnergizedRaw && !dr16Open;
         else if (w.id === 'DR16_INSUL') { energized = dr16InsulActive; danger = dr16InsulActive; }
-        else if (w.id === '+118') energized = ctrl.sb1 && ctrl111Alive;
+        else if (w.id === '+118') energized = ctrl.sb1 && ctrl111Alive && !r1Open;
+        else if (w.id === 'R1_RES') energized = ctrl.sb1 && ctrl111Alive && !isOpen(state, '+118') && !r1Open;
         else if (w.id === 'FU5_FUSE') energized = l1SenseOk;
         else if (w.id === 'FU6_FUSE') energized = l2SenseOk;
         else if (w.id === 'KM1_MAIN_STUCK') energized = km1On;
@@ -1703,6 +1747,24 @@
       } else if (w.id === '198A') {
         energized = km3Energized;
         vLabel = km3Energized ? '110V' : '0V';
+      } else if (w.id === 'VD0_DIODE') {
+        energized = !vd0Open && km3CoilOk;
+        vLabel = vd0Open ? '开路' : (energized ? '导通' : '0V');
+      } else if (w.id === 'VD1_DIODE') {
+        energized = !vd1Open && req41Ok;
+        vLabel = vd1Open ? '开路' : (energized ? effective110V.toFixed(1) + 'V' : '0V');
+      } else if (w.id === 'VD3_DIODE') {
+        energized = !vd3Open && dcAux.sideLight;
+        vLabel = vd3Open ? '开路' : (energized ? effective110V.toFixed(1) + 'V' : '0V');
+      } else if (w.id === 'FU10_FUSE') {
+        energized = bus110Alive && !fu10Open;
+        vLabel = fu10Open ? '熔断' : (energized ? effective110V.toFixed(1) + 'V' : '0V');
+      } else if (w.id === 'FU41_FUSE') {
+        energized = main113Ok && ctrl111NegOk && !fu41Open;
+        vLabel = fu41Open ? '熔断' : (energized ? effective110V.toFixed(1) + 'V' : '0V');
+      } else if (w.id === 'FU9_FUSE') {
+        energized = main113Ok && ctrl111NegOk && !fu9Open;
+        vLabel = fu9Open ? '熔断' : (energized ? effective110V.toFixed(1) + 'V' : '0V');
       } else if (w.id === '200') {
         energized = insulFault;
         vLabel = insulFault ? '110V 报警' : '0V';
@@ -1847,9 +1909,18 @@
       plcAlive: !!plcAlive,
       dc12Ok: !!sensor12Ok,
       pt100Ok: !!pt100Ok,
-      insulTest: !!(ctrl.sb1 && ctrl111Alive && !isOpen(state, '+118')),
+      insulTest: !!(ctrl.sb1 && ctrl111Alive && !isOpen(state, '+118') && !r1Open),
       insulAlarm: !!insulFault,
       sb3Tripped: !!ctrl.sb3,
+      sb2Active: !!(ctrl.sb2 && req41Ok),
+      sb5Alarm: !!(ctrl.sb5 && dcAux.lightCtrlBox),
+      fu10Ok: !!(bus110Alive && !fu10Open),
+      fu41Ok: !!(main113Ok && ctrl111NegOk && !fu41Open),
+      fu9Ok: !!(main113Ok && ctrl111NegOk && !fu9Open),
+      battOk: !!(ctrl.battVoltage > 60 && !isOpen(state, '+110') && !isOpen(state, '-110')),
+      dlc1Ok: !!l1InOk,
+      dlc2Ok: !!l2InOk,
+      tlmkOk: !!(sensor12Ok && !tlmkF && !jk13F && bus110Alive),
       // 转换开关与继电器
       sa1_pos: ctrl.sa1,
       sa2_pos: ctrl.sa2,
@@ -1910,7 +1981,7 @@
       a2: jk2F ? 'fault' : !!(sensor12Ok && l2SenseOk),
       a3: jk3F ? 'fault' : !!(sensor12Ok && dc600BusOk),
       a4: (jk13F || tlmkF) ? 'fault' : !!(sensor12Ok && bus110Alive),
-      a5: jk5F ? 'fault' : !!(sensor12Ok && bus110Alive),
+      a5: (jk5F || fu10Open) ? 'fault' : !!(sensor12Ok && bus110Alive),
       a6: jk6F ? 'fault' : !!(sensor12Ok && q11On),
       a7: jk6F ? 'fault' : !!(sensor12Ok && q11On),
       a8: jk6F ? 'fault' : !!(sensor12Ok && q11On),
@@ -1924,8 +1995,8 @@
       a16: jk10F ? 'fault' : !!(sensor12Ok && nbq2Alive && !fu22Open),
       a18: jk11F ? 'fault' : !!(sensor12Ok && l1InOk),
       a19: jk12F ? 'fault' : !!(sensor12Ok && l2InOk),
-      a82: jk4F ? 'fault' : !!(sensor12Ok && bus110Alive),
-      a83: jk14F ? 'fault' : !!(sensor12Ok && bus110Alive),
+      a82: (jk4F || fu9Open) ? 'fault' : !!(sensor12Ok && bus110Alive),
+      a83: (jk14F || fu41Open) ? 'fault' : !!(sensor12Ok && bus110Alive),
       // PLC1 右侧指示灯/SA1输出与接触器梯形图 (严格强弱风互斥!)
       out_547: hl.HL5 === 'red' ? 'fault' : false,
       out_546: hl.HL4 === 'red' ? 'fault' : false,
@@ -2050,10 +2121,10 @@
       JK7: '机组2三相电流: ' + (jk7F ? sensorLabel(jk7F) : (q21On ? (comp21Fault ? comp21Current.toFixed(1) + 'A(缺相!)' : (compStatus.m26 ? ratedCompA.toFixed(1) + 'A' : '待机')) : '失电')),
       JK9: '逆变器1线电压: ' + (jk9F ? sensorLabel(jk9F) : ((nbq1Alive && !fu20Open) ? '380V AC' : '无信号/FU20断')),
       JK10: '逆变器2线电压: ' + (jk10F ? sensorLabel(jk10F) : ((nbq2Alive && !fu22Open) ? '380V AC' : '无信号/FU22断')),
-      JK4: 'DC110V母线电压: ' + (jk4F ? sensorLabel(jk4F) : (bus110Alive ? effective110V.toFixed(1) + 'V' : '0V')),
-      JK5: 'DC110V蓄电池电压: ' + (jk5F ? sensorLabel(jk5F) : (bus110Alive ? effective110V.toFixed(1) + 'V' : '0V')),
+      JK4: 'DC110V母线电压: ' + (jk4F ? sensorLabel(jk4F) : (fu9Open ? '失电/FU9断' : (bus110Alive ? effective110V.toFixed(1) + 'V' : '0V'))),
+      JK5: 'DC110V蓄电池电压: ' + (jk5F ? sensorLabel(jk5F) : (fu10Open ? '失电/FU10断' : (bus110Alive ? effective110V.toFixed(1) + 'V' : '0V'))),
       JK13: 'DC110V漏电流采样: ' + (jk13F ? sensorLabel(jk13F) : (bus110Alive ? '正常 (<5mA)' : '0')),
-      JK14: 'DC110V正对地采样: ' + (jk14F ? sensorLabel(jk14F) : (bus110Alive ? (effective110V / 2).toFixed(1) + 'V' : '0V')),
+      JK14: 'DC110V正对地采样: ' + (jk14F ? sensorLabel(jk14F) : (fu41Open ? '失电/FU41断' : (bus110Alive ? (effective110V / 2).toFixed(1) + 'V' : '0V'))),
       TLMK: '调理模块 TLMK: ' + (tlmkF ? sensorLabel(tlmkF) : (sensor12Ok ? '±12V正常' : '失电异常')),
       ST: 'PT100车内温度: ' + (pt100Ok ? ctrl.indoorTemp.toFixed(1) + '℃ (' + (100 + 0.385 * ctrl.indoorTemp).toFixed(1) + 'Ω)' : '断线 OL!')
     };

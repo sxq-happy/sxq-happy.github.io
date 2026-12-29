@@ -225,7 +225,7 @@
     // ==================== DY1 电源 (FU16 → DC110V → ±24V / ±12V / AGND) ====================
     { id: '+111', regions: ['overview', 'dc24', 'dc12'], pts: [[622, 290.8], [635.8, 290.8]], width: 1.35 },
     { id: '+114', regions: ['overview', 'dc24', 'dc12'], pts: [[643.4, 290.8], [656.0, 290.8]], width: 1.35 },
-    { id: '-111', regions: ['overview', 'dc24', 'dc12'], pts: [[622, 296.1], [656.0, 296.1]], width: 1.35 },
+    { id: '-111', regions: ['overview', 'dc24', 'dc12'], pts: [[624.7, 296.1], [656.0, 296.1]], width: 1.35 },
     { id: '+24V', regions: ['overview', 'dc24'], pts: [[693.8, 290.8], [705, 290.8]], width: 1.45 },
     { id: '-24V', regions: ['overview', 'dc24'], pts: [[693.8, 296.1], [705, 296.1]], width: 1.45 },
     { id: '+12V', regions: ['overview', 'dc12'], pts: [[667.3, 305.7], [667.3, 311.0]], width: 1.4 },
@@ -396,10 +396,10 @@
   add3PhaseVert(CAD_WIRES, [551.4, 556.9, 562.2], 188.3, 204.4, 'U1', 'q11', 1.2, ['U1', 'V1', 'W1']);
   add3PhaseVert(CAD_WIRES, [551.4, 556.9, 562.2], 209.2, 235.6, 'U1', 'q11', 1.2, ['U1', 'V1', 'W1']);
   add3PhaseVert(CAD_WIRES, [439.1, 443.4, 447.7], [218.7, 224.1, 229.5], 243.8, 'U1', 'q11', 1.15, ['U1', 'V1', 'W1']);
-  add3PhaseVert(CAD_WIRES, [439.1, 443.4, 447.7], 247.1, 265.0, 'U19', 'dr12', 1.15);
+  add3PhaseVert(CAD_WIRES, [439.1, 443.4, 447.7], 247.1, 265.0, 'U1', 'q14Pre', 1.15, ['U1', 'V1', 'W1']);
   add3PhaseVert(CAD_WIRES, [439.1, 443.4, 447.7], 268.4, 285.0, 'U19', 'dr12', 1.15);
   add3PhaseVert(CAD_WIRES, [460.3, 464.7, 469.0], [218.7, 224.1, 229.5], 243.8, 'U1', 'q11', 1.15, ['U1', 'V1', 'W1']);
-  add3PhaseVert(CAD_WIRES, [460.3, 464.7, 469.0], 247.1, 265.0, 'U18', 'dr11', 1.15);
+  add3PhaseVert(CAD_WIRES, [460.3, 464.7, 469.0], 247.1, 265.0, 'U1', 'q13Pre', 1.15, ['U1', 'V1', 'W1']);
   add3PhaseVert(CAD_WIRES, [460.3, 464.7, 469.0], 268.4, 285.0, 'U18', 'dr11', 1.15);
   add3PhaseVert(CAD_WIRES, [484.1, 489.4, 494.8], [218.7, 224.1, 229.5], 242.8, 'U1', 'q11', 1.15, ['U1', 'V1', 'W1']);
   add3PhaseVert(CAD_WIRES, [484.1, 489.4, 494.8], 247.0, 284.2, 'U17', 'm17', 1.2);
@@ -415,10 +415,10 @@
   add3PhaseVert(CAD_WIRES, [601.1, 606.5, 611.9], 323.8, 344.5, 'U2', 'q21', 1.2, ['U2', 'V2', 'W2']);
   add3PhaseVert(CAD_WIRES, [601.1, 606.5, 611.9], 349.4, 375.8, 'U2', 'q21', 1.2, ['U2', 'V2', 'W2']);
   add3PhaseVert(CAD_WIRES, [488.4, 492.7, 497.0], [358.9, 364.3, 369.6], 384.1, 'U2', 'q21', 1.15, ['U2', 'V2', 'W2']);
-  add3PhaseVert(CAD_WIRES, [488.4, 492.7, 497.0], 387.4, 405.3, 'U29', 'dr22', 1.15);
+  add3PhaseVert(CAD_WIRES, [488.4, 492.7, 497.0], 387.4, 405.3, 'U2', 'q24Pre', 1.15, ['U2', 'V2', 'W2']);
   add3PhaseVert(CAD_WIRES, [488.4, 492.7, 497.0], 408.6, 425.1, 'U29', 'dr22', 1.15);
   add3PhaseVert(CAD_WIRES, [509.6, 513.9, 518.3], [358.9, 364.3, 369.6], 384.1, 'U2', 'q21', 1.15, ['U2', 'V2', 'W2']);
-  add3PhaseVert(CAD_WIRES, [509.6, 513.9, 518.3], 387.4, 405.3, 'U28', 'dr21', 1.15);
+  add3PhaseVert(CAD_WIRES, [509.6, 513.9, 518.3], 387.4, 405.3, 'U2', 'q23Pre', 1.15, ['U2', 'V2', 'W2']);
   add3PhaseVert(CAD_WIRES, [509.6, 513.9, 518.3], 408.6, 425.1, 'U28', 'dr21', 1.15);
   add3PhaseVert(CAD_WIRES, [533.3, 538.7, 544.1], [358.9, 364.3, 369.6], 383.1, 'U2', 'q21', 1.15, ['U2', 'V2', 'W2']);
   add3PhaseVert(CAD_WIRES, [533.3, 538.7, 544.1], 387.2, 424.5, 'U27', 'm27', 1.2);
@@ -429,6 +429,52 @@
   add3PhaseVert(CAD_WIRES, [628.7, 634.0, 639.5], 379.9, 424.5, 'U2', 'm22Strong', 1.15);
   add3PhaseVert(CAD_WIRES, [648.2, 653.5, 658.9], [358.9, 364.3, 369.6], 375.8, 'U2', 'q21', 1.15, ['U2', 'V2', 'W2']);
   add3PhaseVert(CAD_WIRES, [648.2, 653.5, 658.9], 379.9, 424.5, 'U2', 'm21Weak', 1.15);
+
+  // === 空调机组1 端子排下方电机/预热器引线 (精确对齐 PDF) ===
+  add3PhaseVert(CAD_WIRES, [439.1, 443.4, 447.7], 291.1, 294.2, 'U19', 'dr12', 1.05);
+  add3PhaseVert(CAD_WIRES, [439.1, 443.4, 447.7], 301.9, 304.0, 'U19', 'dr12', 1.05);
+  add3PhaseVert(CAD_WIRES, [460.3, 464.7, 469.0], 291.1, 294.2, 'U18', 'dr11', 1.05);
+  add3PhaseVert(CAD_WIRES, [460.3, 464.7, 469.0], 301.9, 304.0, 'U18', 'dr11', 1.05);
+  CAD_WIRES.push(
+    { id: 'U17', phase: 'u', branch: 'm17', regions: ['overview', 'ac380'], pts: [[484.1, 292.8], [484.1, 300.5], [486.6, 302.8]], width: 1.05 },
+    { id: 'U17', phase: 'v', branch: 'm17', regions: ['overview', 'ac380'], pts: [[489.4, 292.8], [489.4, 301.2]], width: 1.05 },
+    { id: 'U17', phase: 'w', branch: 'm17', regions: ['overview', 'ac380'], pts: [[494.8, 292.8], [494.8, 300.5], [492.3, 302.8]], width: 1.05 },
+    { id: 'U16', phase: 'u', branch: 'm16', regions: ['overview', 'ac380'], pts: [[511.2, 292.8], [511.2, 300.5], [513.7, 302.8]], width: 1.05 },
+    { id: 'V16', phase: 'v', branch: 'm16', regions: ['overview', 'ac380'], pts: [[516.6, 292.8], [516.6, 301.2]], width: 1.05 },
+    { id: 'W16', phase: 'w', branch: 'm16', regions: ['overview', 'ac380'], pts: [[522.0, 292.8], [522.0, 300.5], [519.5, 302.8]], width: 1.05 },
+    { id: 'U14', phase: 'u', branch: 'm14', regions: ['overview', 'ac380'], pts: [[551.4, 292.8], [551.4, 300.5], [553.9, 302.8]], width: 1.05 },
+    { id: 'U14', phase: 'v', branch: 'm14', regions: ['overview', 'ac380'], pts: [[556.9, 292.8], [556.9, 301.2]], width: 1.05 },
+    { id: 'U14', phase: 'w', branch: 'm14', regions: ['overview', 'ac380'], pts: [[562.2, 292.8], [562.2, 300.5], [559.7, 302.8]], width: 1.05 },
+    { id: 'U12', phase: 'u', branch: 'm12Strong', regions: ['overview', 'ac380'], pts: [[579.1, 292.8], [579.1, 308.7], [598.0, 308.7], [600.2, 307.6]], width: 1.05 },
+    { id: 'U12', phase: 'v', branch: 'm12Strong', regions: ['overview', 'ac380'], pts: [[584.4, 292.8], [584.4, 305.8], [599.6, 305.8]], width: 1.05 },
+    { id: 'U12', phase: 'w', branch: 'm12Strong', regions: ['overview', 'ac380'], pts: [[589.8, 292.8], [589.8, 303.2], [598.0, 303.2], [599.9, 304.2]], width: 1.05 },
+    { id: 'U11', phase: 'u', branch: 'm11Weak', regions: ['overview', 'ac380'], pts: [[598.5, 292.8], [598.5, 300.5], [601.0, 302.8]], width: 1.05 },
+    { id: 'U11', phase: 'v', branch: 'm11Weak', regions: ['overview', 'ac380'], pts: [[603.9, 292.8], [603.9, 301.2]], width: 1.05 },
+    { id: 'U11', phase: 'w', branch: 'm11Weak', regions: ['overview', 'ac380'], pts: [[609.2, 292.8], [609.2, 300.5], [606.7, 302.8]], width: 1.05 }
+  );
+
+  // === 空调机组2 端子排下方电机/预热器引线 (精确对齐 PDF) ===
+  add3PhaseVert(CAD_WIRES, [488.4, 492.7, 497.0], 431.2, 434.4, 'U29', 'dr22', 1.05);
+  add3PhaseVert(CAD_WIRES, [488.4, 492.7, 497.0], 442.1, 444.2, 'U29', 'dr22', 1.05);
+  add3PhaseVert(CAD_WIRES, [509.6, 513.9, 518.3], 431.2, 434.4, 'U28', 'dr21', 1.05);
+  add3PhaseVert(CAD_WIRES, [509.6, 513.9, 518.3], 442.1, 444.2, 'U28', 'dr21', 1.05);
+  CAD_WIRES.push(
+    { id: 'U27', phase: 'u', branch: 'm27', regions: ['overview', 'ac380'], pts: [[533.3, 433.0], [533.3, 440.7], [535.8, 443.0]], width: 1.05 },
+    { id: 'U27', phase: 'v', branch: 'm27', regions: ['overview', 'ac380'], pts: [[538.7, 433.0], [538.7, 441.4]], width: 1.05 },
+    { id: 'U27', phase: 'w', branch: 'm27', regions: ['overview', 'ac380'], pts: [[544.1, 433.0], [544.1, 440.7], [541.6, 443.0]], width: 1.05 },
+    { id: 'U26', phase: 'u', branch: 'm26', regions: ['overview', 'ac380'], pts: [[560.5, 433.0], [560.5, 440.7], [563.0, 443.0]], width: 1.05 },
+    { id: 'U26', phase: 'v', branch: 'm26', regions: ['overview', 'ac380'], pts: [[565.9, 433.0], [565.9, 441.4]], width: 1.05 },
+    { id: 'U26', phase: 'w', branch: 'm26', regions: ['overview', 'ac380'], pts: [[571.3, 433.0], [571.3, 440.7], [568.8, 443.0]], width: 1.05 },
+    { id: 'U2', phase: 'u', branch: 'm24', regions: ['overview', 'ac380'], pts: [[601.1, 433.0], [601.1, 440.7], [603.6, 443.0]], width: 1.05 },
+    { id: 'V2', phase: 'v', branch: 'm24', regions: ['overview', 'ac380'], pts: [[606.5, 433.0], [606.5, 441.4]], width: 1.05 },
+    { id: 'W2', phase: 'w', branch: 'm24', regions: ['overview', 'ac380'], pts: [[611.9, 433.0], [611.9, 440.7], [609.4, 443.0]], width: 1.05 },
+    { id: 'U2', phase: 'u', branch: 'm22Strong', regions: ['overview', 'ac380'], pts: [[628.7, 433.0], [628.7, 448.9], [647.6, 448.9], [649.8, 447.8]], width: 1.05 },
+    { id: 'V2', phase: 'v', branch: 'm22Strong', regions: ['overview', 'ac380'], pts: [[634.0, 433.0], [634.0, 446.0], [649.3, 446.0]], width: 1.05 },
+    { id: 'W2', phase: 'w', branch: 'm22Strong', regions: ['overview', 'ac380'], pts: [[639.5, 433.0], [639.5, 443.4], [647.6, 443.4], [649.6, 444.4]], width: 1.05 },
+    { id: 'U2', phase: 'u', branch: 'm21Weak', regions: ['overview', 'ac380'], pts: [[648.2, 433.0], [648.2, 440.7], [650.7, 443.0]], width: 1.05 },
+    { id: 'V2', phase: 'v', branch: 'm21Weak', regions: ['overview', 'ac380'], pts: [[653.5, 433.0], [653.5, 441.4]], width: 1.05 },
+    { id: 'W2', phase: 'w', branch: 'm21Weak', regions: ['overview', 'ac380'], pts: [[658.9, 433.0], [658.9, 440.7], [656.4, 443.0]], width: 1.05 }
+  );
 
   // 可点击断路器/熔断器热区 (紧贴开关触头本体，共 49 处，透明细框零遮挡)
   var CAD_BREAKERS = [
@@ -682,15 +728,15 @@
     { id: 'CT_KM7_M', label: 'KM7主触头(应急灯)', x: 645.1, y: 667.4, w: 5.6, h: 5.6, kind: 'contact', wireId: 'KM7_MAIN', regions: ['overview', 'dc110_load'] },
     { id: 'CT_KM8_M', label: 'KM8主触头(电热I)', x: 339.0, y: 259.2, w: 16.5, h: 5.4, kind: 'contact', wireId: 'KM8_MAIN', regions: ['overview', 'dc600'] },
     { id: 'CT_KM9_M', label: 'KM9主触头(电热II)', x: 388.0, y: 259.2, w: 16.5, h: 5.4, kind: 'contact', wireId: 'KM9_MAIN', regions: ['overview', 'dc600'] },
-    { id: 'CT_KM19_M', label: 'KM19主触头(预热1-2)', x: 437.5, y: 243.0, w: 12.0, h: 4.8, kind: 'contact', wireId: 'KM19_MAIN', regions: ['overview', 'ac380'] },
-    { id: 'CT_KM18_M', label: 'KM18主触头(预热1-1)', x: 458.8, y: 243.0, w: 12.0, h: 4.8, kind: 'contact', wireId: 'KM18_MAIN', regions: ['overview', 'ac380'] },
+    { id: 'CT_KM19_M', label: 'KM19主触头(预热1-2)', x: 437.5, y: 264.5, w: 12.0, h: 4.6, kind: 'contact', wireId: 'KM19_MAIN', regions: ['overview', 'ac380'] },
+    { id: 'CT_KM18_M', label: 'KM18主触头(预热1-1)', x: 458.8, y: 264.5, w: 12.0, h: 4.6, kind: 'contact', wireId: 'KM18_MAIN', regions: ['overview', 'ac380'] },
     { id: 'CT_KM17_M', label: 'KM17主触头(压机1-2)', x: 482.5, y: 242.4, w: 14.0, h: 5.2, kind: 'contact', wireId: 'KM17_MAIN', regions: ['overview', 'ac380'] },
     { id: 'CT_KM16_M', label: 'KM16主触头(压机1-1)', x: 509.6, y: 242.4, w: 14.0, h: 5.2, kind: 'contact', wireId: 'KM16_MAIN_U', regions: ['overview', 'ac380'] },
     { id: 'CT_KM14_M', label: 'KM14主触头(冷凝14)', x: 549.8, y: 235.2, w: 14.0, h: 5.2, kind: 'contact', wireId: 'KM14_MAIN', regions: ['overview', 'ac380'] },
     { id: 'CT_KM12_M', label: 'KM12主触头(强风1)', x: 577.6, y: 235.2, w: 14.0, h: 5.2, kind: 'contact', wireId: 'KM12_MAIN', regions: ['overview', 'ac380'] },
     { id: 'CT_KM11_M', label: 'KM11主触头(弱风1)', x: 597.0, y: 235.2, w: 14.0, h: 5.2, kind: 'contact', wireId: 'KM11_MAIN', regions: ['overview', 'ac380'] },
-    { id: 'CT_KM29_M', label: 'KM29主触头(预热2-2)', x: 486.8, y: 383.3, w: 12.0, h: 4.8, kind: 'contact', wireId: 'KM29_MAIN', regions: ['overview', 'ac380'] },
-    { id: 'CT_KM28_M', label: 'KM28主触头(预热2-1)', x: 508.0, y: 383.3, w: 12.0, h: 4.8, kind: 'contact', wireId: 'KM28_MAIN', regions: ['overview', 'ac380'] },
+    { id: 'CT_KM29_M', label: 'KM29主触头(预热2-2)', x: 486.8, y: 404.5, w: 12.0, h: 4.6, kind: 'contact', wireId: 'KM29_MAIN', regions: ['overview', 'ac380'] },
+    { id: 'CT_KM28_M', label: 'KM28主触头(预热2-1)', x: 508.0, y: 404.5, w: 12.0, h: 4.6, kind: 'contact', wireId: 'KM28_MAIN', regions: ['overview', 'ac380'] },
     { id: 'CT_KM27_M', label: 'KM27主触头(压机2-2)', x: 531.8, y: 382.6, w: 14.0, h: 5.2, kind: 'contact', wireId: 'KM27_MAIN', regions: ['overview', 'ac380'] },
     { id: 'CT_KM26_M', label: 'KM26主触头(压机2-1)', x: 558.8, y: 382.6, w: 14.0, h: 5.2, kind: 'contact', wireId: 'KM26_MAIN_U', regions: ['overview', 'ac380'] },
     { id: 'CT_KM24_M', label: 'KM24主触头(冷凝24)', x: 599.5, y: 375.4, w: 14.0, h: 5.2, kind: 'contact', wireId: 'KM24_MAIN', regions: ['overview', 'ac380'] },
@@ -785,7 +831,56 @@
     { id: 'CT_KM29_FB', label: 'KM29常开(503)', x: 1019.0, y: 507.1, w: 7.0, h: 5.0, kind: 'contact', wireId: 'KM29_AUX', regions: ['overview', 'dc24'] },
     { id: 'CT_KM28_FB', label: 'KM28常开(502)', x: 1019.0, y: 514.4, w: 7.0, h: 5.0, kind: 'contact', wireId: 'KM28_AUX', regions: ['overview', 'dc24'] },
     { id: 'CT_KM19_FB', label: 'KM19常开(501)', x: 1019.0, y: 521.6, w: 7.0, h: 5.0, kind: 'contact', wireId: 'KM19_AUX', regions: ['overview', 'dc24'] },
-    { id: 'CT_KM18_FB', label: 'KM18常开(500)', x: 1019.0, y: 529.2, w: 7.0, h: 5.0, kind: 'contact', wireId: 'KM18_AUX', regions: ['overview', 'dc24'] }
+    { id: 'CT_KM18_FB', label: 'KM18常开(500)', x: 1019.0, y: 529.2, w: 7.0, h: 5.0, kind: 'contact', wireId: 'KM18_AUX', regions: ['overview', 'dc24'] },
+
+    // PLC1 左侧 IN 06CH 可直接点击按钮/开关触点 (SB3/524、SA1/523、SA2/520 — 置于 PLC1/线层上方!)
+    { id: 'SB3_PLC', label: 'SB3 紧急断电触点 (524)', x: 933.6, y: 251.8, w: 13.4, h: 6.1, kind: 'pushbtn', sig: 'sb3Tripped', action: 'sb3:toggle', danger: true, regions: ['overview', 'dc24'] },
+    { id: 'SA1_PLC', label: 'SA1 3-4 自动供电触点 (523)', x: 927.0, y: 258.9, w: 12.2, h: 4.1, kind: 'pushbtn', sig: 'in_523', action: 'sa1:toggle_auto', regions: ['overview', 'dc24'] },
+    { id: 'SA2_PLC', label: 'SA2 5-6 空调自动触点 (520)', x: 927.0, y: 277.1, w: 12.2, h: 4.0, kind: 'pushbtn', sig: 'in_520', action: 'sa2:toggle_auto', regions: ['overview', 'dc24'] },
+
+    // 4A / Row E 按钮 (SB5 置于 LOAD_LIGHT_BOX 之后防止被遮挡!)
+    { id: 'SB2', label: 'SB2 供电请求按钮', x: 525.5, y: 145.2, w: 8.5, h: 11.8, kind: 'pushbtn', sig: 'sb2Active', action: 'sb2:toggle', regions: ['overview', 'dc110_ctrl'] },
+    { id: 'SB5', label: 'SB5 制动故障声光试验按钮', x: 572.5, y: 702.2, w: 26.5, h: 10.0, kind: 'pushbtn', sig: 'sb5Alarm', action: 'sb5:toggle', regions: ['overview', 'dc110_load'] },
+
+    // PLC1 左侧并联 KA24/KA23/KA14/KA13 故障触点
+    { id: 'CT_KA24_IN', label: 'KA24(529)', x: 931.0, y: 224.2, w: 5.0, h: 4.4, kind: 'contact', wireId: 'KA24_AUX', regions: ['overview', 'dc24'] },
+    { id: 'CT_KA23_IN', label: 'KA23(528)', x: 931.0, y: 230.3, w: 5.0, h: 4.4, kind: 'contact', wireId: 'KA23_AUX', regions: ['overview', 'dc24'] },
+    { id: 'CT_KA14_IN', label: 'KA14(527)', x: 931.0, y: 236.6, w: 5.0, h: 4.4, kind: 'contact', wireId: 'KA14_AUX', regions: ['overview', 'dc24'] },
+    { id: 'CT_KA13_IN', label: 'KA13(526)', x: 931.0, y: 242.8, w: 5.0, h: 4.4, kind: 'contact', wireId: 'KA13_AUX', regions: ['overview', 'dc24'] },
+
+    // 动力回路热继电器 FA / FR (AC380V 机组1 & 机组2)
+    { id: 'CT_FA17_P', label: 'FA17 热继电器(压机1-2)', x: 482.2, y: 263.5, w: 14.5, h: 9.2, kind: 'contact', wireId: 'FA17_NC', regions: ['overview', 'ac380'] },
+    { id: 'CT_FA16_P', label: 'FA16 热继电器(压机1-1)', x: 509.4, y: 263.5, w: 14.5, h: 9.2, kind: 'contact', wireId: 'FA16_NC', regions: ['overview', 'ac380'] },
+    { id: 'CT_FR14_P', label: 'FR14 热继电器(冷凝14)', x: 549.6, y: 263.5, w: 14.5, h: 9.2, kind: 'contact', wireId: 'FR14_NC', regions: ['overview', 'ac380'] },
+    { id: 'CT_FR12_P', label: 'FR12 热继电器(强风1)', x: 577.4, y: 263.5, w: 14.5, h: 9.2, kind: 'contact', wireId: 'FR12_NC', regions: ['overview', 'ac380'] },
+    { id: 'CT_FR11_P', label: 'FR11 热继电器(弱风1)', x: 596.8, y: 263.5, w: 14.5, h: 9.2, kind: 'contact', wireId: 'FR11_NC', regions: ['overview', 'ac380'] },
+    { id: 'CT_FA27_P', label: 'FA27 热继电器(压机2-2)', x: 531.5, y: 403.5, w: 14.5, h: 9.2, kind: 'contact', wireId: 'FA27_NC', regions: ['overview', 'ac380'] },
+    { id: 'CT_FA26_P', label: 'FA26 热继电器(压机2-1)', x: 558.7, y: 403.5, w: 14.5, h: 9.2, kind: 'contact', wireId: 'FA26_NC', regions: ['overview', 'ac380'] },
+    { id: 'CT_FR24_P', label: 'FR24 热继电器(冷凝24)', x: 599.3, y: 403.5, w: 14.5, h: 9.2, kind: 'contact', wireId: 'FR24_NC', regions: ['overview', 'ac380'] },
+    { id: 'CT_FR22_P', label: 'FR22 热继电器(强风2)', x: 626.8, y: 403.5, w: 14.5, h: 9.2, kind: 'contact', wireId: 'FR22_NC', regions: ['overview', 'ac380'] },
+    { id: 'CT_FR21_P', label: 'FR21 热继电器(弱风2)', x: 646.4, y: 403.5, w: 14.5, h: 9.2, kind: 'contact', wireId: 'FR21_NC', regions: ['overview', 'ac380'] },
+
+    // HL1~HL3 指示灯辅助触点 (6D)
+    { id: 'CT_HL_KA10', label: 'KA10常开(HL1)', x: 720.8, y: 480.5, w: 5.8, h: 11.0, kind: 'contact', wireId: 'KA10_AUX', regions: ['overview', 'dc110_ctrl'] },
+    { id: 'CT_HL_KA20', label: 'KA20常开(HL2)', x: 743.0, y: 480.5, w: 5.8, h: 11.0, kind: 'contact', wireId: 'KA20_AUX', regions: ['overview', 'dc110_ctrl'] },
+    { id: 'CT_HL_KM11', label: 'KM11常开(HL3)', x: 758.5, y: 470.0, w: 4.4, h: 8.0, kind: 'contact', wireId: 'KM11_NO', regions: ['overview', 'dc110_ctrl'] },
+    { id: 'CT_HL_KM12', label: 'KM12常开(HL3)', x: 765.5, y: 470.0, w: 4.4, h: 8.0, kind: 'contact', wireId: 'KM12_NO', regions: ['overview', 'dc110_ctrl'] },
+    { id: 'CT_HL_KM21', label: 'KM21常开(HL3)', x: 773.0, y: 470.0, w: 4.4, h: 8.0, kind: 'contact', wireId: 'KM21_NO', regions: ['overview', 'dc110_ctrl'] },
+    { id: 'CT_HL_KM22', label: 'KM22常开(HL3)', x: 780.1, y: 470.0, w: 4.4, h: 8.0, kind: 'contact', wireId: 'KM22_NO', regions: ['overview', 'dc110_ctrl'] },
+
+    // 采样熔断器 / 限流电阻 / 隔离二极管
+    { id: 'R1_BOX', label: 'R1 绝缘自检限流电阻', x: 425.3, y: 64.2, w: 9.0, h: 4.0, kind: 'fuse', wireId: 'R1_RES', regions: ['overview', 'dc600'] },
+    { id: 'VD1_BOX', label: 'VD1 供电请求二极管', x: 503.0, y: 145.2, w: 6.2, h: 6.0, kind: 'fuse', wireId: 'VD1_DIODE', regions: ['overview', 'dc110_ctrl'] },
+    { id: 'FU10_BOX', label: 'FU10 (1A) 蓄电池采样保险', x: 184.7, y: 622.0, w: 3.6, h: 5.8, kind: 'fuse', wireId: 'FU10_FUSE', regions: ['overview', 'dc110_load'] },
+    { id: 'FU41_BOX', label: 'FU41 (1A) 正对地采样保险', x: 196.7, y: 648.4, w: 3.6, h: 5.5, kind: 'fuse', wireId: 'FU41_FUSE', regions: ['overview', 'dc110_load'] },
+    { id: 'FU9_BOX', label: 'FU9 (1A) 母线采样保险', x: 226.9, y: 649.3, w: 3.6, h: 5.2, kind: 'fuse', wireId: 'FU9_FUSE', regions: ['overview', 'dc110_load'] },
+    { id: 'VD3_BOX', label: 'VD3 侧灯电源二极管', x: 955.2, y: 620.8, w: 6.8, h: 6.2, kind: 'fuse', wireId: 'VD3_DIODE', regions: ['overview', 'dc110_load'] },
+
+    // DL代理节点 / 蓄电池 / 电力连接器 DLC1/DLC2 动态在线框
+    { id: 'DL_NODE', label: 'DL 代理节点 (列车网)', x: 1117.8, y: 639.9, w: 22.0, h: 19.0, kind: 'hmi', sig: 'trainNetOk', regions: ['overview', 'dc110_load'] },
+    { id: 'BATT_BOX', label: '蓄电池组 (DC110V)', x: 58.8, y: 321.6, w: 18.0, h: 30.4, kind: 'hmi', sig: 'battOk', regions: ['overview', 'dc600', 'ac_neutral'] },
+    { id: 'DLC1_BOX', label: 'I路电力连接器', x: 98.5, y: 57.1, w: 27.4, h: 30.0, kind: 'hmi', sig: 'dlc1Ok', regions: ['overview', 'dc600'] },
+    { id: 'DLC2_BOX', label: 'II路电力连接器', x: 98.5, y: 95.5, w: 28.2, h: 27.3, kind: 'hmi', sig: 'dlc2Ok', regions: ['overview', 'dc600'] }
   ];
 
   // 可点击万用表蓝点测点 (精确对齐原版 CAD 关键端子)
@@ -1266,26 +1361,122 @@
   [524.7, 530.1, 535.0].forEach(function (py) {
     addSig('plcAlive', [[364.8, py], [408.8, py]], '#2dd4bf', R_PLC, 'WG9↔SPQ2 RS-232', null, 0.9);
   });
+  addSig('plcAlive', [[421.6, 504.6], [421.6, 521.9]], '#2dd4bf', ['overview', 'dc24', 'ac380'], 'PLC2↔SPQ2 RS-232', null, 0.95);
+  addSig('plcAlive', [[426.5, 504.6], [426.5, 521.9]], '#2dd4bf', ['overview', 'dc24', 'ac380'], 'PLC2↔SPQ2 RS-232', null, 0.95);
+
+  // 15) KA4 / KA3 左侧垂直母线与分支馈线 (400 / 404 / 405 / 406)
+  [[[790.0, 75.2], [790.0, 94.0]], [[790.0, 81.9], [795.0, 81.9]], [[790.0, 87.9], [795.0, 87.9]], [[790.0, 94.0], [795.0, 94.0]],
+   [[790.0, 145.5], [790.0, 151.9]], [[790.0, 152.0], [795.0, 152.0]]].forEach(function (pts) {
+    addSig('hw_400', pts, '#f59e0b', R_C_P, '400/404 试验风母线', null, 1.0);
+  });
+  [[[785.2, 100.6], [785.2, 160.2]], [[785.2, 100.6], [795.0, 100.6]], [[790.0, 100.6], [790.0, 106.8]], [[790.0, 106.9], [795.0, 106.9]],
+   [[790.1, 160.3], [790.1, 173.4]], [[790.1, 166.8], [795.0, 166.8]], [[790.1, 173.4], [795.0, 173.4]]].forEach(function (pts) {
+    addSig('q41On', pts, '#f59e0b', R_C_P, '405 试验半工况1', null, 1.0);
+  });
+  [[[778.7, 114.1], [778.7, 180.8]], [[778.7, 114.1], [794.7, 114.1]], [[790.0, 114.1], [790.0, 120.9]], [[790.0, 121.0], [795.0, 121.0]],
+   [[790.1, 180.9], [790.1, 195.4]], [[790.1, 188.7], [795.0, 188.7]], [[790.1, 195.5], [795.0, 195.5]]].forEach(function (pts) {
+    addSig('q42On', pts, '#f59e0b', R_C_P, '406 试验半工况2', null, 1.0);
+  });
+
+  // 16) JK6 & JK7 三相电流传感器 ±12V 与 A6~A11 / AGND 引线
+  var R_380_12 = ['overview', 'ac380', 'dc12'];
+  addSig('dc12Ok', [[522.5, 201.7], [526.5, 201.7]], '#f472b6', R_380_12, 'JK6 +12V', '+12V', 0.9, true);
+  addSig('dc12Ok', [[522.5, 208.4], [526.5, 208.4]], '#a78bfa', R_380_12, 'JK6 -12V', '-12V', 0.9, true);
+  [['a6', 197.6, 'A6'], ['dc12Ok', 200.8, 'AGND'], ['a7', 203.8, 'A7'], ['dc12Ok', 206.8, 'AGND'], ['a8', 209.7, 'A8'], ['dc12Ok', 212.7, 'AGND']].forEach(function (it) {
+    addSig(it[0], [[534.8, it[1]], [538.9, it[1]]], it[0] === 'dc12Ok' ? '#38bdf8' : '#2dd4bf', R_380_12, 'JK6 ' + it[2], 'JK6_FAULT', 0.85, true);
+  });
+  addSig('dc12Ok', [[571.8, 341.9], [575.8, 341.9]], '#f472b6', R_380_12, 'JK7 +12V', '+12V', 0.9, true);
+  addSig('dc12Ok', [[571.8, 348.6], [575.8, 348.6]], '#a78bfa', R_380_12, 'JK7 -12V', '-12V', 0.9, true);
+  [['a9', 337.8, 'A9'], ['dc12Ok', 340.9, 'AGND'], ['a10', 344.1, 'A10'], ['dc12Ok', 347.0, 'AGND'], ['a11', 349.9, 'A11'], ['dc12Ok', 352.9, 'AGND']].forEach(function (it) {
+    addSig(it[0], [[584.1, it[1]], [588.2, it[1]]], it[0] === 'dc12Ok' ? '#38bdf8' : '#2dd4bf', R_380_12, 'JK7 ' + it[2], 'JK7_FAULT', 0.85, true);
+  });
+
+  // 17) 顶部 DC600V 补充线: -600 / KM2 汇流 / JK11·12 PE / JYJC AGND1 / JK3 / KA15~18 -111
+  addSig('dc600BusOk', [[416.2, 81.2], [454.0, 81.2]], '#38bdf8', R_600, '-600 母线', '-600', 1.45);
+  addSig('km2On', [[358.8, 113.1], [366.1, 113.1]], '#ef4444', R_600, '+600 KM2→母线', null, 1.25);
+  addSig('km2On', [[358.8, 120.3], [373.3, 120.3]], '#38bdf8', R_600, '-600 KM2→母线', null, 1.25);
+  addSig('l1InOk', [[321.9, 71.9], [336.9, 71.9]], '#38bdf8', R_12, 'JK11 PE', null, 0.9);
+  addSig('l2InOk', [[322.0, 128.0], [337.0, 128.0]], '#38bdf8', R_12, 'JK12 PE', null, 0.9);
+  addSig('main113Ok', [[421.7, 115.0], [429.6, 115.0]], '#a78bfa', R_JYJC, 'JYJC AGND1', null, 0.95);
+  addSig('a3', [[442.4, 142.7], [448.5, 142.7]], '#2dd4bf', R_12, 'JK3 A3', 'JK3_FAULT', 0.9);
+  addSig('dc12Ok', [[442.4, 149.2], [448.5, 149.2]], '#38bdf8', R_12, 'JK3 AGND', 'AGND', 0.9, true);
+  addSig('ctrl111Ok', [[238.3, 195.6], [238.3, 214.4]], '#38bdf8', ['overview', 'dc600', 'ac380'], 'KA15/25/18 -111', '-111', 0.9);
+
+  // 18) SA1 竖向连线与 4A (Q18/VD1/SB2) 供电请求回路
+  addSig('ctrl111Ok', [[478.8, 113.7], [478.8, 129.1]], '#38bdf8', R_CTRL, 'SA1 公共线', null, 1.0);
+  addSig('main113Ok', [[467.9, 148.2], [481.8, 148.2]], '#ef4444', R_CTRL, '+113→Q18', '+113', 1.1);
+  addSig('req41Ok', [[508.4, 148.2], [527.9, 148.2]], '#fb923c', R_CTRL, '+141→SB2', '+141', 1.15);
+  addSig('sb2Active', [[531.4, 148.2], [545.8, 148.2]], '#22c55e', R_CTRL, 'SB2→干线41', null, 1.2);
+  addSig('req41Ok', [[516.1, 148.2], [516.1, 160.6]], '#fb923c', R_CTRL, 'VD1→干线41', 'VD1_DIODE', 1.05);
+  addSig('km3AllowOk', [[540.2, 148.2], [540.2, 162.5]], '#22c55e', R_CTRL, '198→VD0→KM3', 'VD0_DIODE', 1.05);
+
+  // 19) Row E 左侧 JK13 / TLMK / FU10 / FU41 / FU9 回路
+  addSig('main113Ok', [[158.4, 644.3], [183.8, 644.3]], '#ef4444', R_LOAD, '+113→FU41', '+113', 1.3);
+  addSig('main113Ok', [[228.3, 632.0], [237.3, 632.0]], '#ef4444', R_LOAD, '+113→Q19', '+113', 1.3);
+  [624.5, 630.9, 637.6, 650.5].forEach(function (jy) {
+    addSig('bus110Ok', [[150.9, jy], [161.5, jy]], '#22c55e', R_LOAD, 'JK13 穿心母线', 'JK13_FAULT', 0.9);
+  });
+  addSig('ctrl111Ok', [[130.1, 650.5], [130.1, 670.9]], '#38bdf8', R_LOAD, '-111→JK13', '-111', 1.1);
+  addSig('ctrl111Ok', [[179.3, 650.1], [179.3, 674.7]], '#38bdf8', R_LOAD, '-111 汇流', '-111', 1.1);
+  [151.6, 154.6, 157.8, 160.9].forEach(function (tx) {
+    addSig('tlmkOk', [[tx, 655.7], [tx, 667.3]], '#2dd4bf', R_LOAD, 'JK13→TLMK', 'TLMK_FAULT', 0.85, true);
+  });
+  addSig('dc12Ok', [[134.7, 669.3], [145.5, 669.3]], '#f472b6', R_LOAD, 'TLMK +12V', '+12V', 0.9, true);
+  addSig('dc12Ok', [[134.7, 679.5], [145.5, 679.5]], '#a78bfa', R_LOAD, 'TLMK -12V', '-12V', 0.9, true);
+  addSig('a4', [[166.3, 669.4], [173.0, 669.4]], '#2dd4bf', R_LOAD, 'TLMK A4', 'TLMK_FAULT', 0.9);
+  addSig('dc12Ok', [[166.3, 679.4], [173.0, 679.4]], '#38bdf8', R_LOAD, 'TLMK AGND', 'AGND', 0.9, true);
+  addSig('fu10Ok', [[186.5, 618.9], [186.5, 635.7]], '#ef4444', R_LOAD, 'FU10→JK5', 'FU10_FUSE', 1.0);
+  addSig('fu10Ok', [[186.5, 641.1], [186.5, 650.4]], '#38bdf8', R_LOAD, 'JK5 -111', 'FU10_FUSE', 0.95);
+  addSig('fu41Ok', [[198.5, 644.3], [198.5, 658.4]], '#ef4444', R_LOAD, 'FU41→JK14', 'FU41_FUSE', 1.0);
+  addSig('fu41Ok', [[198.5, 664.0], [198.5, 667.2]], '#38bdf8', R_LOAD, 'JK14 PE', 'FU41_FUSE', 0.95);
+  addSig('fu9Ok', [[228.7, 624.2], [228.7, 661.1]], '#ef4444', R_LOAD, 'FU9→JK4', 'FU9_FUSE', 1.0);
+
+  // 20) 左侧蓄电池组 & 一位端/二位端母线
+  var R_BATT = ['overview', 'dc600', 'ac_neutral'];
+  [[[50.5, 327.7], [72.5, 327.7]], [[50.5, 327.7], [50.5, 374.8]], [[50.5, 374.9], [99.9, 374.9]],
+   [[55.7, 347.2], [72.5, 347.2]], [[55.7, 347.2], [55.7, 360.0]], [[55.7, 360.0], [99.9, 360.0]],
+   [[60.2, 367.1], [99.9, 367.1]], [[76.9, 338.1], [96.4, 338.1]], [[76.9, 342.4], [96.4, 342.4]], [[76.9, 346.6], [96.4, 346.6]]].forEach(function (pts) {
+    addSig('battOk', pts, '#ef4444', R_BATT, '蓄电池/DC110V母线', '+110', 1.0);
+  });
 
   // ==================== 图上可直接点击切换的旋转开关 (SA1 / SA2 / SA3 / SA4 + 精确原图触点黑点!) ====================
   var ROTARY_SWITCHES = [
     {
       id: 'SA1', sigKey: 'sa1_pos', regions: ['overview', 'dc110_ctrl'],
       positions: [
-        { val: 'auto', label: '自动 (45°L)', x: 499.1, y0: 94.0, y1: 133.0, w: 6.2 },
-        { val: 'stop1', label: '停止 (0°)', x: 506.3, y0: 94.0, y1: 133.0, w: 6.2 },
-        { val: 'test1', label: '试验I路 (45°R)', x: 513.4, y0: 94.0, y1: 133.0, w: 6.2 },
-        { val: 'stop2', label: '停止 (90°)', x: 520.8, y0: 94.0, y1: 133.0, w: 6.2 },
-        { val: 'test2', label: '试验II路 (135°)', x: 528.4, y0: 94.0, y1: 133.0, w: 6.2 }
+        { val: 'auto', label: '自动 (45°L)', x: 499.1, y0: 94.0, y1: 133.0, w: 6.2, dots: [[499.1, 105.9], [499.1, 113.5], [499.1, 129.2]] },
+        { val: 'stop1', label: '停止 (0°)', x: 506.3, y0: 94.0, y1: 133.0, w: 6.2, dots: [] },
+        { val: 'test1', label: '试验I路 (45°R)', x: 513.4, y0: 94.0, y1: 133.0, w: 6.2, dots: [[513.4, 97.9]] },
+        { val: 'stop2', label: '停止 (90°)', x: 520.8, y0: 94.0, y1: 133.0, w: 6.2, dots: [] },
+        { val: 'test2', label: '试验II路 (135°)', x: 528.4, y0: 94.0, y1: 133.0, w: 6.2, dots: [[527.9, 121.2]] }
+      ]
+    },
+    {
+      id: 'SA1_TABLE', actionId: 'sa1', sigKey: 'sa1_pos', regions: ['overview', 'dc110_ctrl', 'dc24', 'ac380'],
+      positions: [
+        { val: 'auto', label: '自动 (3-4, 5-6, 9-10)', x: 494.8, y0: 487.3, y1: 539.9, w: 7.6, dots: [[494.8, 511.8], [494.8, 519.8], [494.8, 535.9]] },
+        { val: 'stop1', label: '停止 (0°)', x: 502.6, y0: 487.3, y1: 539.9, w: 7.6, dots: [] },
+        { val: 'test1', label: '试验I路 (1-2)', x: 510.4, y0: 487.3, y1: 539.9, w: 7.6, dots: [[510.4, 503.8]] },
+        { val: 'stop2', label: '停止 (90°)', x: 518.2, y0: 487.3, y1: 539.9, w: 7.6, dots: [] },
+        { val: 'test2', label: '试验II路 (7-8)', x: 526.4, y0: 487.3, y1: 539.9, w: 8.2, dots: [[526.4, 527.9]] }
       ]
     },
     {
       id: 'SA2', sigKey: 'sa2_pos', regions: ['overview', 'dc110_ctrl', 'dc24'],
       positions: [
-        { val: 'test_heat', label: '试验暖 (-45°)', x: 694.9, y0: 72.0, y1: 119.0, w: 9.0 },
-        { val: 'stop', label: '停止 (0°)', x: 705.4, y0: 72.0, y1: 119.0, w: 9.0 },
-        { val: 'auto', label: '自动 (+45°)', x: 715.7, y0: 72.0, y1: 119.0, w: 9.0 },
-        { val: 'test_cool', label: '试验冷 (+90°)', x: 725.8, y0: 72.0, y1: 119.0, w: 9.0 }
+        { val: 'test_heat', label: '试验暖 (-45°)', x: 694.9, y0: 72.0, y1: 119.0, w: 9.0, dots: [[694.9, 96.4], [694.8, 108.5]] },
+        { val: 'stop', label: '停止 (0°)', x: 705.4, y0: 72.0, y1: 119.0, w: 9.0, dots: [] },
+        { val: 'auto', label: '自动 (+45°)', x: 715.7, y0: 72.0, y1: 119.0, w: 9.0, dots: [[715.7, 82.4], [716.0, 88.6]] },
+        { val: 'test_cool', label: '试验冷 (+90°)', x: 725.8, y0: 72.0, y1: 119.0, w: 9.0, dots: [[725.7, 75.1], [725.4, 102.7]] }
+      ]
+    },
+    {
+      id: 'SA2_TABLE', actionId: 'sa2', sigKey: 'sa2_pos', regions: ['overview', 'dc110_ctrl', 'dc24', 'ac380'],
+      positions: [
+        { val: 'test_heat', label: '试验暖 (7-8, 11-12)', x: 554.0, y0: 488.5, y1: 537.0, w: 8.5, dots: [[554.0, 520.9], [554.0, 533.8]] },
+        { val: 'stop', label: '停止 (0°)', x: 562.8, y0: 488.5, y1: 537.0, w: 8.5, dots: [] },
+        { val: 'auto', label: '自动 (3-4, 5-6)', x: 571.5, y0: 488.5, y1: 537.0, w: 8.5, dots: [[571.5, 508.1], [571.5, 514.5]] },
+        { val: 'test_cool', label: '试验冷 (1-2, 9-10)', x: 580.2, y0: 488.5, y1: 537.0, w: 8.5, dots: [[580.2, 501.6], [580.2, 527.4]] }
       ]
     },
     {
@@ -1296,7 +1487,7 @@
       ]
     },
     {
-      id: 'SA3_TABLE', actionId: 'sa3', sigKey: 'sa3_pos', regions: ['overview', 'dc110_ctrl', 'dc24'],
+      id: 'SA3_TABLE', actionId: 'sa3', sigKey: 'sa3_pos', regions: ['overview', 'dc110_ctrl', 'dc24', 'ac380'],
       positions: [
         { val: 'line1', label: '网线 I路 (1-2, 3-4)', x: 503.7, y0: 543.0, y1: 587.6, w: 10.6, dots: [[503.7, 559.5], [503.7, 567.5]] },
         { val: 'line2', label: '网线 II路 (5-6, 7-8)', x: 514.6, y0: 543.0, y1: 587.6, w: 10.6, dots: [[514.6, 575.5], [514.6, 583.5]] }
@@ -1311,7 +1502,7 @@
       ]
     },
     {
-      id: 'SA4_TABLE', actionId: 'sa4', sigKey: 'sa4_pos', regions: ['overview', 'dc110_ctrl', 'dc24'],
+      id: 'SA4_TABLE', actionId: 'sa4', sigKey: 'sa4_pos', regions: ['overview', 'dc110_ctrl', 'dc24', 'ac380'],
       positions: [
         { val: 'off', label: '停止 (0°)', x: 547.4, y0: 545.4, y1: 581.9, w: 10.6, dots: [] },
         { val: 'half', label: '半灯 (45°: 3-4, 5-6)', x: 558.2, y0: 545.4, y1: 581.9, w: 10.6, dots: [[558.2, 569.9], [558.2, 577.9]] },

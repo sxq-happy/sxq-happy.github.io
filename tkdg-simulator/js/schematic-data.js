@@ -229,6 +229,12 @@
     { id: '+131', label: '+131', name: '应急灯输出正线', type: 'live_dc', system: 'dc110', zone: '5E', from: 'Q31/KM7', to: '应急灯', upstream: 'Q31', desc: '断线导致应急灯在失主电时无法点亮。' },
     { id: '+143', label: '+143', name: '检修灯正线', type: 'live_dc', system: 'dc110', zone: '5E', from: 'Q43(3A)', to: '检修灯', upstream: 'Q43', desc: '断线导致柜内检修灯无电。' },
     { id: '+117A', label: '+117A', name: '列车侧灯电源正线', type: 'live_dc', system: 'dc110', zone: '7E', from: 'Q12(2A)', to: 'VD3→侧灯', upstream: 'Q12', desc: '断线导致列车侧灯电源中断。' },
+    { id: 'FU10_FUSE', label: 'FU10熔断', name: '蓄电池电压采样熔断器 FU10 (1A)', type: 'contactor_fault', system: 'dc110', zone: '2E', from: '+142', to: '+142A(JK5)', upstream: null, desc: 'FU10(1A) 熔断导致蓄电池电压传感器 JK5 采样失电，PLC1 A5 报警。' },
+    { id: 'FU41_FUSE', label: 'FU41熔断', name: 'DC110V正对地采样熔断器 FU41 (1A)', type: 'contactor_fault', system: 'dc110', zone: '2E', from: '+113', to: '+113D(JK14)', upstream: null, desc: 'FU41(1A) 熔断导致正对地传感器 JK14 采样失电，PLC2 A83 报警。' },
+    { id: 'FU9_FUSE', label: 'FU9熔断', name: 'DC110V母线电压采样熔断器 FU9 (1A)', type: 'contactor_fault', system: 'dc110', zone: '2E', from: '+113', to: '+113A(JK4)', upstream: null, desc: 'FU9(1A) 熔断导致母线电压传感器 JK4 采样失电，PLC2 A82 报警。' },
+    { id: 'R1_RES', label: 'R1自检电阻', name: 'DC600V绝缘自检限流电阻 R1', type: 'contactor_fault', system: 'dc600', zone: '3A', from: '+118(JK8)', to: '-111', upstream: null, desc: 'R1 自检限流电阻开路，按 SB1 绝缘自检按钮无法产生漏电流报警。' },
+    { id: 'VD1_DIODE', label: 'VD1二极管', name: '供电请求隔离二极管 VD1 (+141→SB2)', type: 'contactor_fault', system: 'dc110', zone: '4A', from: 'Q18(+141)', to: 'SB2/干线41', upstream: null, desc: 'VD1 隔离二极管开路，供电请求信号无法送至 SB2 及列车干线41。' },
+    { id: 'VD3_DIODE', label: 'VD3二极管', name: '列车侧灯电源隔离二极管 VD3 (Q12)', type: 'contactor_fault', system: 'dc110', zone: '7E', from: '+113', to: 'Q12(侧灯)', upstream: null, desc: 'VD3 隔离二极管开路，列车侧灯电源支路 Q12 无电。' },
 
     // ==================== 11. 15个霍尔电压/电流/漏电传感器与TLMK调理模块 (问题三) ====================
     { id: 'JK1_FAULT', label: 'JK1传感器', name: 'I路DC600V电压传感器 JK1 (A1)', type: 'sensor_fault', system: 'dc600', zone: '2A', from: '+613/-613', to: 'PLC1/PLC2 A1', upstream: null, desc: 'JK1电压霍尔传感器：可模拟本体故障/信号断线、接线虚接、±12V电源线不接或输出短路满量程误报，自动模式下将导致误判I路失压切II路及HL1红灯！' },
@@ -407,18 +413,18 @@
    * 旋转开关触点通断表 (按原图纸 4D-5D 表格)
    */
   var SA1_POSITIONS = [
-    { id: 'auto', label: '自动 (45°L)', contacts: { '3-4': true, '1-2': false, '7-8': false, '5-6': false, '9-10': false } },
+    { id: 'auto', label: '自动 (45°L)', contacts: { '3-4': true, '1-2': false, '7-8': false, '5-6': true, '9-10': true } },
     { id: 'stop1', label: '停止 (0°)', contacts: { '3-4': false, '1-2': false, '7-8': false, '5-6': false, '9-10': false } },
-    { id: 'test1', label: '试验I路 (45°R)', contacts: { '3-4': false, '1-2': true, '5-6': true, '7-8': false, '9-10': false } },
+    { id: 'test1', label: '试验I路 (45°R)', contacts: { '3-4': false, '1-2': true, '5-6': false, '7-8': false, '9-10': false } },
     { id: 'stop2', label: '停止 (90°)', contacts: { '3-4': false, '1-2': false, '7-8': false, '5-6': false, '9-10': false } },
-    { id: 'test2', label: '试验II路 (135°)', contacts: { '3-4': false, '1-2': false, '5-6': false, '7-8': true, '9-10': true } }
+    { id: 'test2', label: '试验II路 (135°)', contacts: { '3-4': false, '1-2': false, '5-6': false, '7-8': true, '9-10': false } }
   ];
 
   var SA2_POSITIONS = [
-    { id: 'test_heat', label: '试验暖 (-45°)', contacts: { '1-2': true, '5-6': false, '7-8': true, '9-10': false } },
-    { id: 'stop', label: '停止 (0°)', contacts: { '1-2': false, '5-6': false, '7-8': false, '9-10': false } },
-    { id: 'auto', label: '自动 (+45°)', contacts: { '1-2': false, '5-6': true, '7-8': false, '9-10': false } },
-    { id: 'test_cool', label: '试验冷 (+90°)', contacts: { '1-2': true, '5-6': false, '7-8': false, '9-10': true } }
+    { id: 'test_heat', label: '试验暖 (-45°)', contacts: { '1-2': false, '3-4': false, '5-6': false, '7-8': true, '9-10': false, '11-12': true } },
+    { id: 'stop', label: '停止 (0°)', contacts: { '1-2': false, '3-4': false, '5-6': false, '7-8': false, '9-10': false, '11-12': false } },
+    { id: 'auto', label: '自动 (+45°)', contacts: { '1-2': false, '3-4': true, '5-6': true, '7-8': false, '9-10': false, '11-12': false } },
+    { id: 'test_cool', label: '试验冷 (+90°)', contacts: { '1-2': true, '3-4': false, '5-6': false, '7-8': false, '9-10': true, '11-12': false } }
   ];
 
   var SA3_POSITIONS = [

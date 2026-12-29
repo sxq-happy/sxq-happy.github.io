@@ -960,13 +960,18 @@ body {
   r: 4.6;
   stroke-width: 1.6;
 }
+.cad-contact-node:hover rect {
+  stroke: #7dd3fc !important;
+  stroke-width: 1.45 !important;
+  fill: rgba(56, 189, 248, 0.34) !important;
+}
 .cad-ctrl-node {
   cursor: pointer;
 }
 .cad-ctrl-node:hover rect {
-  fill: rgba(56, 189, 248, 0.22);
-  stroke: #38bdf8;
-  stroke-width: 0.9;
+  fill: rgba(56, 189, 248, 0.32) !important;
+  stroke: #7dd3fc !important;
+  stroke-width: 1.35 !important;
 }
 .cad-light-paper {
   filter: brightness(0.08);

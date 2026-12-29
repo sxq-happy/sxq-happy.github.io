@@ -32,7 +32,8 @@
     '+108': 1, '+130': 1, '+131': 1, '+132': 1, '+135': 1, '+136': 1,
     '+140': 1, '-140': 1, '+143': 1, '+189': 1, '-189': 1,
     '+122': 1, '+129': 1, '+117A': 1,
-    FU15_FUSE: 1, FU24_FUSE: 1, FU12_FUSE: 1, BK_Q19_TRIP: 1
+    FU15_FUSE: 1, FU24_FUSE: 1, FU12_FUSE: 1, BK_Q19_TRIP: 1,
+    FU9_FUSE: 1, FU10_FUSE: 1, FU41_FUSE: 1, VD3_DIODE: 1
   };
   var HVAC_UNIT2_CYCLE_WIRES = {
     HVAC_LP3_LEAK: 1, HVAC_HP3_DIRTY: 1, HVAC_FILTER3_CLOG: 1,
@@ -836,7 +837,11 @@
       if (ctrlEl) {
         var act = ctrlEl.dataset.ctrlAction;
         if (act === 'sb1:toggle') state.controls.sb1 = !state.controls.sb1;
+        else if (act === 'sb2:toggle') state.controls.sb2 = !state.controls.sb2;
         else if (act === 'sb3:toggle') state.controls.sb3 = !state.controls.sb3;
+        else if (act === 'sb5:toggle') state.controls.sb5 = !state.controls.sb5;
+        else if (act === 'sa1:toggle_auto') { state.controls.sa1 = state.controls.sa1 === 'auto' ? 'stop1' : 'auto'; currentPreset = 'normal'; }
+        else if (act === 'sa2:toggle_auto') { state.controls.sa2 = state.controls.sa2 === 'auto' ? 'stop' : 'auto'; currentPreset = 'normal'; }
         else if (act.indexOf('sa1:') === 0) { state.controls.sa1 = act.slice(4); currentPreset = 'normal'; }
         else if (act.indexOf('sa2:') === 0) { state.controls.sa2 = act.slice(4); currentPreset = 'normal'; }
         else if (act.indexOf('sa3:') === 0) { state.controls.sa3 = act.slice(4); currentPreset = 'normal'; }

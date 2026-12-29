@@ -1230,14 +1230,14 @@
         var ctFault = !_blindMode && ctSt.fault && ctSt.fault !== 'normal';
         var ctCol = ctFault
           ? (ctSt.fault === 'high_r' ? '#f59e0b' : (ctSt.fault === 'short' ? '#f472b6' : '#ef4444'))
-          : (light ? 'rgba(14,165,233,0.18)' : 'rgba(56,189,248,0.16)');
+          : (light ? 'rgba(2,132,199,0.85)' : 'rgba(56,189,248,0.80)');
         var ctFill = ctFault
-          ? (ctSt.fault === 'high_r' ? 'rgba(245,158,11,0.28)' : (ctSt.fault === 'short' ? 'rgba(244,114,182,0.28)' : 'rgba(239,68,68,0.28)'))
-          : 'transparent';
+          ? (ctSt.fault === 'high_r' ? 'rgba(245,158,11,0.36)' : (ctSt.fault === 'short' ? 'rgba(244,114,182,0.36)' : 'rgba(239,68,68,0.36)'))
+          : (light ? 'rgba(14,165,233,0.14)' : 'rgba(56,189,248,0.14)');
         var ctTip = (c.label || c.wireId) + (ctFault ? ' [' + (ctSt.voltageLabel || ctSt.fault) + ']' : ' [正常]') + ' — 点击设定触头故障(断路/虚接/短路粘连)';
-        s += '<g class="wire-group cad-load-node" data-wire-id="' + esc(c.wireId) + '">'
+        s += '<g class="wire-group cad-load-node cad-contact-node" data-wire-id="' + esc(c.wireId) + '">'
           + '<title>' + esc(ctTip) + '</title>'
-          + '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="0.9" fill="' + ctFill + '" stroke="' + ctCol + '" stroke-width="' + (ctFault ? '1.15' : '0.45') + '"' + (ctFault ? ' class="wire-danger-pulse"' : '') + '/>'
+          + '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="0.9" fill="' + ctFill + '" stroke="' + ctCol + '" stroke-width="' + (ctFault ? '1.35' : '0.88') + '"' + (ctFault ? ' class="wire-danger-pulse"' : '') + '/>'
           + (ctFault ? '<circle cx="' + (c.x + c.w) + '" cy="' + c.y + '" r="1.4" fill="' + ctCol + '"/>' : '')
           + '</g>';
         return;
@@ -1245,10 +1245,10 @@
       if (c.kind === 'sensor') {
         var sOn = c.sig ? sigs[c.sig] : sigs.dc12Ok;
         var sBad = !_blindMode && (sOn === 'fault' || !sigs.dc12Ok || (c.wireId && result.wireStatus && result.wireStatus[c.wireId] && result.wireStatus[c.wireId].fault !== 'normal'));
-        var sCol = sBad ? '#ef4444' : (sOn ? '#22c55e' : '#64748b');
-        var sFill = sBad ? 'rgba(239,68,68,0.18)' : (sOn ? 'rgba(34,197,94,0.10)' : 'none');
+        var sCol = sBad ? '#ef4444' : (sOn ? '#22c55e' : '#94a3b8');
+        var sFill = sBad ? 'rgba(239,68,68,0.22)' : (sOn ? 'rgba(34,197,94,0.13)' : 'rgba(148,163,184,0.08)');
         var sTip = (sMeta[c.id] || c.label || c.id) + (c.wireId ? ' — 点击设定故障' : '');
-        var sRect = '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="1.6" fill="' + sFill + '" stroke="' + sCol + '" stroke-width="' + (sBad ? '1.1' : '0.8') + '" opacity="' + (sOn || sBad ? '0.92' : '0.5') + '"/>';
+        var sRect = '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="1.6" fill="' + sFill + '" stroke="' + sCol + '" stroke-width="' + (sBad ? '1.2' : '0.9') + '" opacity="' + (sOn || sBad ? '0.95' : '0.68') + '"/>';
         s += c.wireId
           ? '<g class="wire-group cad-load-node" data-wire-id="' + esc(c.wireId) + '"><title>' + esc(sTip) + '</title>' + sRect + '</g>'
           : '<g class="cad-load-node"><title>' + esc(sTip) + '</title>' + sRect + '</g>';
@@ -1258,10 +1258,10 @@
         var coVal = c.sig ? sigs[c.sig] : false;
         var coOn = coVal === true;
         var coBad = !_blindMode && coVal === 'fault';
-        var coCol = coBad ? '#ef4444' : (coOn ? (c.warm ? '#fb923c' : '#22c55e') : '#64748b');
-        var coFill = coBad ? 'rgba(239,68,68,0.28)' : (coOn ? (c.warm ? 'rgba(251,146,60,0.32)' : 'rgba(34,197,94,0.28)') : 'none');
+        var coCol = coBad ? '#ef4444' : (coOn ? (c.warm ? '#fb923c' : '#22c55e') : '#94a3b8');
+        var coFill = coBad ? 'rgba(239,68,68,0.32)' : (coOn ? (c.warm ? 'rgba(251,146,60,0.36)' : 'rgba(34,197,94,0.32)') : 'rgba(148,163,184,0.08)');
         var coTip = (c.label || c.id) + ' [' + (coBad ? '动作/报警!' : (coOn ? '吸合/励磁' : '释放')) + ']' + (c.wireId ? ' — 点击设定故障' : '');
-        var coRect = '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="1.0" fill="' + coFill + '" stroke="' + coCol + '" stroke-width="' + (coOn || coBad ? '1.0' : '0.6') + '" opacity="' + (coOn || coBad ? '0.98' : '0.45') + '"/>';
+        var coRect = '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="1.0" fill="' + coFill + '" stroke="' + coCol + '" stroke-width="' + (coOn || coBad ? '1.1' : '0.78') + '" opacity="' + (coOn || coBad ? '0.98' : '0.66') + '"/>';
         s += c.wireId
           ? '<g class="wire-group cad-load-node" data-wire-id="' + esc(c.wireId) + '"><title>' + esc(coTip) + '</title>' + coRect + '</g>'
           : '<g><title>' + esc(coTip) + '</title>' + coRect + '</g>';
@@ -1280,21 +1280,21 @@
         return;
       }
       if (c.kind === 'hmi') {
-        var hAlive = !!sigs.plcAlive;
+        var hAlive = c.sig ? !!sigs[c.sig] : !!sigs.plcAlive;
         var hCol = hAlive ? '#38bdf8' : '#ef4444';
-        var hFill = hAlive ? 'rgba(56,189,248,0.08)' : 'rgba(239,68,68,0.16)';
+        var hFill = hAlive ? 'rgba(56,189,248,0.12)' : 'rgba(239,68,68,0.20)';
         s += '<g class="cad-load-node"><title>' + esc((c.label || c.id) + (hAlive ? ' [在线运行]' : ' [失电离线!]')) + '</title>'
-          + '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="2.0" fill="' + hFill + '" stroke="' + hCol + '" stroke-width="' + (hAlive ? '0.9' : '1.15') + '"/>'
+          + '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="2.0" fill="' + hFill + '" stroke="' + hCol + '" stroke-width="' + (hAlive ? '1.0' : '1.25') + '"/>'
           + '</g>';
         return;
       }
       if (c.kind === 'pushbtn') {
         var pbOn = c.sig ? !!sigs[c.sig] : false;
-        var pbCol = pbOn ? (c.danger ? '#ef4444' : '#f59e0b') : '#38bdf8';
-        var pbFill = pbOn ? (c.danger ? 'rgba(239,68,68,0.28)' : 'rgba(245,158,11,0.26)') : 'transparent';
+        var pbCol = pbOn ? (c.danger ? '#ef4444' : '#f59e0b') : (c.danger ? '#f87171' : '#38bdf8');
+        var pbFill = pbOn ? (c.danger ? 'rgba(239,68,68,0.36)' : 'rgba(245,158,11,0.32)') : (c.danger ? 'rgba(239,68,68,0.15)' : 'rgba(56,189,248,0.15)');
         s += '<g class="cad-ctrl-node" data-ctrl-action="' + esc(c.action) + '">'
           + '<title>' + esc((c.label || c.id) + (pbOn ? ' [当前: 按下/动作]' : ' [当前: 释放]') + ' — 点击直接切换') + '</title>'
-          + '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="1.5" fill="' + pbFill + '" stroke="' + pbCol + '" stroke-width="' + (pbOn ? '1.2' : '0.75') + '"/>'
+          + '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="1.5" fill="' + pbFill + '" stroke="' + pbCol + '" stroke-width="' + (pbOn ? '1.4' : '1.0') + '"/>'
           + '</g>';
         return;
       }
@@ -1311,7 +1311,7 @@
         var fCol = fBad ? '#ef4444' : '#38bdf8';
         s += '<g class="wire-group cad-breaker-node" data-wire-id="' + esc(c.wireId) + '">'
           + '<title>' + esc(c.label + ' — 点击设定开路/熔断故障') + '</title>'
-          + '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="1.5" fill="' + (fBad ? 'rgba(239,68,68,0.24)' : 'transparent') + '" stroke="' + fCol + '" stroke-width="' + (fBad ? '1.2' : '0.75') + '"/>'
+          + '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="1.5" fill="' + (fBad ? 'rgba(239,68,68,0.32)' : 'rgba(56,189,248,0.14)') + '" stroke="' + fCol + '" stroke-width="' + (fBad ? '1.35' : '0.95') + '"/>'
           + (fBad ? '<text x="' + (c.x + c.w / 2) + '" y="' + (c.y - 1.5) + '" text-anchor="middle" fill="#fca5a5" font-size="4.8" font-weight="700">断!</text>' : '')
           + '</g>';
         return;
@@ -1325,10 +1325,10 @@
         if (c.wireId && !_blindMode && result.wireStatus && result.wireStatus[c.wireId]) {
           lFault = result.wireStatus[c.wireId].fault !== 'normal';
         }
-        var lCol = lFault ? '#ef4444' : (lActive ? (c.warm ? '#fb923c' : '#22c55e') : '#64748b');
-        var lFillOp = lFault ? '0.18' : (lActive ? (c.warm ? '0.14' : '0.11') : '0');
-        var lStrokeW = lFault ? '1.2' : (lActive ? (c.warm ? '1.0' : '0.95') : '0.7');
-        var lOp = (lActive || lFault) ? '0.95' : '0.50';
+        var lCol = lFault ? '#ef4444' : (lActive ? (c.warm ? '#fb923c' : '#22c55e') : '#94a3b8');
+        var lFillOp = lFault ? '0.24' : (lActive ? (c.warm ? '0.18' : '0.14') : '0.06');
+        var lStrokeW = lFault ? '1.3' : (lActive ? (c.warm ? '1.1' : '1.0') : '0.82');
+        var lOp = (lActive || lFault) ? '0.96' : '0.68';
         var lStatusTxt = lFault ? '故障!' : (lActive ? (c.onText || '运行中/供电正常') : (c.offText || '失电/停机'));
         var shape = (typeof c.r === 'number')
           ? '<circle cx="' + c.x + '" cy="' + c.y + '" r="' + c.r + '" fill="' + (lActive || lFault ? lCol : 'none') + '" fill-opacity="' + lFillOp + '" stroke="' + lCol + '" stroke-width="' + lStrokeW + '" opacity="' + lOp + '"/>'
