@@ -41,8 +41,8 @@
       highlights: []
     },
     dc110_ctrl: {
-      title: 'DC110V 控制、SA1/SA2 切换、互锁与 HL1–HL6 (原图 3A–6D)',
-      vb: '452 44 420 510',
+      title: 'DC110V 控制、SA1/SA2 切换、KA3/KA4、工况图与 HL1–HL6 (原图 3A–6D)',
+      vb: '452 44 430 505',
       highlights: []
     },
     dc110_load: {
@@ -56,8 +56,8 @@
       highlights: []
     },
     dc24: {
-      title: 'DC24V 电源模块(DY1) 与 PLC1 / PLC2 逻辑控制 (原图 3B–8D)',
-      vb: '340 120 795 440',
+      title: 'DC24V 电源(DY1)、PLC1 / PLC2、接触器梯形图与触摸屏 (原图 3B–8D)',
+      vb: '340 44 810 540',
       highlights: []
     },
     dc12: {
@@ -442,12 +442,12 @@
     { id: 'PLC2', x: 396.0, y: 337.0, w: 59.0, h: 172.0, kind: 'plc2', regions: ['overview', 'dc24'] },
 
     // 发光柜面指示灯 HL1~HL6 (精确圆心，透光光环不遮字)
-    { id: 'HL1', x: 726.3, y: 520.2, kind: 'lamp', regions: ['overview', 'dc110_ctrl'] },
-    { id: 'HL2', x: 748.8, y: 520.2, kind: 'lamp', regions: ['overview', 'dc110_ctrl'] },
-    { id: 'HL3', x: 769.6, y: 520.2, kind: 'lamp', regions: ['overview', 'dc110_ctrl'] },
-    { id: 'HL4', x: 787.0, y: 520.2, kind: 'lamp', regions: ['overview', 'dc110_ctrl'] },
-    { id: 'HL5', x: 803.6, y: 520.2, kind: 'lamp', regions: ['overview', 'dc110_ctrl'] },
-    { id: 'HL6', x: 818.8, y: 520.2, kind: 'lamp', regions: ['overview', 'dc110_ctrl'] },
+    { id: 'HL1', x: 729.0, y: 520.2, kind: 'lamp', regions: ['overview', 'dc110_ctrl'] },
+    { id: 'HL2', x: 751.2, y: 520.2, kind: 'lamp', regions: ['overview', 'dc110_ctrl'] },
+    { id: 'HL3', x: 771.8, y: 520.2, kind: 'lamp', regions: ['overview', 'dc110_ctrl'] },
+    { id: 'HL4', x: 789.4, y: 520.2, kind: 'lamp', regions: ['overview', 'dc110_ctrl'] },
+    { id: 'HL5', x: 806.0, y: 520.2, kind: 'lamp', regions: ['overview', 'dc110_ctrl'] },
+    { id: 'HL6', x: 821.2, y: 520.2, kind: 'lamp', regions: ['overview', 'dc110_ctrl'] },
 
     // === AC220V 左侧 6 大负载箱 (实时发光 + 可点击设故障) ===
     { id: 'INV1_BOX', label: '1~ 单相逆变器', x: 138, y: 400, w: 36, h: 25, kind: 'load_box', auxKey: 'inv1', wireId: '+140', regions: ['overview', 'ac_neutral'] },
@@ -489,7 +489,73 @@
     { id: 'LOAD_EMERG_LIGHT', label: '应急灯', x: 646.5, y: 709.5, w: 6.0, h: 21.0, kind: 'load_box', auxKey: 'emergReady', wireId: '+131', warm: true, regions: ['overview', 'dc110_load'] },
     { id: 'LOAD_MAINT_LIGHT', label: '检修灯', x: 679.0, y: 668.6, r: 2.6, kind: 'load_box', auxKey: 'maintLight', wireId: '+143', warm: true, regions: ['overview', 'dc110_load'] },
     { id: 'LOAD_FHQ', label: 'FHQ 铁科院防滑器', x: 735.5, y: 658.1, w: 15.6, h: 11.0, kind: 'load_box', auxKey: 'fhq', wireId: '+115', regions: ['overview', 'dc110_load'] },
-    { id: 'LOAD_SIDE_LIGHT', label: '侧灯插座', x: 906.5, y: 706.5, w: 16.0, h: 11.0, kind: 'load_box', auxKey: 'sideLight', wireId: '+117A', warm: true, regions: ['overview', 'dc110_load'] }
+    { id: 'LOAD_SIDE_LIGHT', label: '侧灯插座', x: 906.5, y: 706.5, w: 16.0, h: 11.0, kind: 'load_box', auxKey: 'sideLight', wireId: '+117A', warm: true, regions: ['overview', 'dc110_load'] },
+
+    // ==================== 15 个霍尔电压/电流传感器与调理模块 (实时显示±12V与读数) ====================
+    { id: 'JK1', x: 275.1, y: 47.8, w: 9.7, h: 7.0, kind: 'sensor', sig: 'l1SenseOk', wireId: 'FU5_FUSE', regions: ['overview', 'dc600', 'dc12'] },
+    { id: 'JK2', x: 275.1, y: 88.2, w: 9.7, h: 6.9, kind: 'sensor', sig: 'l2SenseOk', wireId: 'FU6_FUSE', regions: ['overview', 'dc600', 'dc12'] },
+    { id: 'JK11', x: 313.6, y: 48.0, w: 9.6, h: 7.0, kind: 'sensor', sig: 'l1InOk', regions: ['overview', 'dc600', 'dc12'] },
+    { id: 'JK12', x: 313.6, y: 88.4, w: 9.6, h: 7.0, kind: 'sensor', sig: 'l2InOk', regions: ['overview', 'dc600', 'dc12'] },
+    { id: 'JK8', x: 403.7, y: 60.9, w: 12.4, h: 26.4, kind: 'sensor', sig: 'dc600BusOk', regions: ['overview', 'dc600', 'dc12'] },
+    { id: 'JK3', x: 434.5, y: 139.1, w: 7.9, h: 21.1, kind: 'sensor', sig: 'dc600BusOk', regions: ['overview', 'dc600', 'dc12'] },
+    { id: 'JK6', x: 528.0, y: 196.7, w: 7.0, h: 36.0, kind: 'sensor', sig: 'a6', regions: ['overview', 'ac380', 'dc12'] },
+    { id: 'JK7', x: 575.9, y: 336.9, w: 8.1, h: 36.0, kind: 'sensor', sig: 'a9', regions: ['overview', 'ac380', 'dc12'] },
+    { id: 'JK9', x: 276.0, y: 196.1, w: 9.7, h: 13.4, kind: 'sensor', sig: 'a13', wireId: 'FU20_FUSE', regions: ['overview', 'dc600', 'ac380', 'dc12'] },
+    { id: 'JK10', x: 270.6, y: 229.0, w: 9.7, h: 13.3, kind: 'sensor', sig: 'a15', wireId: 'FU22_FUSE', regions: ['overview', 'dc600', 'ac380', 'dc12'] },
+    { id: 'JK13', x: 150.9, y: 606.6, w: 10.6, h: 49.1, kind: 'sensor', sig: 'bus110Ok', regions: ['overview', 'dc110_load', 'dc12'] },
+    { id: 'TLMK', x: 144.8, y: 667.4, w: 22.2, h: 14.0, kind: 'sensor', sig: 'dc12Ok', regions: ['overview', 'dc110_load', 'dc12'] },
+    { id: 'JK5', x: 181.7, y: 635.7, w: 9.5, h: 5.5, kind: 'sensor', sig: 'bus110Ok', regions: ['overview', 'dc110_load', 'dc12'] },
+    { id: 'JK14', x: 193.2, y: 658.5, w: 9.9, h: 5.5, kind: 'sensor', sig: 'bus110Ok', regions: ['overview', 'dc110_load', 'dc12'] },
+    { id: 'JK4', x: 223.7, y: 661.2, w: 9.5, h: 5.3, kind: 'sensor', sig: 'bus110Ok', regions: ['overview', 'dc110_load', 'dc12'] },
+
+    // ==================== 9 个右上角压力/过热保护开关与温度传感器 ST (7A-8A) ====================
+    { id: 'FT14', label: 'FT14 预热1-2超温保护', x: 877, y: 60, w: 19, h: 16, kind: 'prot_sw', sig: 'ft14_ok', regions: ['overview', 'dc24'] },
+    { id: 'FT13', label: 'FT13 预热1-1超温保护', x: 897, y: 60, w: 19, h: 16, kind: 'prot_sw', sig: 'ft13_ok', wireId: 'HVAC_FT13_OT', regions: ['overview', 'dc24'] },
+    { id: 'FP12', label: 'FP12 压机1-2高低压开关', x: 919, y: 60, w: 19, h: 16, kind: 'prot_sw', sig: 'fp12_ok', wireId: 'HVAC_LP2_LEAK', regions: ['overview', 'dc24'] },
+    { id: 'FP11', label: 'FP11 压机1-1高低压开关', x: 941, y: 60, w: 19, h: 16, kind: 'prot_sw', sig: 'fp11_ok', wireId: 'HVAC_HP1_DIRTY', regions: ['overview', 'dc24'] },
+    { id: 'ST', label: 'ST 车内温度传感器 PT100', x: 968, y: 70, w: 24, h: 22, kind: 'prot_sw', sig: 'pt100Ok', wireId: 'PT100_WA', regions: ['overview', 'dc24'] },
+    { id: 'FT24', label: 'FT24 预热2-2超温保护', x: 1033, y: 66, w: 19, h: 17, kind: 'prot_sw', sig: 'ft24_ok', regions: ['overview', 'dc24'] },
+    { id: 'FT23', label: 'FT23 预热2-1超温保护', x: 1054, y: 66, w: 19, h: 17, kind: 'prot_sw', sig: 'ft23_ok', wireId: 'HVAC_FT23_OT', regions: ['overview', 'dc24'] },
+    { id: 'FP22', label: 'FP22 压机2-2高低压开关', x: 1075, y: 66, w: 19, h: 17, kind: 'prot_sw', sig: 'fp22_ok', wireId: 'HVAC_LP4_LEAK', regions: ['overview', 'dc24'] },
+    { id: 'FP21', label: 'FP21 压机2-1高低压开关', x: 1097, y: 66, w: 19, h: 17, kind: 'prot_sw', sig: 'fp21_ok', wireId: 'HVAC_HP3_DIRTY', regions: ['overview', 'dc24'] },
+
+    // ==================== 2 个图上可直接点击按钮 SB1 / SB3 ====================
+    { id: 'SB1', label: 'SB1 绝缘自检按钮', x: 378, y: 56, w: 12, h: 11, kind: 'pushbtn', sig: 'insulTest', action: 'sb1:toggle', regions: ['overview', 'dc600'] },
+    { id: 'SB3', label: 'SB3 紧急断电按钮', x: 632, y: 205, w: 22, h: 16, kind: 'pushbtn', sig: 'sb3Tripped', action: 'sb3:toggle', danger: true, regions: ['overview', 'dc110_ctrl', 'dc24'] },
+
+    // ==================== 25 个实时励磁继电器/接触器线圈 ====================
+    { id: 'COIL_KA10', label: 'KA10 I路驱动继电器', x: 586.4, y: 94.8, w: 3.9, h: 6.1, kind: 'coil', sig: 'ka10On', wireId: '+191', regions: ['overview', 'dc110_ctrl'] },
+    { id: 'COIL_KA20', label: 'KA20 II路驱动继电器', x: 586.4, y: 118.0, w: 3.9, h: 6.2, kind: 'coil', sig: 'ka20On', wireId: '+192', regions: ['overview', 'dc110_ctrl'] },
+    { id: 'COIL_KM3', label: 'KM3 供电允许接触器', x: 586.8, y: 145.4, w: 3.5, h: 5.6, kind: 'coil', sig: 'km3On', wireId: '198A', regions: ['overview', 'dc110_ctrl'] },
+    { id: 'COIL_KM1', label: 'KM1 线圈 (I路主接触器)', x: 699.3, y: 229.7, w: 4.0, h: 6.1, kind: 'coil', sig: 'km1On', wireId: '+151', regions: ['overview', 'dc110_ctrl', 'dc24'] },
+    { id: 'COIL_KM2', label: 'KM2 线圈 (II路主接触器)', x: 699.3, y: 246.5, w: 4.0, h: 6.1, kind: 'coil', sig: 'km2On', wireId: '+152', regions: ['overview', 'dc110_ctrl', 'dc24'] },
+    { id: 'COIL_KA3', label: 'KA3 试验暖继电器', x: 760.0, y: 93.4, w: 9.4, h: 5.1, kind: 'coil', sig: 'ka3On', warm: true, regions: ['overview', 'dc110_ctrl', 'dc24'] },
+    { id: 'COIL_KA4', label: 'KA4 试验冷继电器', x: 760.0, y: 100.0, w: 9.4, h: 5.1, kind: 'coil', sig: 'ka4On', regions: ['overview', 'dc110_ctrl', 'dc24'] },
+    { id: 'COIL_KM8', label: 'KM8 客室电热I接触器', x: 1094.8, y: 289.5, w: 2.8, h: 4.5, kind: 'coil', sig: 'km8', warm: true, wireId: 'DR15_OPEN', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM9', label: 'KM9 客室电热II接触器', x: 1094.8, y: 296.6, w: 2.8, h: 4.6, kind: 'coil', sig: 'km9', warm: true, wireId: 'DR16_OPEN', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KA9', label: 'KA9 电热II辅助', x: 1096.3, y: 309.5, w: 2.8, h: 4.5, kind: 'coil', sig: 'km9', warm: true, regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM24', label: 'KM24 冷凝风机24', x: 1096.3, y: 318.2, w: 2.8, h: 4.2, kind: 'coil', sig: 'km24', wireId: 'FR24_NC', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM22', label: 'KM22 强风2', x: 1096.3, y: 325.6, w: 2.8, h: 4.3, kind: 'coil', sig: 'km22', wireId: 'FR22_NC', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM21', label: 'KM21 弱风2', x: 1096.3, y: 333.3, w: 2.8, h: 4.3, kind: 'coil', sig: 'km21', wireId: 'FR21_NC', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM27', label: 'KM27 制冷2-2', x: 1096.3, y: 340.6, w: 2.8, h: 4.3, kind: 'coil', sig: 'km27', wireId: 'U27', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM26', label: 'KM26 制冷2-1', x: 1096.3, y: 347.6, w: 2.8, h: 4.3, kind: 'coil', sig: 'km26', wireId: 'U26', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM29', label: 'KM29 制暖2-2', x: 1096.3, y: 361.7, w: 2.8, h: 4.3, kind: 'coil', sig: 'km29', warm: true, wireId: 'U29', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM28', label: 'KM28 制暖2-1', x: 1096.3, y: 369.3, w: 2.8, h: 4.2, kind: 'coil', sig: 'km28', warm: true, wireId: 'U28', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KA8', label: 'KA8 电热I辅助', x: 1096.3, y: 376.5, w: 2.8, h: 4.2, kind: 'coil', sig: 'km8', warm: true, regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM14', label: 'KM14 冷凝风机14', x: 1096.3, y: 383.9, w: 2.8, h: 4.3, kind: 'coil', sig: 'km14', wireId: 'FR14_NC', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM12', label: 'KM12 强风1', x: 1096.3, y: 391.5, w: 2.8, h: 4.2, kind: 'coil', sig: 'km12', wireId: 'FR12_NC', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM11', label: 'KM11 弱风1', x: 1096.3, y: 406.3, w: 2.8, h: 4.3, kind: 'coil', sig: 'km11', wireId: 'FR11_NC', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM17', label: 'KM17 制冷1-2', x: 1096.3, y: 413.2, w: 2.8, h: 4.3, kind: 'coil', sig: 'km17', wireId: 'U17', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM16', label: 'KM16 制冷1-1', x: 1096.3, y: 420.4, w: 2.8, h: 4.2, kind: 'coil', sig: 'km16', wireId: 'U16', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM19', label: 'KM19 制暖1-2', x: 1096.3, y: 427.8, w: 2.8, h: 4.3, kind: 'coil', sig: 'km19', warm: true, wireId: 'U19', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM18', label: 'KM18 制暖1-1', x: 1096.3, y: 435.0, w: 2.8, h: 4.2, kind: 'coil', sig: 'km18', warm: true, wireId: 'U18', regions: ['overview', 'dc24'] },
+
+    // ==================== 6 个 HMI 触摸屏 / 网关 / 适配器 ====================
+    { id: 'SPT', label: 'SPT 触摸屏1', x: 1079.1, y: 460.3, w: 54.9, h: 24.9, kind: 'hmi', regions: ['overview', 'dc24'] },
+    { id: 'XTOPMQ', label: 'XTOPMQ 触摸屏2', x: 1067.3, y: 509.8, w: 63.9, h: 29.2, kind: 'hmi', regions: ['overview', 'dc24'] },
+    { id: 'WG1', label: 'WG1 网关', x: 920.0, y: 561.1, w: 14.8, h: 12.8, kind: 'hmi', regions: ['overview', 'dc24'] },
+    { id: 'SPQ1', label: '适配器 SPQ (PLC1)', x: 970.2, y: 560.9, w: 23.8, h: 13.1, kind: 'hmi', regions: ['overview', 'dc24'] },
+    { id: 'SPQ2', label: '适配器 SPQ (PLC2)', x: 408.8, y: 521.9, w: 28.8, h: 15.9, kind: 'hmi', regions: ['overview', 'dc24'] }
   ];
 
   // 可点击万用表蓝点测点 (精确对齐原版 CAD 关键端子)
@@ -529,10 +595,197 @@
     { id: 'PE', x: 48, y: 745, label: 'PE', regions: ['overview', 'dc110_load'] }
   ];
 
+  // ==================== 全图动态信号连线 (驱动自 result.cadSignals，让整张图纸每一根线都活起来!) ====================
+  var SIGNAL_WIRES = [];
+  function addSig(sig, pts, color, regions, label, wireId, width, noAnim) {
+    SIGNAL_WIRES.push({ sig: sig, pts: pts, color: color, regions: regions, label: label, wireId: wireId, width: width || 1.0, noAnim: !!noAnim });
+  }
+  var R_CTRL = ['overview', 'dc110_ctrl'];
+  var R_PLC = ['overview', 'dc24'];
+  var R_C_P = ['overview', 'dc110_ctrl', 'dc24'];
+  var R_600 = ['overview', 'dc600'];
+  var R_12 = ['overview', 'dc600', 'dc12'];
+
+  // 1) 顶部传感器 JK1/2/11/12 + JYJC + JK8/SB1/R1 绝缘自检完整回路
+  addSig('l1SenseOk', [[276.5, 54.8], [276.5, 73.9]], '#ef4444', R_12, '+613 (JK1正)', 'FU5_FUSE', 1.0);
+  addSig('l1SenseOk', [[283.5, 54.8], [283.5, 81.1]], '#38bdf8', R_12, '-613 (JK1负)', null, 1.0);
+  addSig('l2SenseOk', [[276.5, 95.2], [276.5, 112.8]], '#ef4444', R_12, '+623 (JK2正)', 'FU6_FUSE', 1.0);
+  addSig('l2SenseOk', [[283.5, 95.2], [283.5, 120.2]], '#38bdf8', R_12, '-623 (JK2负)', null, 1.0);
+  addSig('l1InOk', [[315.0, 55.0], [315.0, 74.2]], '#ef4444', R_12, '+614 (JK11正)', null, 1.0);
+  addSig('l1InOk', [[321.9, 55.0], [321.9, 71.8]], '#38bdf8', R_12, '-614 (JK11负)', null, 1.0);
+  addSig('l2InOk', [[315.0, 95.4], [315.0, 113.0]], '#ef4444', R_12, '+624 (JK12正)', null, 1.0);
+  addSig('l2InOk', [[321.9, 95.4], [321.9, 111.5]], '#38bdf8', R_12, '-624 (JK12负)', null, 1.0);
+  addSig('dc600BusOk', [[366.2, 74.0], [366.2, 113.0]], '#ef4444', R_600, '+600 KM1/KM2汇流', null, 1.15);
+  addSig('dc600BusOk', [[373.4, 81.2], [373.4, 120.2]], '#38bdf8', R_600, '-600 KM1/KM2汇流', null, 1.15);
+  addSig('insulTest', [[369.6, 53.1], [369.6, 66.1]], '#f59e0b', R_600, 'SB1供电', null, 1.1);
+  addSig('insulTest', [[416.1, 66.2], [422.5, 66.2]], '#f59e0b', R_600, '+118→R1', '+118', 1.1);
+  addSig('insulTest', [[434.5, 66.2], [442.0, 66.2], [442.0, 53.5]], '#38bdf8', R_600, 'R1→-111', null, 1.1);
+  addSig('main113Ok', [[384.8, 103.2], [396.6, 103.2]], '#ef4444', R_600, 'JYJC +113', null, 1.05);
+  addSig('ctrl111Ok', [[384.8, 109.3], [396.6, 109.3]], '#38bdf8', R_600, 'JYJC -111', null, 1.05);
+  addSig('dc12Ok', [[404.5, 87.4], [404.5, 100.9]], '#2dd4bf', R_12, 'JK8 A20', null, 0.9, true);
+  addSig('dc12Ok', [[408.1, 87.4], [408.1, 100.9]], '#f472b6', R_12, 'JK8 +12V', null, 0.9, true);
+  addSig('dc12Ok', [[411.7, 87.4], [411.7, 100.9]], '#38bdf8', R_12, 'JK8 AGND', null, 0.9, true);
+  addSig('dc12Ok', [[415.3, 87.4], [415.3, 100.9]], '#a78bfa', R_12, 'JK8 -12V', null, 0.9, true);
+  addSig('a12', [[422.7, 109.2], [434.0, 109.2]], '#2dd4bf', R_600, 'A12 DC600V漏电流信号', null, 1.05);
+  addSig('dc600BusOk', [[444.5, 74.0], [444.5, 157.2]], '#ef4444', R_600, '+600→JK3', null, 1.1);
+
+  // 2) SA1 额外行 (+24V/523/540C/541C) 与 SA2/KA3/KA4 全 16 路硬接线输出
+  addSig('plcAlive', [[494.8, 105.9], [532.2, 105.9]], '#38bdf8', R_CTRL, 'SA1 +24V→523', null, 1.0);
+  addSig('in_523', [[533.4, 105.9], [541.7, 105.9]], '#38bdf8', R_CTRL, '523 自动供电反馈', null, 1.0);
+  addSig('out_540c', [[533.5, 113.7], [541.7, 113.7]], '#22c55e', R_CTRL, '540C SA1-6', null, 1.0);
+  addSig('out_541c', [[533.5, 129.2], [541.7, 129.2]], '#22c55e', R_CTRL, '541C SA1-10', null, 1.0);
+
+  // SA2 输入母线与 KA3/KA4 驱动
+  addSig('hvacCtrlOk', [[661.4, 75.1], [661.4, 180.7]], '#ef4444', R_C_P, '+112 SA2/Q41/Q42母线', '+112', 1.1);
+  addSig('hvacCtrlOk', [[685.6, 75.1], [736.6, 75.1]], '#ef4444', R_C_P, 'SA2 1-2供电', null, 1.0);
+  addSig('hw_400', [[737.9, 75.2], [794.8, 75.2]], '#f59e0b', R_C_P, '400 试验工况母线', null, 1.05);
+  addSig('hw_401', [[737.9, 82.1], [752.3, 82.1]], '#38bdf8', R_C_P, '401 自动空调允许', null, 1.05);
+  addSig('hw_520', [[737.9, 88.7], [751.5, 88.7]], '#38bdf8', R_C_P, '520 空调自动信号', null, 1.05);
+  addSig('hw_402', [[737.9, 96.1], [759.1, 96.1]], '#fb923c', R_C_P, '402 试验暖→KA3', null, 1.1);
+  addSig('hw_403', [[737.9, 102.7], [759.1, 102.7]], '#22c55e', R_C_P, '403 试验冷→KA4', null, 1.1);
+  addSig('q41On', [[690.5, 160.3], [795.0, 160.3]], '#f59e0b', R_C_P, '405 试验半工况1', null, 1.0);
+  addSig('q42On', [[690.5, 180.9], [795.0, 180.9]], '#f59e0b', R_C_P, '406 试验半工况2', null, 1.0);
+  addSig('hw_400', [[752.1, 108.6], [752.1, 145.4], [795.0, 145.5]], '#f59e0b', R_C_P, '404 试验风母线', null, 1.0);
+  // KA4 8 路硬接线输出 (制冷)
+  [['hw_555', 75.3, '555 强风1'], ['hw_565', 81.9, '565 强风2'], ['hw_556', 87.9, '556 冷凝风机1'], ['hw_566', 94.0, '566 冷凝风机2'],
+   ['hw_187', 100.6, '187 制冷1-1'], ['hw_387', 106.5, '387 制冷2-1'], ['hw_287', 114.2, '287 制冷1-2'], ['hw_487', 120.7, '487 制冷2-2']]
+    .forEach(function (it) { addSig(it[0], [[800.7, it[1]], [820.9, it[1]]], '#22c55e', R_C_P, it[2], null, 1.05); });
+  // KA3 8 路硬接线输出 (制暖)
+  [['hw_554', 145.6, '554 弱风1'], ['hw_564', 151.7, '564 弱风2'], ['hw_63', 160.3, '63 制暖1-1'], ['hw_67', 166.8, '67 制暖2-1'],
+   ['hw_557', 173.4, '557 客室电热I'], ['hw_43', 180.9, '43 制暖1-2'], ['hw_45', 188.7, '45 制暖2-2'], ['hw_567', 195.5, '567 客室电热II']]
+    .forEach(function (it) { addSig(it[0], [[800.7, it[1]], [820.9, it[1]]], '#fb923c', R_C_P, it[2], null, 1.05); });
+
+  // 3) 右上角保护开关 FT/FP 与 ST(PT100)
+  [[880.8, 892.3, 'ft14_ok', 'FT14'], [901.0, 912.5, 'ft13_ok', 'FT13'], [922.1, 933.6, 'fp12_ok', 'FP12'], [943.8, 955.4, 'fp11_ok', 'FP11']].forEach(function (g) {
+    addSig(g[2], [[g[0], 57.8], [g[0], 75.8]], '#22c55e', R_PLC, g[3], null, 0.95);
+    addSig(g[2], [[g[1], 57.8], [g[1], 75.8]], '#22c55e', R_PLC, g[3], null, 0.95);
+  });
+  [[1037.1, 1048.6, 'ft24_ok', 'FT24'], [1057.3, 1068.8, 'ft23_ok', 'FT23'], [1078.3, 1089.9, 'fp22_ok', 'FP22'], [1100.1, 1111.7, 'fp21_ok', 'FP21']].forEach(function (g) {
+    addSig(g[2], [[g[0], 66.0], [g[0], 84.1]], '#22c55e', R_PLC, g[3], null, 0.95);
+    addSig(g[2], [[g[1], 66.0], [g[1], 84.1]], '#22c55e', R_PLC, g[3], null, 0.95);
+  });
+  [970.5, 977.2, 984.0, 991.1].forEach(function (px) {
+    addSig('pt100Ok', [[px, 70.0], [px, 89.7]], '#2dd4bf', R_PLC, 'ST PT100引线', 'PT100_WA', 0.95);
+  });
+
+  // 4) PLC1 左侧全部数字量输入 (IN 07CH / IN 06CH) + 全部 16 路模拟量 + ST + ±24V
+  addSig('plcAlive', [[921.6, 157.5], [921.6, 279.1]], '#ef4444', R_PLC, 'PLC1 +24V输入公共线', '+24V', 1.05);
+  [['in_576', 157.5, '576 逆变器减载', '#f59e0b'], ['in_575', 163.8, '575 充电机故障', '#ef4444'], ['in_574', 169.4, '574 逆变器2故障', '#ef4444'],
+   ['in_573', 175.4, '573 逆变器1故障', '#ef4444'], ['in_572', 181.5, '572 充电机正常', '#22c55e'], ['in_571', 187.6, '571 逆变器2正常', '#22c55e'],
+   ['in_570', 193.6, '570 逆变器1正常', '#22c55e'], ['plcAlive', 200.7, '-24V COM', '#38bdf8'],
+   ['in_531', 211.5, '531 2号冷凝故障', '#ef4444'], ['in_530', 217.4, '530 1号冷凝故障', '#ef4444'],
+   ['in_529', 223.8, '529 制冷2-2故障', '#ef4444'], ['in_528', 229.9, '528 制冷2-1故障', '#ef4444'],
+   ['in_527', 236.1, '527 制冷1-2故障', '#ef4444'], ['in_526', 242.2, '526 制冷1-1故障', '#ef4444'],
+   ['in_524', 254.9, '524 紧急断电SB3', '#ef4444'], ['in_523', 261.0, '523 自动供电', '#22c55e'],
+   ['in_522', 266.6, '522 II路供电', '#22c55e'], ['in_521', 272.5, '521 I路供电', '#22c55e'],
+   ['in_520', 279.2, '520 空调自动', '#38bdf8'], ['plcAlive', 286.5, '-24V', '#38bdf8']]
+    .forEach(function (it) { addSig(it[0], [[921.6, it[1]], [960.4, it[1]]], it[3], R_PLC, it[2], null, 0.95); });
+  // AGND + 16 路模拟量 A16..A1
+  addSig('dc12Ok', [[951.2, 294.5], [951.2, 494.3]], '#a78bfa', R_PLC, 'AGND 模拟量参考', 'AGND', 0.9, true);
+  [['a16', 309.5, 'A16 逆变2 V2-W2'], ['a15', 322.2, 'A15 逆变2 U2-V2'], ['a14', 334.5, 'A14 逆变1 V1-W1'], ['a13', 346.7, 'A13 逆变1 U1-V1'],
+   ['a12', 358.8, 'A12 DC600V漏电流'], ['a11', 371.0, 'A11 机组2 W相电流'], ['a10', 383.1, 'A10 机组2 V相电流'], ['a9', 395.4, 'A9 机组2 U相电流'],
+   ['a8', 407.4, 'A8 机组1 W相电流'], ['a7', 419.6, 'A7 机组1 V相电流'], ['a6', 431.7, 'A6 机组1 U相电流'], ['a5', 443.9, 'A5 DC110V母线电压'],
+   ['a4', 455.9, 'A4 DC110V漏电流'], ['a3', 468.1, 'A3 DC600V干线电流'], ['a2', 479.6, 'A2 II路电压'], ['a1', 492.1, 'A1 I路电压']]
+    .forEach(function (it) { addSig(it[0], [[929.0, it[1]], [960.4, it[1]]], '#2dd4bf', R_PLC, it[2], null, 0.95); });
+  [505.4, 511.3, 517.5, 523.8].forEach(function (py) {
+    addSig('pt100Ok', [[928.9, py], [960.3, py]], '#2dd4bf', R_PLC, 'ST PT100→PLC1', 'PT100_WA', 0.9);
+  });
+  addSig('plcAlive', [[941.6, 529.5], [960.3, 529.5]], '#38bdf8', R_PLC, 'PLC1 -24V', '-24V', 1.1);
+  addSig('plcAlive', [[941.6, 542.3], [960.3, 542.3]], '#ef4444', R_PLC, 'PLC1 +24V', '+24V', 1.1);
+
+  // 5) PLC1 右侧全部输出 (指示灯 547..542, SA1 541..540C, 全 16 路接触器梯形图, 底部反馈 511..500)
+  addSig('main113Ok', [[1006.3, 157.2], [1048.3, 157.2]], '#ef4444', R_PLC, '+113 母线110V检测', '+113', 0.95);
+  addSig('bus110Ok', [[1006.3, 163.3], [1048.3, 163.3]], '#ef4444', R_PLC, '+142 本车110V检测', '+142', 0.95);
+  addSig('bus110Ok', [[1006.1, 169.5], [1048.2, 169.5]], '#ef4444', R_PLC, '+142B', null, 0.95);
+  addSig('hw_401', [[1021.9, 145.9], [1021.9, 193.6]], '#38bdf8', R_PLC, '401 自动允许母线', null, 0.95);
+  [['out_547', 212.2, '547→200 HL5绝缘故障', '#ef4444'], ['out_546', 218.6, '546 HL4故障指示', '#ef4444'], ['out_545', 225.0, '545 HL4运行指示', '#22c55e'],
+   ['out_544', 236.9, '544 HL3空调故障', '#ef4444'], ['out_543', 243.0, '543 HL2 II路故障', '#ef4444'], ['out_542', 249.3, '542 HL1 I路故障', '#ef4444'],
+   ['out_541', 262.0, '541 SA1-8', '#22c55e'], ['out_541c', 267.7, '541C KM2(II路供电)', '#22c55e'],
+   ['out_540', 273.6, '540 SA1-2', '#22c55e'], ['out_540c', 279.8, '540C KM1(I路供电)', '#22c55e']]
+    .forEach(function (it) { addSig(it[0], [[1006.3, it[1]], [1048.3, it[1]]], it[3], R_PLC, it[2], null, 1.0); });
+  // 梯形图公共母线 401 (左) 与 -112 (右)
+  addSig('hw_401', [[1016.0, 306.0], [1016.0, 444.4]], '#f59e0b', R_PLC, '401 PLC输出公共线', null, 1.0);
+  addSig('hvacCtrlOk', [[1107.9, 274.7], [1107.9, 445.3]], '#38bdf8', R_PLC, '-112 接触器线圈负母线', '-112', 1.05);
+  // 客室电热 I/II 线圈支路 KM8/KM9
+  addSig('km8', [[1070.7, 291.8], [1107.8, 291.8]], '#fb923c', R_PLC, 'KM8 客室电热I', 'DR15_OPEN', 1.0);
+  addSig('km9', [[1070.8, 298.9], [1107.8, 298.9]], '#fb923c', R_PLC, 'KM9 客室电热II', 'DR16_OPEN', 1.0);
+  // 全 16 条空调接触器梯形图支路
+  [['km9', 311.9, '567→KA9 电热II', '#fb923c'], ['km24', 320.3, '566→KM24 冷凝风机24', '#22c55e'],
+   ['km22', 327.8, '565→KM22 强风2', '#22c55e'], ['km21', 335.5, '564→KM21 弱风2', '#22c55e'],
+   ['km27', 342.7, '487→KM27 制冷2-2', '#22c55e'], ['km26', 349.8, '387→KM26 制冷2-1', '#22c55e'],
+   ['km29', 363.9, '45→KM29 制暖2-2', '#fb923c'], ['km28', 371.5, '67→KM28 制暖2-1', '#fb923c'],
+   ['km8', 378.5, '557→KA8 电热I', '#fb923c'], ['km14', 386.0, '556→KM14 冷凝风机14', '#22c55e'],
+   ['km12', 393.6, '555→KM12 强风1', '#22c55e'], ['km11', 408.5, '554→KM11 弱风1', '#22c55e'],
+   ['km17', 415.4, '287→KM17 制冷1-2', '#22c55e'], ['km16', 422.5, '187→KM16 制冷1-1', '#22c55e'],
+   ['km19', 430.0, '43→KM19 制暖1-2', '#fb923c'], ['km18', 437.1, '63→KM18 制暖1-1', '#fb923c']]
+    .forEach(function (it) { addSig(it[0], [[1006.3, it[1]], [1107.8, it[1]]], it[3], R_PLC, it[2], null, 0.95); });
+  // 底部 12 路运行/故障反馈输入 511..500
+  [['fb_511', 451.9, '511 FR22 2号强风故障'], ['fb_510', 458.9, '510 FR12 1号强风故障'], ['fb_509', 466.2, '509 FR21 2号弱风故障'],
+   ['fb_508', 473.1, '508 FR11 1号弱风故障'], ['fb_507', 480.7, '507 KM27 制冷2-2运行'], ['fb_506', 488.0, '506 KM26 制冷2-1运行'],
+   ['fb_505', 495.1, '505 KM17 制冷1-2运行'], ['fb_504', 502.7, '504 KM16 制冷1-1运行'], ['fb_503', 509.6, '503 KM29 制暖2-2运行'],
+   ['fb_502', 516.9, '502 KM28 制暖2-1运行'], ['fb_501', 524.1, '501 KM19 制暖1-2运行'], ['fb_500', 531.7, '500 KM18 制暖1-1运行']]
+    .forEach(function (it) { addSig(it[0], [[1006.4, it[1]], [1035.1, it[1]]], '#22c55e', R_PLC, it[2], null, 0.95); });
+  addSig('plcAlive', [[1006.3, 538.9], [1020.0, 538.9]], '#38bdf8', R_PLC, 'PLC1 -24V', '-24V', 1.0);
+
+  // 6) HL1~HL6 指示灯箱完整供电干线与支路 (6D)
+  addSig('ctrl111Ok', [[725.2, 452.6], [835.8, 452.6]], '#ef4444', R_C_P, '+111 指示灯总正', '+111', 1.1);
+  addSig('ctrl111Ok', [[729.5, 532.2], [835.8, 532.2]], '#38bdf8', R_C_P, '-111 指示灯总负', '-111', 1.1);
+  addSig('hl1_green', [[725.2, 452.6], [725.2, 515.0]], '#22c55e', R_C_P, '+125 HL1 I路运行绿灯', null, 1.0);
+  addSig('hl1_red', [[734.0, 492.2], [734.0, 515.0]], '#ef4444', R_C_P, '542 HL1 I路故障红灯', null, 1.0);
+  addSig('hl2_green', [[747.3, 452.6], [747.3, 515.0]], '#22c55e', R_C_P, '+126 HL2 II路运行绿灯', null, 1.0);
+  addSig('hl2_red', [[755.4, 491.6], [755.4, 515.0]], '#ef4444', R_C_P, '543 HL2 II路故障红灯', null, 1.0);
+  addSig('hl3_green', [[768.5, 452.6], [768.5, 515.0]], '#22c55e', R_C_P, '+127 HL3 空调运行绿灯', null, 1.0);
+  addSig('hl3_red', [[775.5, 501.6], [775.5, 515.0]], '#ef4444', R_C_P, '544 HL3 空调故障红灯', null, 1.0);
+  addSig('hl4_green', [[786.4, 496.8], [786.4, 515.0]], '#22c55e', R_C_P, '545 HL4 变换箱运行绿灯', null, 1.0);
+  addSig('hl4_red', [[793.4, 501.6], [793.4, 515.0]], '#ef4444', R_C_P, '546 HL4 变换箱故障红灯', null, 1.0);
+  addSig('hl5_red', [[806.2, 500.0], [806.2, 515.0]], '#ef4444', R_C_P, '200 HL5 绝缘故障红灯', '200', 1.1);
+  addSig('hl6_green', [[817.7, 499.7], [817.7, 515.0]], '#22c55e', R_C_P, '204 HL6 单相逆变运行', null, 1.0);
+  addSig('hl6_red', [[824.2, 504.2], [824.2, 515.0]], '#ef4444', R_C_P, '304 HL6 单相逆变故障', null, 1.0);
+
+  // 7) PLC2 左侧 6 路模拟量输入 (A83/A82/A19/A18/A2/A1) 与 ±24V
+  [['a83', 380.6, 'A83 DC110V正对地电压'], ['a82', 394.7, 'A82 DC110V母线电压'], ['a19', 409.1, 'A19 II路正对地电压'],
+   ['a18', 424.8, 'A18 I路正对地电压'], ['a2', 439.2, 'A2 II路电压'], ['a1', 454.4, 'A1 I路电压']]
+    .forEach(function (it) { addSig(it[0], [[357.8, it[1]], [396.4, it[1]]], '#2dd4bf', R_PLC, it[2], null, 0.95); });
+  addSig('plcAlive', [[373.3, 492.5], [396.4, 492.5]], '#38bdf8', R_PLC, 'PLC2 -24V', '-24V', 1.1);
+  addSig('plcAlive', [[373.3, 508.3], [396.4, 508.3]], '#ef4444', R_PLC, 'PLC2 +24V', '+24V', 1.1);
+
+  // ==================== 图上可直接点击切换的旋转开关 (SA1 / SA2 / SA4) ====================
+  var ROTARY_SWITCHES = [
+    {
+      id: 'SA1', sigKey: 'sa1_pos', regions: ['overview', 'dc110_ctrl'],
+      positions: [
+        { val: 'auto', label: '自动 (45°L)', x: 499.1, y0: 94.0, y1: 133.0, w: 6.2 },
+        { val: 'stop1', label: '停止 (0°)', x: 506.3, y0: 94.0, y1: 133.0, w: 6.2 },
+        { val: 'test1', label: '试验I路 (45°R)', x: 513.4, y0: 94.0, y1: 133.0, w: 6.2 },
+        { val: 'stop2', label: '停止 (90°)', x: 520.8, y0: 94.0, y1: 133.0, w: 6.2 },
+        { val: 'test2', label: '试验II路 (135°)', x: 528.4, y0: 94.0, y1: 133.0, w: 6.2 }
+      ]
+    },
+    {
+      id: 'SA2', sigKey: 'sa2_pos', regions: ['overview', 'dc110_ctrl', 'dc24'],
+      positions: [
+        { val: 'test_heat', label: '试验暖 (-45°)', x: 694.9, y0: 72.0, y1: 119.0, w: 9.0 },
+        { val: 'stop', label: '停止 (0°)', x: 705.4, y0: 72.0, y1: 119.0, w: 9.0 },
+        { val: 'auto', label: '自动 (+45°)', x: 715.7, y0: 72.0, y1: 119.0, w: 9.0 },
+        { val: 'test_cool', label: '试验冷 (+90°)', x: 725.8, y0: 72.0, y1: 119.0, w: 9.0 }
+      ]
+    },
+    {
+      id: 'SA4', sigKey: 'sa4_pos', regions: ['overview', 'dc110_load'],
+      positions: [
+        { val: 'off', label: '停止 (0°)', x: 584.6, y0: 713.3, y1: 728.9, w: 4.5 },
+        { val: 'half', label: '半灯 (45°)', x: 589.3, y0: 713.3, y1: 728.9, w: 4.5 },
+        { val: 'full', label: '全灯 (90°)', x: 594.1, y0: 713.3, y1: 728.9, w: 4.5 }
+      ]
+    }
+  ];
+
   TKDG.cadData = {
     VIEWBOX: CAD_VIEWBOX,
     REGIONS: CAD_REGIONS,
     WIRES: CAD_WIRES,
+    SIGNAL_WIRES: SIGNAL_WIRES,
+    ROTARY_SWITCHES: ROTARY_SWITCHES,
     BREAKERS: CAD_BREAKERS,
     COMPONENTS: CAD_COMPONENTS,
     PROBES: CAD_PROBES

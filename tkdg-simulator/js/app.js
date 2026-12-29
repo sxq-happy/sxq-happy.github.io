@@ -734,7 +734,7 @@
     }, { passive: false });
 
     vp.addEventListener('mousedown', function (e) {
-      if (e.target.closest('.wire-group') || e.target.closest('.probe-node') || e.target.closest('[data-breaker-id]')) return;
+      if (e.target.closest('.wire-group') || e.target.closest('.probe-node') || e.target.closest('[data-breaker-id]') || e.target.closest('[data-ctrl-action]')) return;
       dragging = true;
       var sp = clientToSvgPt(e.clientX, e.clientY);
       dragStart = { x: sp.x, y: sp.y, px: pan.x, py: pan.y };
@@ -769,6 +769,17 @@
       var bkEl = e.target.closest('[data-breaker-id]');
       if (bkEl) {
         toggleBreaker(bkEl.dataset.breakerId);
+        return;
+      }
+      var ctrlEl = e.target.closest('[data-ctrl-action]');
+      if (ctrlEl) {
+        var act = ctrlEl.dataset.ctrlAction;
+        if (act === 'sb1:toggle') state.controls.sb1 = !state.controls.sb1;
+        else if (act === 'sb3:toggle') state.controls.sb3 = !state.controls.sb3;
+        else if (act.indexOf('sa1:') === 0) { state.controls.sa1 = act.slice(4); currentPreset = 'normal'; }
+        else if (act.indexOf('sa2:') === 0) { state.controls.sa2 = act.slice(4); currentPreset = 'normal'; }
+        else if (act.indexOf('sa4:') === 0) { state.controls.sa4 = act.slice(4); currentPreset = 'normal'; }
+        renderAll();
         return;
       }
       var wireEl = e.target.closest('.wire-group[data-wire-id]');

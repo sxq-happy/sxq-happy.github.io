@@ -1193,9 +1193,94 @@
       s += '</g>';
     });
 
+    // 1.5 全图信号/控制/梯形图/传感器实时动态连线层 (驱动自 result.cadSignals)
+    var sigs = result.cadSignals || {};
+    var sMeta = result.sensorMeta || {};
+    if (cad.SIGNAL_WIRES) {
+      cad.SIGNAL_WIRES.forEach(function (sw) {
+        if (sw.regions && sw.regions.indexOf(viewId) === -1) return;
+        var val = sigs[sw.sig];
+        var isFault = !_blindMode && val === 'fault';
+        var isOn = val === true;
+        var d = sw.pts.map(function (p, i) { return (i === 0 ? 'M' : 'L') + p[0] + ' ' + p[1]; }).join(' ');
+        var col = isFault ? '#ef4444' : (isOn ? (sw.color || '#38bdf8') : (light ? 'rgba(100,116,139,0.16)' : 'rgba(100,116,139,0.18)'));
+        var op = (isOn || isFault) ? '0.84' : '0.32';
+        var swW = sw.width || 1.05;
+        var anim = (isOn || isFault) ? (sw.noAnim ? '' : ' cad-wire-flow') : '';
+        var pulse = isFault ? ' wire-danger-pulse' : '';
+        var stTxt = isFault ? '报警/动作!' : (isOn ? 'ON' : 'OFF');
+        var tip = (sw.label || sw.sig) + ' [' + stTxt + ']' + (sw.wireId ? ' — 点击设定故障' : '');
+        if (sw.wireId) {
+          s += '<g class="wire-group cad-wire-group" data-wire-id="' + esc(sw.wireId) + '">'
+            + '<title>' + esc(tip) + '</title>'
+            + '<path d="' + d + '" fill="none" stroke="transparent" stroke-width="4.2" stroke-linecap="round"/>'
+            + '<path class="wire-line' + anim + pulse + '" d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + swW + '" opacity="' + op + '" stroke-linecap="round"/>'
+            + '</g>';
+        } else {
+          s += '<path class="' + (anim + pulse).trim() + '" d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + swW + '" opacity="' + op + '" stroke-linecap="round"><title>' + esc(tip) + '</title></path>';
+        }
+      });
+    }
+
     // 2. 动态发光器件层 (零遮挡透明边框: normal fill=none; PLC RUN/OFF 置于框顶外侧; HL1~HL6 透光光环)
     cad.COMPONENTS.forEach(function (c) {
       if (c.regions.indexOf(viewId) === -1) return;
+      if (c.kind === 'sensor') {
+        var sOn = c.sig ? sigs[c.sig] : sigs.dc12Ok;
+        var sBad = !_blindMode && (sOn === 'fault' || !sigs.dc12Ok || (c.wireId && result.wireStatus && result.wireStatus[c.wireId] && result.wireStatus[c.wireId].fault !== 'normal'));
+        var sCol = sBad ? '#ef4444' : (sOn ? '#22c55e' : '#64748b');
+        var sFill = sBad ? 'rgba(239,68,68,0.18)' : (sOn ? 'rgba(34,197,94,0.10)' : 'none');
+        var sTip = (sMeta[c.id] || c.label || c.id) + (c.wireId ? ' — 点击设定故障' : '');
+        var sRect = '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="1.6" fill="' + sFill + '" stroke="' + sCol + '" stroke-width="' + (sBad ? '1.1' : '0.8') + '" opacity="' + (sOn || sBad ? '0.92' : '0.5') + '"/>';
+        s += c.wireId
+          ? '<g class="wire-group cad-load-node" data-wire-id="' + esc(c.wireId) + '"><title>' + esc(sTip) + '</title>' + sRect + '</g>'
+          : '<g class="cad-load-node"><title>' + esc(sTip) + '</title>' + sRect + '</g>';
+        return;
+      }
+      if (c.kind === 'coil') {
+        var coVal = c.sig ? sigs[c.sig] : false;
+        var coOn = coVal === true;
+        var coBad = !_blindMode && coVal === 'fault';
+        var coCol = coBad ? '#ef4444' : (coOn ? (c.warm ? '#fb923c' : '#22c55e') : '#64748b');
+        var coFill = coBad ? 'rgba(239,68,68,0.28)' : (coOn ? (c.warm ? 'rgba(251,146,60,0.32)' : 'rgba(34,197,94,0.28)') : 'none');
+        var coTip = (c.label || c.id) + ' [' + (coBad ? '动作/报警!' : (coOn ? '吸合/励磁' : '释放')) + ']' + (c.wireId ? ' — 点击设定故障' : '');
+        var coRect = '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="1.0" fill="' + coFill + '" stroke="' + coCol + '" stroke-width="' + (coOn || coBad ? '1.0' : '0.6') + '" opacity="' + (coOn || coBad ? '0.98' : '0.45') + '"/>';
+        s += c.wireId
+          ? '<g class="wire-group cad-load-node" data-wire-id="' + esc(c.wireId) + '"><title>' + esc(coTip) + '</title>' + coRect + '</g>'
+          : '<g><title>' + esc(coTip) + '</title>' + coRect + '</g>';
+        return;
+      }
+      if (c.kind === 'prot_sw') {
+        var pVal = c.sig ? sigs[c.sig] : true;
+        var pBad = !_blindMode && (pVal === 'fault' || pVal === false || (c.wireId && result.wireStatus && result.wireStatus[c.wireId] && result.wireStatus[c.wireId].fault !== 'normal'));
+        var pCol = pBad ? '#ef4444' : '#22c55e';
+        var pFill = pBad ? 'rgba(239,68,68,0.24)' : 'rgba(34,197,94,0.09)';
+        var pTip = (c.label || c.id) + ' [' + (pBad ? '动作/断开!' : '正常闭合') + ']' + (c.id === 'ST' ? ' ' + (sMeta.ST || '') : '') + (c.wireId ? ' — 点击设定故障' : '');
+        var pRect = '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="1.4" fill="' + pFill + '" stroke="' + pCol + '" stroke-width="' + (pBad ? '1.2' : '0.75') + '" class="' + (pBad ? 'wire-danger-pulse' : '') + '"/>';
+        s += c.wireId
+          ? '<g class="wire-group cad-load-node" data-wire-id="' + esc(c.wireId) + '"><title>' + esc(pTip) + '</title>' + pRect + '</g>'
+          : '<g><title>' + esc(pTip) + '</title>' + pRect + '</g>';
+        return;
+      }
+      if (c.kind === 'hmi') {
+        var hAlive = !!sigs.plcAlive;
+        var hCol = hAlive ? '#38bdf8' : '#ef4444';
+        var hFill = hAlive ? 'rgba(56,189,248,0.08)' : 'rgba(239,68,68,0.16)';
+        s += '<g class="cad-load-node"><title>' + esc((c.label || c.id) + (hAlive ? ' [在线运行]' : ' [失电离线!]')) + '</title>'
+          + '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="2.0" fill="' + hFill + '" stroke="' + hCol + '" stroke-width="' + (hAlive ? '0.9' : '1.15') + '"/>'
+          + '</g>';
+        return;
+      }
+      if (c.kind === 'pushbtn') {
+        var pbOn = c.sig ? !!sigs[c.sig] : false;
+        var pbCol = pbOn ? (c.danger ? '#ef4444' : '#f59e0b') : '#38bdf8';
+        var pbFill = pbOn ? (c.danger ? 'rgba(239,68,68,0.28)' : 'rgba(245,158,11,0.26)') : 'transparent';
+        s += '<g class="cad-ctrl-node" data-ctrl-action="' + esc(c.action) + '">'
+          + '<title>' + esc((c.label || c.id) + (pbOn ? ' [当前: 按下/动作]' : ' [当前: 释放]') + ' — 点击直接切换') + '</title>'
+          + '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="1.5" fill="' + pbFill + '" stroke="' + pbCol + '" stroke-width="' + (pbOn ? '1.2' : '0.75') + '"/>'
+          + '</g>';
+        return;
+      }
       if (c.kind === 'lamp') {
         var st = result.hl[c.id];
         var col = st === 'green' ? '#22c55e' : (st === 'red' ? '#ef4444' : '#64748b');
@@ -1344,7 +1429,51 @@
         + '</g>';
     });
 
-    // 5. AC220V 零线偏移实测浮牌 (位于 1C 空白处)
+    // 5. 直接点击旋转开关档位列 (SA1 / SA2 / SA4)
+    if (cad.ROTARY_SWITCHES) {
+      cad.ROTARY_SWITCHES.forEach(function (sw) {
+        if (sw.regions && sw.regions.indexOf(viewId) === -1) return;
+        var curPos = sigs[sw.sigKey];
+        sw.positions.forEach(function (pos) {
+          var isAct = curPos === pos.val;
+          var rx = pos.x - pos.w / 2;
+          var ry = pos.y0;
+          var rh = pos.y1 - pos.y0;
+          s += '<g class="cad-ctrl-node" data-ctrl-action="' + esc(sw.id.toLowerCase() + ':' + pos.val) + '">'
+            + '<title>' + esc('点击切换 ' + sw.id + ' → ' + pos.label + (isAct ? ' (当前档位)' : '')) + '</title>'
+            + '<rect x="' + rx + '" y="' + ry + '" width="' + pos.w + '" height="' + rh + '" rx="1.2" fill="' + (isAct ? 'rgba(56,189,248,0.20)' : 'transparent') + '" stroke="' + (isAct ? '#38bdf8' : 'transparent') + '" stroke-width="0.9"/>'
+            + (isAct ? '<circle cx="' + pos.x + '" cy="' + (ry + 2.5) + '" r="1.5" fill="#38bdf8"/>' : '')
+            + '</g>';
+        });
+      });
+    }
+
+    // 6. 自动制冷 / 自动制暖工况实时温度游标 (随室温与设定温度动态滑动!)
+    if (viewId === 'overview' || viewId === 'dc110_ctrl' || viewId === 'dc24') {
+      var dt = state.controls.indoorTemp - state.controls.setTemp;
+      var hLabel = (result.plc && result.plc.hvacLabel) || '';
+      var isHeating = state.controls.sa2 === 'test_heat' || (state.controls.sa2 === 'auto' && dt <= -1.5);
+      // 自动制冷工况图表 (x: 735..804, ΔT -4.5℃..+3.5℃)
+      var coolT = Math.max(-4.5, Math.min(3.5, dt));
+      var coolX = 735.5 + ((coolT + 4.5) / 8.0) * 68.5;
+      var coolOp = isHeating ? '0.32' : '0.96';
+      s += '<g pointer-events="none" opacity="' + coolOp + '">'
+        + '<line x1="' + coolX.toFixed(1) + '" y1="234" x2="' + coolX.toFixed(1) + '" y2="318" stroke="#38bdf8" stroke-width="1.35" stroke-dasharray="3 1.5"/>'
+        + '<circle cx="' + coolX.toFixed(1) + '" cy="236" r="2.2" fill="#38bdf8"/>'
+        + (!isHeating ? '<rect x="' + (coolX - 24).toFixed(1) + '" y="224" width="48" height="9" rx="2" fill="rgba(12,74,110,0.92)" stroke="#38bdf8" stroke-width="0.6"/><text x="' + coolX.toFixed(1) + '" y="230.4" text-anchor="middle" fill="#e0f2fe" font-size="4.9" font-weight="700" font-family="monospace">ΔT=' + (dt >= 0 ? '+' : '') + dt.toFixed(1) + '℃</text>' : '')
+        + '</g>';
+      // 自动制暖工况图表 (x: 739..802, ΔT +6.0℃..-2.0℃)
+      var heatT = Math.max(-2.0, Math.min(6.0, dt));
+      var heatX = 739.0 + ((6.0 - heatT) / 8.0) * 63.0;
+      var heatOp = isHeating ? '0.96' : '0.30';
+      s += '<g pointer-events="none" opacity="' + heatOp + '">'
+        + '<line x1="' + heatX.toFixed(1) + '" y1="352" x2="' + heatX.toFixed(1) + '" y2="422" stroke="#fb923c" stroke-width="1.35" stroke-dasharray="3 1.5"/>'
+        + '<circle cx="' + heatX.toFixed(1) + '" cy="354" r="2.2" fill="#fb923c"/>'
+        + (isHeating ? '<rect x="' + (heatX - 24).toFixed(1) + '" y="342" width="48" height="9" rx="2" fill="rgba(124,45,18,0.92)" stroke="#fb923c" stroke-width="0.6"/><text x="' + heatX.toFixed(1) + '" y="348.4" text-anchor="middle" fill="#ffedd5" font-size="4.9" font-weight="700" font-family="monospace">ΔT=' + (dt >= 0 ? '+' : '') + dt.toFixed(1) + '℃</text>' : '')
+        + '</g>';
+    }
+
+    // 7. AC220V 零线偏移实测浮牌 (位于 1C 空白处)
     if (viewId === 'ac_neutral' && !_blindMode) {
       var an = result.acNeutral;
       var nc = an.status === 'open' ? '#ef4444' : (an.status === 'high_r' ? '#f59e0b' : '#38bdf8');
