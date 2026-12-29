@@ -387,11 +387,84 @@ body {
 .slider-v input[type="range"] { accent-color: #22c55e; }
 .slider-w input[type="range"] { accent-color: #f87171; }
 
-/* Breaker Grid */
-.breaker-grid {
+/* Breaker / Fuse Voltage-Level Groups */
+.bk-vfilter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-bottom: 7px;
+}
+.bk-vchip {
+  background: var(--bg-root);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  border-radius: 4px;
+  padding: 2px 5px;
+  font-size: 9.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.bk-vchip:hover { color: var(--text); border-color: var(--border-bright); }
+.bk-vchip.active {
+  background: var(--accent-dim);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #bae6fd;
+  font-weight: 600;
+}
+.breaker-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.bk-group {
+  background: rgba(9, 14, 24, 0.55);
+  border: 1px solid rgba(37, 52, 77, 0.7);
+  border-radius: 6px;
+  padding: 5px;
+}
+.bk-group-hdr {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 1px 0 4px 5px;
+  margin-bottom: 4px;
+  border-left: 2.5px solid #38bdf8;
+  border-bottom: 1px solid rgba(37, 52, 77, 0.55);
+}
+.bk-group-lbl {
+  font-size: 10.5px;
+  font-weight: 700;
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+.bk-group-sub {
+  font-size: 9.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+}
+.bk-group-cnt {
+  font-size: 9.5px;
+  font-family: var(--mono);
+  color: var(--text-dim);
+  background: rgba(30, 41, 59, 0.85);
+  border-radius: 3px;
+  padding: 0 4px;
+  flex-shrink: 0;
+}
+.bk-group-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
+}
+.bk-group-note {
+  margin-top: 4px;
+  font-size: 9px;
+  line-height: 1.3;
+  color: #94a3b8;
+  padding: 2px 3px 0;
 }
 .bk-btn {
   background: #0d1d16;
@@ -405,6 +478,11 @@ body {
   flex-direction: column;
   align-items: center;
   line-height: 1.15;
+  min-width: 0;
+}
+.bk-btn.is-fuse {
+  border-style: dashed;
+  border-color: #2f855a;
 }
 .bk-btn b { font-family: var(--mono); font-size: 11px; }
 .bk-btn span { color: #9ca3af; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
@@ -416,6 +494,7 @@ body {
 .bk-btn.tripped {
   background: #2b0f12;
   border-color: #ef4444;
+  border-style: solid;
   color: #fca5a5;
   animation: blinkRed 1s infinite;
 }
@@ -1159,8 +1238,18 @@ body {
       </section>
 
       <section class="card">
-        <div class="card-title">断路器 / 熔断器 <button type="button" id="btn-bk-expand" class="btn sm">展开全部(46)</button></div>
-        <div id="breaker-grid" class="breaker-grid"></div>
+        <div class="card-title">断路器 / 熔断器 <button type="button" id="btn-bk-expand" class="btn sm">收起分类(56)</button></div>
+        <div id="bk-vfilter" class="bk-vfilter">
+          <button type="button" class="bk-vchip active" data-bkv="all">全部</button>
+          <button type="button" class="bk-vchip" data-bkv="dc600">600V</button>
+          <button type="button" class="bk-vchip" data-bkv="ac380">380V</button>
+          <button type="button" class="bk-vchip" data-bkv="ac220">220V</button>
+          <button type="button" class="bk-vchip" data-bkv="dc110_ctrl">110V控</button>
+          <button type="button" class="bk-vchip" data-bkv="dc110_load">110V载</button>
+          <button type="button" class="bk-vchip" data-bkv="dc48">48V</button>
+          <button type="button" class="bk-vchip" data-bkv="dc24_12">24·12V</button>
+        </div>
+        <div id="breaker-grid" class="breaker-groups"></div>
       </section>
     </aside>
 
@@ -1931,6 +2020,28 @@ body {
     }
   ];
 
+  // 7 个采样熔断器 (与 BREAKERS 49 项合计 56 项，按电压等级分类展示)
+  var FUSE_SWITCH_META = {
+    FU5:  { wireId: 'FU5_FUSE',  rating: '2A', name: 'I路电压测量熔断器 FU5' },
+    FU6:  { wireId: 'FU6_FUSE',  rating: '2A', name: 'II路电压测量熔断器 FU6' },
+    FU20: { wireId: 'FU20_FUSE', rating: '2A', name: '逆变器1电压测量保险 FU20' },
+    FU22: { wireId: 'FU22_FUSE', rating: '2A', name: '逆变器2电压测量保险 FU22' },
+    FU9:  { wireId: 'FU9_FUSE',  rating: '1A', name: 'DC110V母线电压采样熔断器 FU9' },
+    FU10: { wireId: 'FU10_FUSE', rating: '1A', name: '蓄电池电压采样熔断器 FU10' },
+    FU41: { wireId: 'FU41_FUSE', rating: '1A', name: 'DC110V正对地采样熔断器 FU41' }
+  };
+
+  // 按电压等级严格排序 (DC600V → AC380V → AC220V → DC110V控制 → DC110V负载 → DC48V → DC24V/DC12V)
+  var BREAKER_GROUPS = [
+    { id: 'dc600',      label: 'DC600V',        chip: '600V',   sub: '主供电与客室电热',         color: '#ef4444', items: ['Q1', 'Q2', 'Q3', 'Q15', 'Q16', 'FU1', 'FU2', 'FU5', 'FU6'] },
+    { id: 'ac380',      label: 'AC380V',        chip: '380V',   sub: '空调·开水炉·伴热',         color: '#facc15', items: ['Q11', 'Q13', 'Q14', 'Q21', 'Q23', 'Q24', 'Q6', 'Q17', 'Q22', 'FU20', 'FU22'] },
+    { id: 'ac220',      label: 'AC220V',        chip: '220V',   sub: '插座与排风机',             color: '#38bdf8', items: ['Q8', 'Q5'] },
+    { id: 'dc110_ctrl', label: 'DC110V 控制',   chip: '110V控', sub: '总开关·控制·采样',         color: '#fb923c', items: ['Q30', 'Q20', 'Q44', 'Q19', 'Q18', 'Q4', 'Q41', 'Q42', 'FU9', 'FU10', 'FU41'] },
+    { id: 'dc110_load', label: 'DC110V 负载',   chip: '110V载', sub: '全车照明与辅机',           color: '#f59e0b', items: ['Q36', 'Q35', 'Q9', 'Q10', 'Q45', 'Q37', 'Q38', 'Q29', 'Q89', 'Q55', 'Q32', 'Q31', 'Q43', 'Q12', 'FU12', 'FU18', 'FU13', 'FU14'] },
+    { id: 'dc48',       label: 'DC48V',         chip: '48V',    sub: '尾灯DY2·列尾DY3',          color: '#22c55e', items: ['FU15', 'FU11', 'FU24', 'FU25'] },
+    { id: 'dc24_12',    label: 'DC24V / DC12V', chip: '24·12V', sub: 'DY1电源(供PLC与±12V)',     color: '#a78bfa', items: ['FU16'], note: 'DC24V/±12V 均由 DY1 经 FU16(5A) 统一供电，二级侧无独立空开' }
+  ];
+
   TKDG.data = {
     META: {
       model: 'TKDG-1T2-29(硬座)',
@@ -1943,6 +2054,8 @@ body {
     WIRES: WIRES,
     WIRE_MAP: WIRES.reduce(function (m, w) { m[w.id] = w; return m; }, {}),
     BREAKERS: BREAKERS,
+    FUSE_SWITCH_META: FUSE_SWITCH_META,
+    BREAKER_GROUPS: BREAKER_GROUPS,
     SA1_POSITIONS: SA1_POSITIONS,
     SA2_POSITIONS: SA2_POSITIONS,
     SA3_POSITIONS: SA3_POSITIONS,
@@ -2916,7 +3029,7 @@ body {
   addSig('main113Ok', [[384.8, 103.2], [396.6, 103.2]], '#ef4444', R_JYJC, 'JYJC +113', '+113', 1.15);
   addSig('main113Ok', [[384.8, 109.3], [396.6, 109.3]], '#38bdf8', R_JYJC, 'JYJC -111', '-111', 1.15);
   addSig('jyjc190Ok', [[384.8, 115.2], [396.6, 115.2]], '#f59e0b', R_JYJC, 'JYJC +190', null, 1.05);
-  addSig('jyjc190Ok', [[384.8, 115.2], [384.8, 129.2], [506.3, 129.2]], '#f59e0b', ['overview', 'dc600', 'dc110_ctrl'], '+190 绝缘信号→SA1', null, 1.0);
+  addSig('jyjc190Ok', [[384.8, 115.2], [384.8, 129.2], [493.7, 129.2]], '#f59e0b', ['overview', 'dc600', 'dc110_ctrl'], '+190 绝缘信号→SA1(9)', null, 1.0);
   addSig('dc12Ok', [[404.5, 87.4], [404.5, 100.9]], '#2dd4bf', R_12, 'JK8 A20', null, 0.9, true);
   addSig('dc12Ok', [[408.1, 87.4], [408.1, 100.9]], '#f472b6', R_12, 'JK8 +12V', null, 0.9, true);
   addSig('dc12Ok', [[411.7, 87.4], [411.7, 100.9]], '#38bdf8', R_12, 'JK8 AGND', null, 0.9, true);
@@ -2931,23 +3044,45 @@ body {
   addSig('dc600BusOk', [[390.5, 157.2], [390.5, 180.5]], '#ef4444', R_600, '+600→FU2', null, 1.05);
   addSig('dc600BusOk', [[402.1, 166.1], [402.1, 232.9]], '#38bdf8', R_600, '-600→Q16', null, 1.05);
 
-  // 2) SA1 额外行 (+24V/523/540C/541C) 与 SA2/KA3/KA4 全 16 路硬接线输出
-  addSig('plcAlive', [[494.8, 105.9], [532.2, 105.9]], '#38bdf8', R_CTRL, 'SA1 +24V→523', null, 1.0);
+  // 2) SA1 进线端 + 严格按触点黑点导通的 5 对触点行 (自动=3-4/5-6/9-10, 试验I=1-2, 试验II=7-8)
+  addSig('plcAlive', [[488.9, 105.9], [493.6, 105.9]], '#38bdf8', R_CTRL, '+24V→SA1(3)', '+24V', 1.0);
+  addSig('bus111AOk', [[486.3, 121.2], [493.6, 121.2]], '#ef4444', R_CTRL, '+111A→SA1(7)', '+111A', 1.0);
+  addSig('sa1_12', [[494.9, 97.9], [532.2, 97.9]], '#ef4444', R_CTRL, 'SA1 1-2 试验I路(DC110V)', null, 1.05);
+  addSig('sa1_34', [[494.8, 105.9], [532.2, 105.9]], '#38bdf8', R_CTRL, 'SA1 3-4 自动位(DC24V)', null, 1.05);
   addSig('in_523', [[533.4, 105.9], [541.7, 105.9]], '#38bdf8', R_CTRL, '523 自动供电反馈', null, 1.0);
-  addSig('out_540c', [[533.5, 113.7], [541.7, 113.7]], '#22c55e', R_CTRL, '540C SA1-6', null, 1.0);
-  addSig('out_541c', [[533.5, 129.2], [541.7, 129.2]], '#22c55e', R_CTRL, '541C SA1-10', null, 1.0);
+  addSig('sa1_56', [[494.9, 113.7], [532.2, 113.7]], '#f59e0b', R_CTRL, 'SA1 5-6 自动位(+190 DC110V)', null, 1.05);
+  addSig('sa1_56', [[533.4, 113.8], [539.3, 113.8]], '#f59e0b', R_CTRL, '540C SA1-6', null, 1.0);
+  addSig('sa1_78', [[494.9, 121.3], [532.3, 121.3]], '#ef4444', R_CTRL, 'SA1 7-8 试验II路(DC110V)', null, 1.05);
+  addSig('sa1_910', [[494.9, 129.2], [532.2, 129.2]], '#f59e0b', R_CTRL, 'SA1 9-10 自动位(+190 DC110V)', null, 1.05);
+  addSig('sa1_910', [[533.5, 129.2], [541.7, 129.2]], '#f59e0b', R_CTRL, '541C SA1-10', null, 1.0);
 
-  // SA2 输入母线与 KA3/KA4 驱动
+  // SA2 左侧常带进线端 + 严格按触点黑点导通 (自动=3-4 DC110V/5-6 DC24V, 试验冷=1-2/9-10, 试验暖=7-8/11-12)
   addSig('hvacCtrlOk', [[661.4, 75.1], [661.4, 180.7]], '#ef4444', R_C_P, '+112 SA2/Q41/Q42母线', '+112', 1.1);
-  addSig('hvacCtrlOk', [[685.6, 75.1], [736.6, 75.1]], '#ef4444', R_C_P, 'SA2 1-2供电', null, 1.0);
-  addSig('hw_400', [[737.9, 75.2], [794.8, 75.2]], '#f59e0b', R_C_P, '400 试验工况母线', null, 1.05);
-  addSig('hw_401', [[737.9, 82.1], [752.3, 82.1]], '#38bdf8', R_C_P, '401 自动空调允许', null, 1.05);
-  addSig('hw_520', [[737.9, 88.7], [751.5, 88.7]], '#38bdf8', R_C_P, '520 空调自动信号', null, 1.05);
+  addSig('hvacCtrlOk', [[660.8, 82.1], [684.2, 82.1]], '#ef4444', R_C_P, '+112→SA2(3) DC110V', '+112', 1.0);
+  addSig('plcAlive', [[672.8, 88.7], [684.3, 88.7]], '#38bdf8', R_C_P, '+24V→SA2(5) DC24V', '+24V', 1.0);
+  addSig('hvacCtrlOk', [[660.9, 96.2], [684.2, 96.2]], '#ef4444', R_C_P, '+112→SA2(7) DC110V', '+112', 1.0);
+  addSig('hvacCtrlOk', [[660.9, 102.7], [684.2, 102.7]], '#ef4444', R_C_P, '+112→SA2(9) DC110V', '+112', 1.0);
+  addSig('hvacCtrlOk', [[660.8, 108.6], [684.2, 108.6]], '#ef4444', R_C_P, '+112→SA2(11) DC110V', '+112', 1.0);
+  addSig('hvacCtrlOk', [[661.5, 160.1], [683.1, 160.1]], '#ef4444', R_C_P, '+112→Q41', '+112', 1.0);
+  addSig('hvacCtrlOk', [[661.5, 180.7], [683.1, 180.7]], '#ef4444', R_C_P, '+112→Q42', '+112', 1.0);
+  addSig('hw_400', [[685.6, 75.1], [736.6, 75.1]], '#ef4444', R_C_P, 'SA2 1-2 试验冷(DC110V)', null, 1.05);
+  addSig('hw_400', [[737.9, 75.2], [794.8, 75.2]], '#f59e0b', R_C_P, '400 试验冷工况母线', null, 1.05);
+  addSig('hw_401', [[685.6, 82.1], [736.6, 82.1]], '#ef4444', R_C_P, 'SA2 3-4 自动位(DC110V)', null, 1.05);
+  addSig('hw_401', [[737.9, 82.1], [752.3, 82.1]], '#ef4444', R_C_P, '401 自动空调允许(DC110V)', null, 1.05);
+  addSig('hw_520', [[685.6, 88.7], [736.6, 88.7]], '#38bdf8', R_C_P, 'SA2 5-6 自动位(DC24V)', null, 1.05);
+  addSig('hw_520', [[737.9, 88.7], [751.5, 88.7]], '#38bdf8', R_C_P, '520 空调自动信号(DC24V)', null, 1.05);
+  addSig('hw_402', [[685.6, 96.1], [736.6, 96.1]], '#fb923c', R_C_P, 'SA2 7-8 试验暖(DC110V)', null, 1.05);
   addSig('hw_402', [[737.9, 96.1], [759.1, 96.1]], '#fb923c', R_C_P, '402 试验暖→KA3', null, 1.1);
+  addSig('hw_403', [[685.6, 102.7], [736.6, 102.7]], '#22c55e', R_C_P, 'SA2 9-10 试验冷(DC110V)', null, 1.05);
   addSig('hw_403', [[737.9, 102.7], [759.1, 102.7]], '#22c55e', R_C_P, '403 试验冷→KA4', null, 1.1);
+  addSig('hw_404', [[685.6, 108.6], [736.6, 108.6]], '#fb923c', R_C_P, 'SA2 11-12 试验暖(DC110V)', null, 1.05);
+  addSig('hw_404', [[737.9, 108.6], [752.1, 108.6]], '#fb923c', R_C_P, '404 试验暖弱风母线', null, 1.05);
+  addSig('hw_404', [[752.1, 108.6], [752.1, 145.4], [795.0, 145.5]], '#fb923c', R_C_P, '404 试验暖弱风母线', null, 1.0);
+  addSig('ka3On', [[769.5, 96.3], [777.2, 96.3]], '#38bdf8', R_C_P, 'KA3 -112', '-112', 0.95);
+  addSig('ka4On', [[769.5, 102.9], [773.9, 102.9]], '#38bdf8', R_C_P, 'KA4 -112', '-112', 0.95);
+  addSig('ka34Ret', [[774.0, 96.3], [774.0, 102.8]], '#38bdf8', R_C_P, 'KA3/KA4 -112公共回流', '-112', 0.95);
   addSig('q41On', [[690.5, 160.3], [795.0, 160.3]], '#f59e0b', R_C_P, '405 试验半工况1', null, 1.0);
   addSig('q42On', [[690.5, 180.9], [795.0, 180.9]], '#f59e0b', R_C_P, '406 试验半工况2', null, 1.0);
-  addSig('hw_400', [[752.1, 108.6], [752.1, 145.4], [795.0, 145.5]], '#f59e0b', R_C_P, '404 试验风母线', null, 1.0);
   // KA4 8 路硬接线输出 (制冷，绑定问题十独立故障ID)
   [['hw_555', 75.3, '555 强风1', 'KA4_555'], ['hw_565', 81.9, '565 强风2', 'KA4_565'], ['hw_556', 87.9, '556 冷凝风机1', 'KA4_556'], ['hw_566', 94.0, '566 冷凝风机2', 'KA4_566'],
    ['hw_187', 100.6, '187 制冷1-1', 'KA4_187'], ['hw_387', 106.5, '387 制冷2-1', 'KA4_387'], ['hw_287', 114.2, '287 制冷1-2', 'KA4_287'], ['hw_487', 120.7, '487 制冷2-2', 'KA4_487']]
@@ -3164,9 +3299,12 @@ body {
   addSig('main113Ok', [[574.0, 715.8], [579.0, 715.8]], '#ef4444', R_LOAD, '+113→SA4(1)', '+113', 0.95);
   addSig('main113Ok', [[574.0, 721.0], [579.0, 721.0]], '#ef4444', R_LOAD, '+113→SA4(3)', '+113', 0.95);
   addSig('main113Ok', [[574.0, 726.2], [579.0, 726.2]], '#ef4444', R_LOAD, '+113→SA4(5)', '+113', 0.95);
-  addSig('km5Coil', [[580.1, 715.8], [601.3, 715.8]], '#fb923c', R_LOAD, 'SA4 半灯→+105', null, 0.95);
-  addSig('km6Coil', [[580.1, 721.0], [606.3, 721.0]], '#fb923c', R_LOAD, 'SA4 全灯→+106', null, 0.95);
-  addSig('km7Coil', [[580.2, 726.3], [611.3, 726.3]], '#fb923c', R_LOAD, 'SA4→+107 (KM7)', null, 0.95);
+  addSig('km5Coil', [[580.1, 715.8], [597.4, 715.8]], '#fb923c', R_LOAD, 'SA4 1-2 (全灯→+105)', null, 0.95);
+  addSig('km5Coil', [[598.6, 715.8], [601.2, 715.8]], '#fb923c', R_LOAD, 'SA4→+105 (KM5)', null, 0.95);
+  addSig('km6Coil', [[580.1, 721.0], [597.2, 721.0]], '#fb923c', R_LOAD, 'SA4 3-4 (半灯/全灯→+106)', null, 0.95);
+  addSig('km6Coil', [[598.6, 721.0], [606.2, 721.0]], '#fb923c', R_LOAD, 'SA4→+106 (KM6)', null, 0.95);
+  addSig('sa4_56', [[580.2, 726.3], [597.5, 726.3]], '#fb923c', R_LOAD, 'SA4 5-6 (半灯/全灯)', null, 0.95);
+  addSig('km7Coil', [[598.6, 726.3], [611.2, 726.3]], '#fb923c', R_LOAD, 'SA4→+107 (KM7)', null, 0.95);
   addSig('km5Coil', [[601.3, 637.5], [601.3, 650.8]], '#38bdf8', R_LOAD, 'KM5 -111', null, 0.95);
   addSig('km5Coil', [[601.3, 655.6], [601.3, 685.7]], '#fb923c', R_LOAD, '+105 KM5线圈', null, 0.95);
   addSig('km5Coil', [[601.3, 693.4], [601.3, 715.8]], '#fb923c', R_LOAD, '+105 KM5线圈', null, 0.95);
@@ -3323,10 +3461,12 @@ body {
   addSig('plcAlive', [[421.6, 504.6], [421.6, 521.9]], '#2dd4bf', ['overview', 'dc24', 'ac380'], 'PLC2↔SPQ2 RS-232', null, 0.95);
   addSig('plcAlive', [[426.5, 504.6], [426.5, 521.9]], '#2dd4bf', ['overview', 'dc24', 'ac380'], 'PLC2↔SPQ2 RS-232', null, 0.95);
 
-  // 15) KA4 / KA3 左侧垂直母线与分支馈线 (400 / 404 / 405 / 406)
-  [[[790.0, 75.2], [790.0, 94.0]], [[790.0, 81.9], [795.0, 81.9]], [[790.0, 87.9], [795.0, 87.9]], [[790.0, 94.0], [795.0, 94.0]],
-   [[790.0, 145.5], [790.0, 151.9]], [[790.0, 152.0], [795.0, 152.0]]].forEach(function (pts) {
-    addSig('hw_400', pts, '#f59e0b', R_C_P, '400/404 试验风母线', null, 1.0);
+  // 15) KA4 / KA3 左侧垂直母线与分支馈线 (400 仅试验冷 / 404 仅试验暖 / 405 / 406)
+  [[[790.0, 75.2], [790.0, 94.0]], [[790.0, 81.9], [795.0, 81.9]], [[790.0, 87.9], [795.0, 87.9]], [[790.0, 94.0], [795.0, 94.0]]].forEach(function (pts) {
+    addSig('hw_400', pts, '#f59e0b', R_C_P, '400 试验冷强风/冷凝母线', null, 1.0);
+  });
+  [[[790.0, 145.5], [790.0, 151.9]], [[790.0, 152.0], [795.0, 152.0]]].forEach(function (pts) {
+    addSig('hw_404', pts, '#fb923c', R_C_P, '404 试验暖弱风母线', null, 1.0);
   });
   [[[785.2, 100.6], [785.2, 160.2]], [[785.2, 100.6], [795.0, 100.6]], [[790.0, 100.6], [790.0, 106.8]], [[790.0, 106.9], [795.0, 106.9]],
    [[790.1, 160.3], [790.1, 173.4]], [[790.1, 166.8], [795.0, 166.8]], [[790.1, 173.4], [795.0, 173.4]]].forEach(function (pts) {
@@ -3361,8 +3501,9 @@ body {
   addSig('dc12Ok', [[442.4, 149.2], [448.5, 149.2]], '#38bdf8', R_12, 'JK3 AGND', 'AGND', 0.9, true);
   addSig('ctrl111Ok', [[238.3, 195.6], [238.3, 214.4]], '#38bdf8', ['overview', 'dc600', 'ac380'], 'KA15/25/18 -111', '-111', 0.9);
 
-  // 18) SA1 竖向连线与 4A (Q18/VD1/SB2) 供电请求回路
-  addSig('ctrl111Ok', [[478.8, 113.7], [478.8, 129.1]], '#38bdf8', R_CTRL, 'SA1 公共线', null, 1.0);
+  // 18) SA1 +190 竖向连线与 4A (Q18/VD1/SB2) 供电请求回路
+  addSig('jyjc190Ok', [[478.8, 113.7], [478.8, 129.1]], '#f59e0b', R_CTRL, '+190→SA1(5/9)', null, 1.0);
+  addSig('jyjc190Ok', [[478.9, 113.7], [493.7, 113.7]], '#f59e0b', R_CTRL, '+190→SA1(5)', null, 1.0);
   addSig('main113Ok', [[467.9, 148.2], [481.8, 148.2]], '#ef4444', R_CTRL, '+113→Q18', '+113', 1.1);
   addSig('req41Ok', [[508.4, 148.2], [527.9, 148.2]], '#fb923c', R_CTRL, '+141→SB2', '+141', 1.15);
   addSig('sb2Active', [[531.4, 148.2], [545.8, 148.2]], '#22c55e', R_CTRL, 'SB2→干线41', null, 1.2);
@@ -5419,10 +5560,19 @@ body {
       km3On: !!km3Energized,
       ka3On: !!ka3CoilOk,
       ka4On: !!ka4CoilOk,
+      ka34Ret: !!(ka3CoilOk || ka4CoilOk),
+      bus111AOk: !!bus111AOk,
+      sa1_12: !!(bus111AOk && ctrl.sa1 === 'test1'),
+      sa1_34: !!(plcAlive && ctrl.sa1 === 'auto'),
+      sa1_56: !!(main113Ok && ctrl111NegOk && ctrl.sa1 === 'auto'),
+      sa1_78: !!(bus111AOk && ctrl.sa1 === 'test2'),
+      sa1_910: !!(main113Ok && ctrl111NegOk && ctrl.sa1 === 'auto'),
+      sa4_56: !!(main113Ok && ctrl111NegOk && sa4.emerg),
       q41On: !!q41FeedOk,
       q42On: !!q42FeedOk,
-      // SA2 / KA3 / KA4 硬接线输出 (含问题十16路触头状态)
-      hw_400: !!(hvacCtrlAlive && (ctrl.sa2 === 'test_cool' || ctrl.sa2 === 'test_heat')),
+      // SA2 / KA3 / KA4 硬接线输出 (严格按 SA2 触点黑点导通: 自动位仅3-4/5-6通，试验冷仅1-2/9-10通，试验暖仅7-8/11-12通!)
+      hw_400: !!(hvacCtrlAlive && ctrl.sa2 === 'test_cool'),
+      hw_404: !!(hvacCtrlAlive && ctrl.sa2 === 'test_heat'),
       hw_401: !!(hvacCtrlAlive && ctrl.sa2 === 'auto'),
       hw_520: !!(plcAlive && ctrl.sa2 === 'auto'),
       hw_402: !!(hvacCtrlAlive && ctrl.sa2 === 'test_heat'),
@@ -7477,7 +7627,8 @@ body {
   var probeClickMode = false;
   var probeNext = 'a';
   var dmmMode = 'V'; // 'V' | 'R'
-  var showAllBreakers = false;
+  var showAllBreakers = true;
+  var activeBkVoltage = 'all';
   var locateFlashTimer = null;
   var tempSimTimer = null;
   var activeWireId = null;
@@ -7816,21 +7967,61 @@ body {
     $('sl-loadV').value = state.controls.loadV;
     $('sl-loadW').value = state.controls.loadW;
 
-    var allBkIds = Object.keys(data.BREAKERS);
-    var commonBks = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q8', 'Q9', 'Q11', 'Q15', 'Q17', 'Q19', 'Q20', 'Q21', 'Q30', 'Q31', 'Q35', 'Q36', 'Q38', 'Q44', 'FU15', 'FU16'];
-    var showBks = showAllBreakers ? allBkIds : commonBks;
+    var groups = data.BREAKER_GROUPS || [];
+    var fuseMeta = data.FUSE_SWITCH_META || {};
+    var totalCount = groups.reduce(function (acc, g) { return acc + g.items.length; }, 0);
     var expBtn = $('btn-bk-expand');
-    if (expBtn) expBtn.textContent = showAllBreakers ? ('收起常用(' + commonBks.length + ')') : ('展开全部(' + allBkIds.length + ')');
-    $('breaker-grid').innerHTML = showBks.map(function (id) {
-      var def = data.BREAKERS[id];
-      var b = state.breakers[id];
-      var trip = !!r.effectiveBreakers[id];
-      var cls = 'bk-btn' + (trip ? ' tripped' : (!b.closed ? ' off' : ''));
-      return '<button type="button" class="' + cls + '" data-bk="' + id + '" title="' + def.name + ' (点击合分/复位)">'
-        + '<b>' + id + '</b>'
-        + '<span>' + (trip ? '跳闸!' : (b.closed ? '合' : '分')) + ' ' + def.rating + '</span>'
-        + '</button>';
-    }).join('');
+    if (expBtn) expBtn.textContent = showAllBreakers ? ('收起分类(' + totalCount + ')') : ('按电压分类(' + totalCount + ')');
+    var vf = $('bk-vfilter');
+    if (vf) {
+      vf.style.display = showAllBreakers ? 'flex' : 'none';
+      vf.querySelectorAll('.bk-vchip').forEach(function (ch) {
+        ch.classList.toggle('active', ch.dataset.bkv === activeBkVoltage);
+      });
+    }
+    var bkContainer = $('breaker-grid');
+    if (!showAllBreakers) {
+      bkContainer.innerHTML = '';
+      bkContainer.style.display = 'none';
+    } else {
+      bkContainer.style.display = 'flex';
+      bkContainer.innerHTML = groups.filter(function (g) {
+        return activeBkVoltage === 'all' || g.id === activeBkVoltage;
+      }).map(function (g) {
+        var btns = g.items.map(function (id) {
+          var def = data.BREAKERS[id];
+          if (def) {
+            var b = state.breakers[id];
+            var trip = !!r.effectiveBreakers[id];
+            var isFuse = id.indexOf('FU') === 0;
+            var cls = 'bk-btn' + (isFuse ? ' is-fuse' : '') + (trip ? ' tripped' : (!b.closed ? ' off' : ''));
+            return '<button type="button" class="' + cls + '" data-bk="' + id + '" title="' + def.name + (isFuse ? ' [熔断器]' : ' [断路器]') + ' (点击合分/复位)">'
+              + '<b>' + id + '</b>'
+              + '<span>' + (trip ? '跳闸!' : (b.closed ? '合' : '分')) + ' ' + def.rating + '</span>'
+              + '</button>';
+          }
+          var fm = fuseMeta[id];
+          if (fm) {
+            var fOpen = state.faults[fm.wireId] && state.faults[fm.wireId].type === 'open';
+            var fCls = 'bk-btn is-fuse' + (fOpen ? ' tripped' : '');
+            return '<button type="button" class="' + fCls + '" data-fuse-wire="' + fm.wireId + '" title="' + fm.name + ' [采样熔断器] (点击熔断/恢复)">'
+              + '<b>' + id + '</b>'
+              + '<span>' + (fOpen ? '断!' : '合') + ' ' + fm.rating + '</span>'
+              + '</button>';
+          }
+          return '';
+        }).join('');
+        return '<div class="bk-group">'
+          + '<div class="bk-group-hdr" style="border-left-color:' + g.color + '">'
+          + '<span class="bk-group-lbl" style="color:' + g.color + '">' + g.label + '</span>'
+          + '<span class="bk-group-sub">' + g.sub + '</span>'
+          + '<span class="bk-group-cnt">' + g.items.length + '</span>'
+          + '</div>'
+          + '<div class="bk-group-grid">' + btns + '</div>'
+          + (g.note ? '<div class="bk-group-note">' + g.note + '</div>' : '')
+          + '</div>';
+      }).join('');
+    }
   }
 
   function renderSchematic() {
@@ -8336,7 +8527,24 @@ body {
       });
     });
 
+    var bkVf = $('bk-vfilter');
+    if (bkVf) {
+      bkVf.addEventListener('click', function (e) {
+        var ch = e.target.closest('.bk-vchip[data-bkv]');
+        if (!ch) return;
+        activeBkVoltage = ch.dataset.bkv;
+        renderLeftControls();
+      });
+    }
     $('breaker-grid').addEventListener('click', function (e) {
+      var fBtn = e.target.closest('[data-fuse-wire]');
+      if (fBtn) {
+        var wid = fBtn.dataset.fuseWire;
+        if (state.faults[wid] && state.faults[wid].type === 'open') delete state.faults[wid];
+        else state.faults[wid] = { type: 'open' };
+        renderAll();
+        return;
+      }
       var btn = e.target.closest('[data-bk]');
       if (btn) toggleBreaker(btn.dataset.bk);
     });

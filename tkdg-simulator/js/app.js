@@ -19,7 +19,8 @@
   var probeClickMode = false;
   var probeNext = 'a';
   var dmmMode = 'V'; // 'V' | 'R'
-  var showAllBreakers = false;
+  var showAllBreakers = true;
+  var activeBkVoltage = 'all';
   var locateFlashTimer = null;
   var tempSimTimer = null;
   var activeWireId = null;
@@ -358,21 +359,61 @@
     $('sl-loadV').value = state.controls.loadV;
     $('sl-loadW').value = state.controls.loadW;
 
-    var allBkIds = Object.keys(data.BREAKERS);
-    var commonBks = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q8', 'Q9', 'Q11', 'Q15', 'Q17', 'Q19', 'Q20', 'Q21', 'Q30', 'Q31', 'Q35', 'Q36', 'Q38', 'Q44', 'FU15', 'FU16'];
-    var showBks = showAllBreakers ? allBkIds : commonBks;
+    var groups = data.BREAKER_GROUPS || [];
+    var fuseMeta = data.FUSE_SWITCH_META || {};
+    var totalCount = groups.reduce(function (acc, g) { return acc + g.items.length; }, 0);
     var expBtn = $('btn-bk-expand');
-    if (expBtn) expBtn.textContent = showAllBreakers ? ('收起常用(' + commonBks.length + ')') : ('展开全部(' + allBkIds.length + ')');
-    $('breaker-grid').innerHTML = showBks.map(function (id) {
-      var def = data.BREAKERS[id];
-      var b = state.breakers[id];
-      var trip = !!r.effectiveBreakers[id];
-      var cls = 'bk-btn' + (trip ? ' tripped' : (!b.closed ? ' off' : ''));
-      return '<button type="button" class="' + cls + '" data-bk="' + id + '" title="' + def.name + ' (点击合分/复位)">'
-        + '<b>' + id + '</b>'
-        + '<span>' + (trip ? '跳闸!' : (b.closed ? '合' : '分')) + ' ' + def.rating + '</span>'
-        + '</button>';
-    }).join('');
+    if (expBtn) expBtn.textContent = showAllBreakers ? ('收起分类(' + totalCount + ')') : ('按电压分类(' + totalCount + ')');
+    var vf = $('bk-vfilter');
+    if (vf) {
+      vf.style.display = showAllBreakers ? 'flex' : 'none';
+      vf.querySelectorAll('.bk-vchip').forEach(function (ch) {
+        ch.classList.toggle('active', ch.dataset.bkv === activeBkVoltage);
+      });
+    }
+    var bkContainer = $('breaker-grid');
+    if (!showAllBreakers) {
+      bkContainer.innerHTML = '';
+      bkContainer.style.display = 'none';
+    } else {
+      bkContainer.style.display = 'flex';
+      bkContainer.innerHTML = groups.filter(function (g) {
+        return activeBkVoltage === 'all' || g.id === activeBkVoltage;
+      }).map(function (g) {
+        var btns = g.items.map(function (id) {
+          var def = data.BREAKERS[id];
+          if (def) {
+            var b = state.breakers[id];
+            var trip = !!r.effectiveBreakers[id];
+            var isFuse = id.indexOf('FU') === 0;
+            var cls = 'bk-btn' + (isFuse ? ' is-fuse' : '') + (trip ? ' tripped' : (!b.closed ? ' off' : ''));
+            return '<button type="button" class="' + cls + '" data-bk="' + id + '" title="' + def.name + (isFuse ? ' [熔断器]' : ' [断路器]') + ' (点击合分/复位)">'
+              + '<b>' + id + '</b>'
+              + '<span>' + (trip ? '跳闸!' : (b.closed ? '合' : '分')) + ' ' + def.rating + '</span>'
+              + '</button>';
+          }
+          var fm = fuseMeta[id];
+          if (fm) {
+            var fOpen = state.faults[fm.wireId] && state.faults[fm.wireId].type === 'open';
+            var fCls = 'bk-btn is-fuse' + (fOpen ? ' tripped' : '');
+            return '<button type="button" class="' + fCls + '" data-fuse-wire="' + fm.wireId + '" title="' + fm.name + ' [采样熔断器] (点击熔断/恢复)">'
+              + '<b>' + id + '</b>'
+              + '<span>' + (fOpen ? '断!' : '合') + ' ' + fm.rating + '</span>'
+              + '</button>';
+          }
+          return '';
+        }).join('');
+        return '<div class="bk-group">'
+          + '<div class="bk-group-hdr" style="border-left-color:' + g.color + '">'
+          + '<span class="bk-group-lbl" style="color:' + g.color + '">' + g.label + '</span>'
+          + '<span class="bk-group-sub">' + g.sub + '</span>'
+          + '<span class="bk-group-cnt">' + g.items.length + '</span>'
+          + '</div>'
+          + '<div class="bk-group-grid">' + btns + '</div>'
+          + (g.note ? '<div class="bk-group-note">' + g.note + '</div>' : '')
+          + '</div>';
+      }).join('');
+    }
   }
 
   function renderSchematic() {
@@ -878,7 +919,24 @@
       });
     });
 
+    var bkVf = $('bk-vfilter');
+    if (bkVf) {
+      bkVf.addEventListener('click', function (e) {
+        var ch = e.target.closest('.bk-vchip[data-bkv]');
+        if (!ch) return;
+        activeBkVoltage = ch.dataset.bkv;
+        renderLeftControls();
+      });
+    }
     $('breaker-grid').addEventListener('click', function (e) {
+      var fBtn = e.target.closest('[data-fuse-wire]');
+      if (fBtn) {
+        var wid = fBtn.dataset.fuseWire;
+        if (state.faults[wid] && state.faults[wid].type === 'open') delete state.faults[wid];
+        else state.faults[wid] = { type: 'open' };
+        renderAll();
+        return;
+      }
       var btn = e.target.closest('[data-bk]');
       if (btn) toggleBreaker(btn.dataset.bk);
     });

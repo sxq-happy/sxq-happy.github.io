@@ -120,8 +120,18 @@
       </section>
 
       <section class="card">
-        <div class="card-title">断路器 / 熔断器 <button type="button" id="btn-bk-expand" class="btn sm">展开全部(46)</button></div>
-        <div id="breaker-grid" class="breaker-grid"></div>
+        <div class="card-title">断路器 / 熔断器 <button type="button" id="btn-bk-expand" class="btn sm">收起分类(56)</button></div>
+        <div id="bk-vfilter" class="bk-vfilter">
+          <button type="button" class="bk-vchip active" data-bkv="all">全部</button>
+          <button type="button" class="bk-vchip" data-bkv="dc600">600V</button>
+          <button type="button" class="bk-vchip" data-bkv="ac380">380V</button>
+          <button type="button" class="bk-vchip" data-bkv="ac220">220V</button>
+          <button type="button" class="bk-vchip" data-bkv="dc110_ctrl">110V控</button>
+          <button type="button" class="bk-vchip" data-bkv="dc110_load">110V载</button>
+          <button type="button" class="bk-vchip" data-bkv="dc48">48V</button>
+          <button type="button" class="bk-vchip" data-bkv="dc24_12">24·12V</button>
+        </div>
+        <div id="breaker-grid" class="breaker-groups"></div>
       </section>
     </aside>
 

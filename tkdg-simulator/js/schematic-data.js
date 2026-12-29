@@ -615,6 +615,28 @@
     }
   ];
 
+  // 7 个采样熔断器 (与 BREAKERS 49 项合计 56 项，按电压等级分类展示)
+  var FUSE_SWITCH_META = {
+    FU5:  { wireId: 'FU5_FUSE',  rating: '2A', name: 'I路电压测量熔断器 FU5' },
+    FU6:  { wireId: 'FU6_FUSE',  rating: '2A', name: 'II路电压测量熔断器 FU6' },
+    FU20: { wireId: 'FU20_FUSE', rating: '2A', name: '逆变器1电压测量保险 FU20' },
+    FU22: { wireId: 'FU22_FUSE', rating: '2A', name: '逆变器2电压测量保险 FU22' },
+    FU9:  { wireId: 'FU9_FUSE',  rating: '1A', name: 'DC110V母线电压采样熔断器 FU9' },
+    FU10: { wireId: 'FU10_FUSE', rating: '1A', name: '蓄电池电压采样熔断器 FU10' },
+    FU41: { wireId: 'FU41_FUSE', rating: '1A', name: 'DC110V正对地采样熔断器 FU41' }
+  };
+
+  // 按电压等级严格排序 (DC600V → AC380V → AC220V → DC110V控制 → DC110V负载 → DC48V → DC24V/DC12V)
+  var BREAKER_GROUPS = [
+    { id: 'dc600',      label: 'DC600V',        chip: '600V',   sub: '主供电与客室电热',         color: '#ef4444', items: ['Q1', 'Q2', 'Q3', 'Q15', 'Q16', 'FU1', 'FU2', 'FU5', 'FU6'] },
+    { id: 'ac380',      label: 'AC380V',        chip: '380V',   sub: '空调·开水炉·伴热',         color: '#facc15', items: ['Q11', 'Q13', 'Q14', 'Q21', 'Q23', 'Q24', 'Q6', 'Q17', 'Q22', 'FU20', 'FU22'] },
+    { id: 'ac220',      label: 'AC220V',        chip: '220V',   sub: '插座与排风机',             color: '#38bdf8', items: ['Q8', 'Q5'] },
+    { id: 'dc110_ctrl', label: 'DC110V 控制',   chip: '110V控', sub: '总开关·控制·采样',         color: '#fb923c', items: ['Q30', 'Q20', 'Q44', 'Q19', 'Q18', 'Q4', 'Q41', 'Q42', 'FU9', 'FU10', 'FU41'] },
+    { id: 'dc110_load', label: 'DC110V 负载',   chip: '110V载', sub: '全车照明与辅机',           color: '#f59e0b', items: ['Q36', 'Q35', 'Q9', 'Q10', 'Q45', 'Q37', 'Q38', 'Q29', 'Q89', 'Q55', 'Q32', 'Q31', 'Q43', 'Q12', 'FU12', 'FU18', 'FU13', 'FU14'] },
+    { id: 'dc48',       label: 'DC48V',         chip: '48V',    sub: '尾灯DY2·列尾DY3',          color: '#22c55e', items: ['FU15', 'FU11', 'FU24', 'FU25'] },
+    { id: 'dc24_12',    label: 'DC24V / DC12V', chip: '24·12V', sub: 'DY1电源(供PLC与±12V)',     color: '#a78bfa', items: ['FU16'], note: 'DC24V/±12V 均由 DY1 经 FU16(5A) 统一供电，二级侧无独立空开' }
+  ];
+
   TKDG.data = {
     META: {
       model: 'TKDG-1T2-29(硬座)',
@@ -627,6 +649,8 @@
     WIRES: WIRES,
     WIRE_MAP: WIRES.reduce(function (m, w) { m[w.id] = w; return m; }, {}),
     BREAKERS: BREAKERS,
+    FUSE_SWITCH_META: FUSE_SWITCH_META,
+    BREAKER_GROUPS: BREAKER_GROUPS,
     SA1_POSITIONS: SA1_POSITIONS,
     SA2_POSITIONS: SA2_POSITIONS,
     SA3_POSITIONS: SA3_POSITIONS,
