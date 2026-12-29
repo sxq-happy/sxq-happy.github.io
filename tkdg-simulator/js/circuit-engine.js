@@ -1263,8 +1263,11 @@
         energized = inv1InputOk;
         vLabel = energized ? effective110V.toFixed(1) + 'V' : (isOpen(state, '-140') ? '浮空110V!' : '0V');
         danger = isOpen(state, '-140');
-      } else if (w.id === '+108' || w.id === '+131') {
-        energized = load121Ok && brOn('Q31') && !isOpen(state, w.id);
+      } else if (w.id === '+108') {
+        energized = load121Ok && brOn('Q31') && !isOpen(state, '+108');
+        vLabel = energized ? effective110V.toFixed(1) + 'V' : '0V';
+      } else if (w.id === '+131') {
+        energized = dcAux.emergLight;
         vLabel = energized ? effective110V.toFixed(1) + 'V' : '0V';
       } else if (w.id === '+189' || w.id === '-189') {
         energized = load121Ok && brOn('Q89') && !isOpen(state, w.id);
@@ -1577,7 +1580,39 @@
       hl4_red: hl.HL4 === 'red' ? 'fault' : false,
       hl5_red: hl.HL5 === 'red' ? 'fault' : false,
       hl6_green: hl.HL6 === 'green',
-      hl6_red: hl.HL6 === 'red' ? 'fault' : false
+      hl6_red: hl.HL6 === 'red' ? 'fault' : false,
+      // Row E 照明/防滑器/辅助电源/左侧继电器/列车网补充信号
+      km5Coil: !!(main113Ok && ctrl111NegOk && sa4.half),
+      km6Coil: !!(main113Ok && ctrl111NegOk && sa4.full),
+      km7Coil: !!(main113Ok && ctrl111NegOk && !dc600BusOk),
+      emergLight: !!dcAux.emergLight,
+      halfLight: !!halfLightOn,
+      fullLight: !!fullLightOn,
+      fhqOk: !!dcAux.fhq,
+      zwyOk: !!dcAux.zwy,
+      axleRecOk: !!dcAux.axleRec,
+      toiletDispOk: !!dcAux.toiletDisp,
+      dy2OutOk: !!dy2OutOk,
+      dy3OutOk: !!dy3OutOk,
+      q12OutOk: !!dcAux.sideLight,
+      req41Ok: !!req41Ok,
+      km3AllowOk: !!km3Energized,
+      trainNetOk: !!plcAlive,
+      isoOk: !!isoSourceOk,
+      czOk: !!czPowerOk,
+      q15TopOk: !!(dc600BusOk && brOn('FU1')),
+      q16TopOk: !!(dc600BusOk && brOn('FU2')),
+      ka15On: !!(nbq1Alive && ctrl111Alive),
+      ka25On: (dc600BusOk && !nbq1Alive && ctrl111Alive) ? 'fault' : false,
+      ka18On: false,
+      ka16On: !!(nbq2Alive && ctrl111Alive),
+      ka26On: (dc600BusOk && !nbq2Alive && ctrl111Alive) ? 'fault' : false,
+      ka17On: !!(cdqInputOk && ctrl111Alive),
+      ka27On: (dc600BusOk && !cdqInputOk && ctrl111Alive) ? 'fault' : false,
+      km4On: !!(!underVoltCutoff && bus110PosOk && bus110NegOk),
+      inv1Norm: !!inv1InputOk,
+      inv1Fault: (load121Ok && !inv1InputOk) ? 'fault' : false,
+      jyjc190Ok: !!(main113Ok && ctrl111NegOk)
     };
 
     var sensorMeta = {
