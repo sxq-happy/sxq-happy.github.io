@@ -1492,8 +1492,8 @@
 
     // ==================== 5. 柜面指示灯 HL1~HL6 状态 ====================
     var hl = {
-      HL1: !ctrl111NegOk ? 'off' : ((km1On && km1AuxFbCt.closed && !fu5Open && !jk1Bad) ? 'green' : ((l1SenseOk && !km1AuxFbOpen) ? 'off' : 'red')),
-      HL2: !ctrl111NegOk ? 'off' : ((km2On && km2AuxFbCt.closed && !fu6Open && !jk2Bad) ? 'green' : ((l2SenseOk && km2AuxFbCt.closed) ? 'off' : 'red')),
+      HL1: !ctrl111NegOk ? 'off' : (km1On ? ((km1AuxFbCt.closed && !fu5Open && !jk1Bad) ? 'green' : 'red') : ((l1SenseOk && !fu5Open && !jk1Bad && !km1AuxFbCt.welded) ? 'off' : 'red')),
+      HL2: !ctrl111NegOk ? 'off' : (km2On ? ((km2AuxFbCt.closed && !fu6Open && !jk2Bad) ? 'green' : 'red') : ((l2SenseOk && !fu6Open && !jk2Bad && !km2AuxFbCt.welded) ? 'off' : 'red')),
       HL3: !ctrl111NegOk ? 'off' : (hvacFault ? 'red' : ((compStatus.m11 || compStatus.m21) ? 'green' : 'off')),
       HL4: !ctrl111NegOk ? 'off' : ((cdqInputOk && nbq1Alive && nbq2Alive && !nbq1SenseBad && !nbq2SenseBad) ? 'green' : (dc600BusOk ? 'red' : 'off')),
       HL5: (!ctrl111NegOk || isOpen(state, '200')) ? 'off' : (insulFault ? 'red' : 'off'),
