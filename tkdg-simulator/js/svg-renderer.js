@@ -505,7 +505,7 @@
       var id = 'HL' + (i + 1);
       var st = result.hl[id];
       var y = 114 + i * 56;
-      s += drawBox(752, y, 114, 42, id + ' ' + hlNames[i], st === 'green' ? '绿灯亮' : (st === 'red' ? '红灯亮!' : '熄灭'), st === 'green' ? 'on' : (st === 'red' ? 'fault' : ''));
+      s += drawBox(752, y, 114, 42, id + ' ' + hlNames[i], st === 'green' ? '绿灯亮' : (st === 'red' ? '红灯亮!' : (st === 'orange' ? '橙灯故障!' : '熄灭')), st === 'green' ? 'on' : (st === 'red' ? 'fault' : (st === 'orange' ? 'warn' : '')));
     }
 
     // 清晰错位测点
@@ -771,17 +771,18 @@
   }
 
   // ==================== 视图 6: 空调双制冷循环原理图 (彻底重构防碰撞!) ====================
-  function drawFanIcon(cx, cy, r, spinClass, title, sub, active) {
-    var col = active ? '#38bdf8' : '#64748b';
+  function drawFanIcon(cx, cy, r, spinClass, title, sub, active, reversed) {
+    var col = reversed ? '#f97316' : (active ? '#38bdf8' : '#64748b');
+    var bladeFill = reversed ? 'rgba(249,115,22,0.28)' : (active ? 'rgba(56,189,248,0.28)' : 'rgba(100,116,139,0.18)');
     var blades = '';
     for (var i = 0; i < 3; i++) {
-      blades += '<ellipse cx="0" cy="' + (-r * 0.44).toFixed(1) + '" rx="' + (r * 0.22).toFixed(1) + '" ry="' + (r * 0.44).toFixed(1) + '" fill="' + (active ? 'rgba(56,189,248,0.28)' : 'rgba(100,116,139,0.18)') + '" stroke="' + col + '" stroke-width="1.3" transform="rotate(' + (i * 120) + ')"/>';
+      blades += '<ellipse cx="0" cy="' + (-r * 0.44).toFixed(1) + '" rx="' + (r * 0.22).toFixed(1) + '" ry="' + (r * 0.44).toFixed(1) + '" fill="' + bladeFill + '" stroke="' + col + '" stroke-width="1.3" transform="rotate(' + (i * 120) + ')"/>';
     }
     return '<g transform="translate(' + cx + ',' + cy + ')">'
       + '<circle r="' + r + '" fill="#0b1322" stroke="' + col + '" stroke-width="1.8"/>'
       + '<g class="' + spinClass + '">' + blades + '<circle r="4" fill="' + col + '"/></g>'
       + '<text class="probe-label" y="' + (r + 16) + '" text-anchor="middle" style="font-size:10.5px;">' + esc(title) + '</text>'
-      + (sub ? '<text class="probe-label" y="' + (r + 29) + '" text-anchor="middle" style="font-size:9px;fill:' + (active ? '#7dd3fc' : '#94a3b8') + ';">' + esc(sub) + '</text>' : '')
+      + (sub ? '<text class="probe-label" y="' + (r + 29) + '" text-anchor="middle" style="font-size:9px;fill:' + (reversed ? '#fdba74' : (active ? '#7dd3fc' : '#94a3b8')) + ';">' + esc(sub) + '</text>' : '')
       + '</g>';
   }
 
@@ -820,10 +821,15 @@
       cond1Title: '冷凝器 3 (系统3)',
       cond2Title: '冷凝器 4 (系统4)',
       cond1Wire: 'HVAC_HP3_DIRTY',
+      cond2Wire: 'HVAC_HP4_DIRTY',
       condFanTitle: '冷凝风机 (M24)',
       condFanWire: 'FR24_NC',
-      condFanTip: '冷凝风机 M24 / FR24 (4.3A) — 点击设定故障',
+      condRevWire: 'HVAC_COND_REV2',
+      condFanTip: '冷凝风机 M24 / FR24 (4.3A, 过热/过流/不平衡/缺相) — 点击设定保护',
       filter1Wire: 'HVAC_FILTER3_CLOG',
+      filter2Wire: 'HVAC_FILTER4_CLOG',
+      evapWire: 'HVAC_EVAP2_DIRTY',
+      evapRevWire: 'HVAC_EVAP_REV2',
       filter1Name: '干燥过滤3',
       cap1Name: '毛细管3',
       filter2Name: '干燥过滤4',
@@ -832,30 +838,40 @@
       sep2Name: '气液分离4',
       evapFanName: '蒸发风机 (M21/M22)',
       evapFanWire: 'FR21_NC',
-      evapFanTip: '蒸发风机 M21/M22 / FR21 — 点击设定故障',
+      evapFanTip: '蒸发风机 M21/M22 / FR21 (过热/过流/不平衡/缺相) — 点击设定保护',
       preheatWire: 'HVAC_FT23_OT',
-      preheatTip: '空气预热器 DR21/DR22 & FT23超温 — 点击设定故障',
+      preheatTip: '空气预热器 DR21/DR22 & FT23超温 (70±5℃) — 点击设定故障',
       comp1Name: '压缩机2-1 (M26)',
       comp1Wire: 'KM26_MAIN_U',
+      comp1FaWire: 'FA26_NC',
+      comp2FaWire: 'FA27_NC',
       comp1Fault: result.hvac.comp21Fault,
       comp1Current: result.hvac.comp21Current,
       comp2Name: '压缩机2-2 (M27)',
       comp2Wire: 'HVAC_LP4_LEAK',
-      hp1Tag: 'HP3', hp1Wire: 'HVAC_HP3_DIRTY', hp1Tip: '高压压力开关HP3 (2.9±0.1MPa断 / 2.4±0.15MPa通)',
-      lp1Tag: 'LP3', lp1Wire: 'HVAC_LP3_LEAK', lp1Tip: '低压压力开关LP3 (0.19±0.05MPa断 / 0.32±0.05MPa通)',
-      hp2Tag: 'HP4', hp2Wire: 'HVAC_HP4_SW', hp2Tip: '高压压力开关HP4 (2.9±0.1MPa断 / 2.4±0.15MPa通)',
-      lp2Tag: 'LP4', lp2Wire: 'HVAC_LP4_LEAK', lp2Tip: '低压压力开关LP4 (0.19±0.05MPa断 / 0.32±0.05MPa通)',
-      chainText: 'M24: 566 → FR24 → KM24   ｜   M26: 387 → FP21(HP3/LP3) → 389 → KM26   ｜   DR21: 67 → FT23 → 68 → KM28',
+      pipe1Wire: 'HVAC_LP3_LEAK',
+      pipe2Wire: 'HVAC_LP4_LEAK',
+      ftTripped: !!(ref.ft23Tripped || ref.ft24Tripped),
+      hp1Tag: 'HP3', hp1Wire: 'HVAC_HP3_DIRTY', hp1Tip: '冷凝器3灰尘脏堵 & HP3 (2.9±0.1MPa断)',
+      lp1Tag: 'LP3', lp1Wire: 'HVAC_LP3_LEAK', lp1Tip: '系统3冷媒漏点/加多/加少 & LP3 (0.19±0.05MPa断)',
+      hp2Tag: 'HP4', hp2Wire: 'HVAC_HP4_DIRTY', hp2Tip: '冷凝器4灰尘脏堵 & HP4 (2.9±0.1MPa断)',
+      lp2Tag: 'LP4', lp2Wire: 'HVAC_LP4_LEAK', lp2Tip: '系统4冷媒漏点/加多/加少 & LP4 (0.19±0.05MPa断)',
+      chainText: 'M24: 566 → FR24 → KM24   ｜   M26: 387 → FP21(HP3/LP3) → 389 → KM26   ｜   DR21: 67 → FT23(70±5℃) → 68 → KM28',
       probes: ['566', '387', '389', '487', '489', '67', '68', 'PE']
     } : {
       title: '1号空调机组制冷循环与机电联锁图 (KLD-29)',
       cond1Title: '冷凝器 1 (系统1)',
       cond2Title: '冷凝器 2 (系统2)',
       cond1Wire: 'HVAC_HP1_DIRTY',
+      cond2Wire: 'HVAC_HP2_DIRTY',
       condFanTitle: '冷凝风机 (M14)',
       condFanWire: 'FR14_NC',
-      condFanTip: '冷凝风机 M14 / FR14 (4.3A) — 点击设定故障',
+      condRevWire: 'HVAC_COND_REV1',
+      condFanTip: '冷凝风机 M14 / FR14 (4.3A, 过热/过流/不平衡/缺相) — 点击设定保护',
       filter1Wire: 'HVAC_FILTER1_CLOG',
+      filter2Wire: 'HVAC_FILTER2_CLOG',
+      evapWire: 'HVAC_EVAP1_DIRTY',
+      evapRevWire: 'HVAC_EVAP_REV1',
       filter1Name: '干燥过滤1',
       cap1Name: '毛细管1',
       filter2Name: '干燥过滤2',
@@ -864,20 +880,25 @@
       sep2Name: '气液分离2',
       evapFanName: '蒸发风机 (M11/M12)',
       evapFanWire: 'FR11_NC',
-      evapFanTip: '蒸发风机 M11/M12 / FR11 — 点击设定故障',
+      evapFanTip: '蒸发风机 M11/M12 / FR11 (过热/过流/不平衡/缺相) — 点击设定保护',
       preheatWire: 'HVAC_FT13_OT',
-      preheatTip: '空气预热器 DR11/DR12 & FT13超温 — 点击设定故障',
+      preheatTip: '空气预热器 DR11/DR12 & FT13超温 (70±5℃) — 点击设定故障',
       comp1Name: '压缩机1-1 (M16)',
       comp1Wire: 'KM16_MAIN_U',
+      comp1FaWire: 'FA16_NC',
+      comp2FaWire: 'FA17_NC',
       comp1Fault: result.hvac.comp11Fault,
       comp1Current: result.hvac.comp11Current,
       comp2Name: '压缩机1-2 (M17)',
       comp2Wire: 'HVAC_LP2_LEAK',
-      hp1Tag: 'HP1', hp1Wire: 'HVAC_HP1_DIRTY', hp1Tip: '高压压力开关HP1 (2.9±0.1MPa断 / 2.4±0.15MPa通)',
-      lp1Tag: 'LP1', lp1Wire: 'HVAC_LP1_LEAK', lp1Tip: '低压压力开关LP1 (0.19±0.05MPa断 / 0.32±0.05MPa通)',
-      hp2Tag: 'HP2', hp2Wire: 'HVAC_HP2_SW', hp2Tip: '高压压力开关HP2 (2.9±0.1MPa断 / 2.4±0.15MPa通)',
-      lp2Tag: 'LP2', lp2Wire: 'HVAC_LP2_LEAK', lp2Tip: '低压压力开关LP2 (0.19±0.05MPa断 / 0.32±0.05MPa通)',
-      chainText: 'M14: 556 → FR14 → KM14   ｜   M16: 187 → FP11(HP1/LP1) → 189 → KM16   ｜   DR11: 63 → FT13 → 64 → KM18',
+      pipe1Wire: 'HVAC_LP1_LEAK',
+      pipe2Wire: 'HVAC_LP2_LEAK',
+      ftTripped: !!(ref.ft13Tripped || ref.ft14Tripped),
+      hp1Tag: 'HP1', hp1Wire: 'HVAC_HP1_DIRTY', hp1Tip: '冷凝器1灰尘脏堵 & HP1 (2.9±0.1MPa断)',
+      lp1Tag: 'LP1', lp1Wire: 'HVAC_LP1_LEAK', lp1Tip: '系统1冷媒漏点/加多/加少 & LP1 (0.19±0.05MPa断)',
+      hp2Tag: 'HP2', hp2Wire: 'HVAC_HP2_DIRTY', hp2Tip: '冷凝器2灰尘脏堵 & HP2 (2.9±0.1MPa断)',
+      lp2Tag: 'LP2', lp2Wire: 'HVAC_LP2_LEAK', lp2Tip: '系统2冷媒漏点/加多/加少 & LP2 (0.19±0.05MPa断)',
+      chainText: 'M14: 556 → FR14 → KM14   ｜   M16: 187 → FP11(HP1/LP1) → 189 → KM16   ｜   DR11: 63 → FT13(70±5℃) → 64 → KM18',
       probes: ['556', '187', '189', '287', '289', '63', '64', 'PE']
     };
 
@@ -898,107 +919,157 @@
     s += '<text x="725" y="30" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700" font-family="monospace">车顶室外环境：' + ref.ambientTemp + '℃</text>';
     s += '<text x="725" y="46" text-anchor="middle" fill="' + envCol + '" font-size="9.5" font-weight="700">' + esc(envLine2) + '</text>';
 
-    // 系统1管路 (上回路)
+    // 系统1管路 (上回路 — 全部铜管可点击设漏点/加多/加少!)
     var pipe1Hot = s1.running ? 'pipe-flow-hot' : '';
     var pipe1Cold = s1.running ? 'pipe-flow-cold' : '';
     var pipe1Liq = s1.running ? 'pipe-flow-liq' : '';
-    var col1Hot = s1.running ? (s1.dirty ? '#ff2e63' : '#ef4444') : '#475569';
+    var col1Hot = s1.running ? ((s1.dirty || s1.condDust === 'dust_mid' || s1.chargeMode === 'overcharge') ? '#ff2e63' : '#ef4444') : '#475569';
     var col1Liq = s1.running ? '#f59e0b' : '#475569';
     var col1Cold = s1.running ? '#38bdf8' : '#475569';
-
+    var p1Bad = !_blindMode && (s1.leaked || s1.chargeMode === 'undercharge' || s1.chargeMode === 'overcharge');
+    s += '<g class="wire-group" data-wire-id="' + cfg.pipe1Wire + '"><title>制冷铜管1 — 点击设定漏点泄漏 / 制冷剂加多 / 加少</title>';
+    s += '<path d="M210,92 L620,92" fill="none" stroke="transparent" stroke-width="14"/>';
     s += '<path d="M210,92 L620,92" fill="none" stroke="' + col1Hot + '" stroke-width="3.2" class="' + pipe1Hot + '"/>';
     s += '<path d="M620,142 L588,142" fill="none" stroke="' + col1Liq + '" stroke-width="2.8" class="' + pipe1Liq + '"/>';
     s += '<path d="M506,142 L476,142 L476,166" fill="none" stroke="' + col1Liq + '" stroke-width="2.8" class="' + pipe1Liq + '"/>';
     s += '<path d="M476,166 L440,166 L440,204" fill="none" stroke="' + col1Cold + '" stroke-width="2.8" class="' + pipe1Cold + '"/>';
     s += '<path d="M384,204 L384,152 L184,152 L184,118" fill="none" stroke="' + col1Cold + '" stroke-width="2.8" class="' + pipe1Cold + '"/>';
+    if (p1Bad) {
+      var p1Txt = s1.leaked ? '💧铜管漏点!' : (s1.chargeMode === 'overcharge' ? '↑冷媒过量' : '↓冷媒不足');
+      s += '<rect x="372" y="74" width="66" height="16" rx="3" fill="' + (s1.leaked ? '#7f1d1d' : '#78350f') + '" stroke="' + (s1.leaked ? '#ef4444' : '#f59e0b') + '" stroke-width="1"/>'
+        + '<text x="405" y="85.5" text-anchor="middle" fill="#fff" font-size="8.5" font-weight="700">' + p1Txt + '</text>';
+    }
+    s += '</g>';
 
-    // 系统2管路 (下回路)
+    // 系统2管路 (下回路 — 全部铜管可点击设漏点/加多/加少!)
     var pipe2Hot = s2.running ? 'pipe-flow-hot' : '';
     var pipe2Cold = s2.running ? 'pipe-flow-cold' : '';
     var pipe2Liq = s2.running ? 'pipe-flow-liq' : '';
-    var col2Hot = s2.running ? '#ef4444' : '#475569';
+    var col2Hot = s2.running ? ((s2.dirty || s2.condDust === 'dust_mid' || s2.chargeMode === 'overcharge') ? '#ff2e63' : '#ef4444') : '#475569';
     var col2Liq = s2.running ? '#f59e0b' : '#475569';
     var col2Cold = s2.running ? '#38bdf8' : '#475569';
-
+    var p2Bad = !_blindMode && (s2.leaked || s2.chargeMode === 'undercharge' || s2.chargeMode === 'overcharge');
+    s += '<g class="wire-group" data-wire-id="' + cfg.pipe2Wire + '"><title>制冷铜管2 — 点击设定漏点泄漏 / 制冷剂加多 / 加少</title>';
+    s += '<path d="M210,378 L620,378" fill="none" stroke="transparent" stroke-width="14"/>';
     s += '<path d="M210,378 L620,378" fill="none" stroke="' + col2Hot + '" stroke-width="3.2" class="' + pipe2Hot + '"/>';
     s += '<path d="M620,328 L588,328" fill="none" stroke="' + col2Liq + '" stroke-width="2.8" class="' + pipe2Liq + '"/>';
     s += '<path d="M506,328 L476,328 L476,304" fill="none" stroke="' + col2Liq + '" stroke-width="2.8" class="' + pipe2Liq + '"/>';
     s += '<path d="M476,304 L440,304 L440,266" fill="none" stroke="' + col2Cold + '" stroke-width="2.8" class="' + pipe2Cold + '"/>';
     s += '<path d="M384,266 L384,322 L184,322 L184,352" fill="none" stroke="' + col2Cold + '" stroke-width="2.8" class="' + pipe2Cold + '"/>';
+    if (p2Bad) {
+      var p2Txt = s2.leaked ? '💧铜管漏点!' : (s2.chargeMode === 'overcharge' ? '↑冷媒过量' : '↓冷媒不足');
+      s += '<rect x="372" y="382" width="66" height="16" rx="3" fill="' + (s2.leaked ? '#7f1d1d' : '#78350f') + '" stroke="' + (s2.leaked ? '#ef4444' : '#f59e0b') + '" stroke-width="1"/>'
+        + '<text x="405" y="393.5" text-anchor="middle" fill="#fff" font-size="8.5" font-weight="700">' + p2Txt + '</text>';
+    }
+    s += '</g>';
 
-    // 冷凝器
-    var cond1Col = (!_blindMode && s1.dirty) ? 'fault' : (s1.running ? 'on' : '');
-    s += '<g class="wire-group" data-wire-id="' + cfg.cond1Wire + '"><title>' + cfg.cond1Title + ' — 点击设定脏堵高压故障</title>';
-    s += drawBox(620, 74, 210, 78, cfg.cond1Title, (!_blindMode && s1.dirty) ? '脏堵散热不良!' : ('HP ' + s1.hpMPa.toFixed(2) + ' MPa'), cond1Col);
+    // 冷凝器 (三档灰尘脏堵分级显示 + 均可点击)
+    function dustSub(mode, base) {
+      if (_blindMode) return base;
+      if (mode === 'open') return '重度全堵! ' + base;
+      if (mode === 'dust_mid') return '中度灰尘 ' + base;
+      if (mode === 'dust_light') return '轻微灰尘 ' + base;
+      return base;
+    }
+    var cond1Col = (!_blindMode && s1.dirty) ? 'fault' : ((!_blindMode && (s1.condDust === 'dust_mid' || s1.condDust === 'dust_light')) ? 'warn' : (s1.running ? 'on' : ''));
+    s += '<g class="wire-group" data-wire-id="' + cfg.cond1Wire + '"><title>' + cfg.cond1Title + ' — 点击设定轻微/中度/重度灰尘</title>';
+    s += drawBox(620, 74, 210, 78, cfg.cond1Title, dustSub(s1.condDust, 'HP ' + s1.hpMPa.toFixed(2) + ' MPa'), cond1Col);
     s += '</g>';
     for (var cx1 = 656; cx1 <= 796; cx1 += 35) {
       s += '<line x1="' + cx1 + '" y1="80" x2="' + cx1 + '" y2="146" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>';
     }
-    s += drawBox(620, 318, 210, 78, cfg.cond2Title, 'HP ' + s2.hpMPa.toFixed(2) + ' MPa', s2.running ? 'on' : '');
+    var cond2Col = (!_blindMode && s2.dirty) ? 'fault' : ((!_blindMode && (s2.condDust === 'dust_mid' || s2.condDust === 'dust_light')) ? 'warn' : (s2.running ? 'on' : ''));
+    s += '<g class="wire-group" data-wire-id="' + cfg.cond2Wire + '"><title>' + cfg.cond2Title + ' — 点击设定轻微/中度/重度灰尘</title>';
+    s += drawBox(620, 318, 210, 78, cfg.cond2Title, dustSub(s2.condDust, 'HP ' + s2.hpMPa.toFixed(2) + ' MPa'), cond2Col);
+    s += '</g>';
     for (var cx2 = 656; cx2 <= 796; cx2 += 35) {
       s += '<line x1="' + cx2 + '" y1="324" x2="' + cx2 + '" y2="390" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>';
     }
 
-    // KLD-29 单台冷凝风机居中布置 (cx=725, cy=224, r=38)
-    var condSpin = ref.condFanOn ? 'fan-spin-fast' : '';
+    // KLD-29 单台冷凝风机居中布置 + 点击反转标签
+    var condSpin = ref.condFanOn ? (ref.condRev ? 'fan-spin-rev-fast' : 'fan-spin-fast') : '';
+    var condLbl = ref.condFanOn ? (ref.condRev ? '↺ 反转! 跳HP' : '运行 (4.3A)') : (ref.condRev ? '↺ 反转故障' : '停转');
     s += '<g class="wire-group" data-wire-id="' + cfg.condFanWire + '"><title>' + cfg.condFanTip + '</title>';
-    s += drawFanIcon(725, 224, 38, condSpin, cfg.condFanTitle, ref.condFanOn ? '运行 (4.3A)' : '停转', ref.condFanOn);
+    s += drawFanIcon(725, 212, 34, condSpin, cfg.condFanTitle, condLbl, ref.condFanOn, !!ref.condRev);
     s += '</g>';
+    s += '<g class="wire-group" data-wire-id="' + cfg.condRevWire + '" transform="translate(725,296)"><title>点击设置冷凝风机反转故障</title>'
+      + '<rect x="-34" y="-8" width="68" height="16" rx="3" fill="' + (ref.condRev ? '#7c2d12' : '#0f172a') + '" stroke="' + (ref.condRev ? '#f97316' : '#475569') + '" stroke-width="1"/>'
+      + '<text y="3.5" text-anchor="middle" fill="' + (ref.condRev ? '#ffedd5' : '#94a3b8') + '" font-size="8.5" font-weight="700">' + (ref.condRev ? '↺ 冷凝已反转' : '↺ 反转设故') + '</text></g>';
 
-    // 干燥过滤器 & 毛细管
-    s += '<g class="wire-group" data-wire-id="' + cfg.filter1Wire + '"><title>' + cfg.filter1Name + ' / ' + cfg.cap1Name + ' — 点击设定冰堵脏堵</title>';
-    s += drawBox(506, 127, 82, 30, cfg.filter1Name, (!_blindMode && s1.clogged) ? '堵塞!' : '', (!_blindMode && s1.clogged) ? 'warn' : '', 4);
+    // 干燥过滤器 & 毛细管 (均支持 半堵塞 / 全堵塞!)
+    function filtSub(ev) {
+      if (_blindMode) return '';
+      if (ev.clogged) return '全堵塞!';
+      if (ev.halfClog) return '半堵(温差)';
+      return '';
+    }
+    s += '<g class="wire-group" data-wire-id="' + cfg.filter1Wire + '"><title>' + cfg.filter1Name + ' — 点击设定半堵塞 / 全堵塞</title>';
+    s += drawBox(506, 127, 82, 30, cfg.filter1Name, filtSub(s1), (!_blindMode && (s1.clogged || s1.halfClog)) ? (s1.clogged ? 'fault' : 'warn') : '', 4);
     s += '<circle cx="476" cy="176" r="9" fill="#0b1322" stroke="' + col1Cold + '" stroke-width="1.8"/>';
     s += '<text class="probe-label" x="492" y="180" text-anchor="start" style="font-size:9.5px;fill:#94a3b8;">' + cfg.cap1Name + '</text></g>';
 
-    s += drawBox(506, 313, 82, 30, cfg.filter2Name, '', '', 4);
+    s += '<g class="wire-group" data-wire-id="' + cfg.filter2Wire + '"><title>' + cfg.filter2Name + ' — 点击设定半堵塞 / 全堵塞</title>';
+    s += drawBox(506, 313, 82, 30, cfg.filter2Name, filtSub(s2), (!_blindMode && (s2.clogged || s2.halfClog)) ? (s2.clogged ? 'fault' : 'warn') : '', 4);
     s += '<circle cx="476" cy="294" r="9" fill="#0b1322" stroke="' + col2Cold + '" stroke-width="1.8"/>';
-    s += '<text class="probe-label" x="492" y="298" text-anchor="start" style="font-size:9.5px;fill:#94a3b8;">' + cfg.cap2Name + '</text>';
+    s += '<text class="probe-label" x="492" y="298" text-anchor="start" style="font-size:9.5px;fill:#94a3b8;">' + cfg.cap2Name + '</text></g>';
 
-    // 中央蒸发器
-    var evapCls = (ref.preheat1On || ref.preheat2On) ? 'warn' : ((s1.running || s2.running) ? 'on' : '');
-    s += drawBox(362, 204, 102, 62, '蒸发器', '出风 ' + ref.supplyTempC.toFixed(1) + '℃', evapCls, 6);
+    // 中央蒸发器 (可点击设三档灰尘!)
+    var evapCls = (!_blindMode && ref.evapDust === 'open') ? 'fault' : ((!_blindMode && (ref.evapDust === 'dust_mid' || ref.evapDust === 'dust_light')) ? 'warn' : ((ref.preheat1On || ref.preheat2On) ? 'warn' : ((s1.running || s2.running) ? 'on' : '')));
+    s += '<g class="wire-group" data-wire-id="' + cfg.evapWire + '"><title>蒸发器 — 点击设定轻微/中度/重度灰尘</title>';
+    s += drawBox(362, 204, 102, 62, '蒸发器', dustSub(ref.evapDust, '出风 ' + ref.supplyTempC.toFixed(1) + '℃'), evapCls, 6);
+    s += '</g>';
 
     // 气液分离器
     s += '<g transform="translate(326,152)"><polygon points="-14,-13 14,-13 14,5 0,15 -14,5" fill="#0f172a" stroke="' + col1Cold + '" stroke-width="1.6"/><text class="probe-label" y="-19" text-anchor="middle" style="font-size:9px;fill:#94a3b8;">' + cfg.sep1Name + '</text></g>';
     s += '<g transform="translate(326,322)"><polygon points="-14,-13 14,-13 14,5 0,15 -14,5" fill="#0f172a" stroke="' + col2Cold + '" stroke-width="1.6"/><text class="probe-label" y="28" text-anchor="middle" style="font-size:9px;fill:#94a3b8;">' + cfg.sep2Name + '</text></g>';
 
-    // 空气预热器
+    // 空气预热器 (明确标注 70±5℃ 超温保护!)
     var phOn = ref.preheat1On || ref.preheat2On;
-    var phStroke = phOn ? '#ef4444' : '#64748b';
+    var phStroke = cfg.ftTripped ? '#f59e0b' : (phOn ? '#ef4444' : '#64748b');
     s += '<g class="wire-group" data-wire-id="' + cfg.preheatWire + '"><title>' + cfg.preheatTip + '</title>';
     s += '<rect x="232" y="182" width="38" height="82" rx="6" fill="' + (phOn ? 'rgba(239,68,68,0.16)' : '#0f172a') + '" stroke="' + phStroke + '" stroke-width="1.6"/>';
     s += '<path d="M242,193 L260,204 L242,215 L260,226 L242,237 L260,248 L242,254" fill="none" stroke="' + phStroke + '" stroke-width="2.1"/>';
-    s += '<text class="probe-label" x="251" y="281" text-anchor="middle" style="font-size:10px;">预热器</text>';
-    s += '<text class="probe-label" x="251" y="295" text-anchor="middle" style="font-size:8.5px;fill:' + (phOn ? '#fca5a5' : '#94a3b8') + ';">' + (phOn ? '加热中' : '未投入') + '</text></g>';
+    s += '<text class="probe-label" x="251" y="279" text-anchor="middle" style="font-size:9.5px;">预热器</text>';
+    s += '<text class="probe-label" x="251" y="292" text-anchor="middle" style="font-size:8.2px;fill:' + (cfg.ftTripped ? '#fbbf24' : (phOn ? '#fca5a5' : '#94a3b8')) + ';">' + (cfg.ftTripped ? '70±5℃断!' : (phOn ? '加热中' : '70±5℃')) + '</text></g>';
 
-    // 左侧蒸发风机
-    var evapSpin = ref.evapFanSpeed === 2 ? 'fan-spin-fast' : (ref.evapFanSpeed === 1 ? 'fan-spin-slow' : '');
-    var evapLbl = ref.evapFanSpeed === 2 ? '强风运行' : (ref.evapFanSpeed === 1 ? '弱风运行' : '停机');
+    // 左侧蒸发风机 + 点击反转标签
+    var evapSpin = ref.evapFanSpeed === 2 ? (ref.evapRev ? 'fan-spin-rev-fast' : 'fan-spin-fast') : (ref.evapFanSpeed === 1 ? (ref.evapRev ? 'fan-spin-rev-slow' : 'fan-spin-slow') : '');
+    var evapLbl = ref.evapRev ? (ref.evapFanSpeed > 0 ? '↺ 反转! 结霜/超温' : '↺ 反转故障') : (ref.evapFanSpeed === 2 ? '强风运行' : (ref.evapFanSpeed === 1 ? '弱风运行' : '停机'));
     s += '<g class="wire-group" data-wire-id="' + cfg.evapFanWire + '"><title>' + cfg.evapFanTip + '</title>';
-    s += drawFanIcon(92, 232, 42, evapSpin, cfg.evapFanName, evapLbl, ref.evapFanSpeed > 0);
+    s += drawFanIcon(92, 232, 42, evapSpin, cfg.evapFanName, evapLbl, ref.evapFanSpeed > 0, !!ref.evapRev);
     s += '</g>';
+    s += '<g class="wire-group" data-wire-id="' + cfg.evapRevWire + '" transform="translate(92,324)"><title>点击设置蒸发风机反转故障</title>'
+      + '<rect x="-34" y="-8" width="68" height="16" rx="3" fill="' + (ref.evapRev ? '#7c2d12' : '#0f172a') + '" stroke="' + (ref.evapRev ? '#f97316' : '#475569') + '" stroke-width="1"/>'
+      + '<text y="3.5" text-anchor="middle" fill="' + (ref.evapRev ? '#ffedd5' : '#94a3b8') + '" font-size="8.5" font-weight="700">' + (ref.evapRev ? '↺ 蒸发已反转' : '↺ 反转设故') + '</text></g>';
 
-    // 双涡旋压缩机 + HP/LP 压力开关 (耦合车外环境温度与保护状态)
+    // 双涡旋压缩机 + 实时电流 + 可点击 FA 热保护徽标 (过热/过流/不平衡/缺相)
+    var c1A = (typeof s1.currentA === 'number' ? s1.currentA : ref.ratedCompA);
+    var c2A = (typeof s2.currentA === 'number' ? s2.currentA : ref.ratedCompA);
     var comp1Sub = cfg.comp1Fault
       ? ('缺相 ' + cfg.comp1Current.toFixed(1) + 'A!')
       : ((!s1.hpSwitchClosed || !s1.lpSwitchClosed)
         ? 'HP/LP保护断'
-        : (s1.running ? ('运行 ' + ref.ratedCompA.toFixed(1) + 'A') : '停机'));
+        : (s1.running ? ('运行 ' + c1A.toFixed(1) + 'A') : '停机'));
     var comp2Sub = (!s2.hpSwitchClosed || !s2.lpSwitchClosed)
       ? 'HP/LP保护断'
-      : (s2.running ? ('运行 ' + ref.ratedCompA.toFixed(1) + 'A') : '停机');
+      : (s2.running ? ('运行 ' + c2A.toFixed(1) + 'A') : '停机');
     s += drawScrollComp(184, 92, 26, cfg.comp1Name, comp1Sub, s1.running, cfg.comp1Fault, cfg.comp1Wire);
+    s += '<g class="wire-group" data-wire-id="' + cfg.comp1FaWire + '" transform="translate(115,123)"><title>' + cfg.comp1FaWire + ' 热保护 (过热/过流/不平衡/缺相)</title>'
+      + '<rect x="-32" y="-8" width="64" height="15" rx="3" fill="#0f172a" stroke="#38bdf8" stroke-width="0.9"/>'
+      + '<text y="3" text-anchor="middle" fill="#bae6fd" font-size="8" font-weight="700">' + cfg.comp1FaWire.replace('_NC', '') + ' 热保护</text></g>';
     s += drawPressureSwitch(296, 92, cfg.hp1Tag, s1.hpMPa, s1.hpSwitchClosed, cfg.hp1Wire, cfg.hp1Tip);
     s += drawPressureSwitch(244, 152, cfg.lp1Tag, s1.lpMPa, s1.lpSwitchClosed, cfg.lp1Wire, cfg.lp1Tip);
 
     s += drawScrollComp(184, 378, 26, cfg.comp2Name, comp2Sub, s2.running, false, cfg.comp2Wire);
+    s += '<g class="wire-group" data-wire-id="' + cfg.comp2FaWire + '" transform="translate(115,409)"><title>' + cfg.comp2FaWire + ' 热保护 (过热/过流/不平衡/缺相)</title>'
+      + '<rect x="-32" y="-8" width="64" height="15" rx="3" fill="#0f172a" stroke="#38bdf8" stroke-width="0.9"/>'
+      + '<text y="3" text-anchor="middle" fill="#bae6fd" font-size="8" font-weight="700">' + cfg.comp2FaWire.replace('_NC', '') + ' 热保护</text></g>';
     s += drawPressureSwitch(296, 378, cfg.hp2Tag, s2.hpMPa, s2.hpSwitchClosed, cfg.hp2Wire, cfg.hp2Tip);
     s += drawPressureSwitch(244, 322, cfg.lp2Tag, s2.lpMPa, s2.lpSwitchClosed, cfg.lp2Wire, cfg.lp2Tip);
 
     // 底部 KLD-29 保护阈值与电气联锁测点条
     s += '<rect x="24" y="436" width="852" height="106" rx="8" fill="rgba(15,23,42,0.92)" stroke="#334155"/>';
-    s += '<text x="42" y="458" fill="#7dd3fc" font-size="11" font-weight="700">HP: 2.9±0.1MPa断 / 2.4±0.15MPa通  ｜  LP: 0.19±0.05MPa断 / 0.32±0.05MPa通  ｜  压机额定8.0A(热继13.2A)</text>';
+    s += '<text x="42" y="458" fill="#7dd3fc" font-size="11" font-weight="700">HP: 2.9±0.1MPa断/2.4±0.15MPa通 ｜ LP: 0.19±0.05MPa断/0.32±0.05MPa通 ｜ 预热器超温: 70±5℃断 ｜ 压机8.0A(热继13.2A)</text>';
     s += '<text x="42" y="481" fill="#cbd5e1" font-size="10.5" font-family="monospace">' + cfg.chainText + '</text>';
 
     for (var pi = 0; pi < cfg.probes.length; pi++) {
@@ -1300,9 +1371,9 @@
       }
       if (c.kind === 'lamp') {
         var st = result.hl[c.id];
-        var col = st === 'green' ? '#22c55e' : (st === 'red' ? '#ef4444' : '#64748b');
-        var glow = st === 'off' ? '' : '<circle cx="' + c.x + '" cy="' + c.y + '" r="9.5" fill="' + col + '" opacity="0.20" pointer-events="none"/>';
-        s += glow + '<circle cx="' + c.x + '" cy="' + c.y + '" r="5.8" fill="' + (st === 'off' ? 'none' : col) + '" fill-opacity="' + (st === 'off' ? '0' : '0.22') + '" stroke="' + col + '" stroke-width="' + (st === 'off' ? '0.8' : '1.4') + '" opacity="' + (st === 'off' ? '0.55' : '0.96') + '"><title>' + c.id + ': ' + st + '</title></circle>';
+        var col = st === 'green' ? '#22c55e' : (st === 'red' ? '#ef4444' : (st === 'orange' ? '#f97316' : '#64748b'));
+        var glow = st === 'off' ? '' : '<circle cx="' + c.x + '" cy="' + c.y + '" r="9.5" fill="' + col + '" opacity="0.24" pointer-events="none"/>';
+        s += glow + '<circle cx="' + c.x + '" cy="' + c.y + '" r="5.8" fill="' + (st === 'off' ? 'none' : col) + '" fill-opacity="' + (st === 'off' ? '0' : '0.28') + '" stroke="' + col + '" stroke-width="' + (st === 'off' ? '0.8' : '1.45') + '" opacity="' + (st === 'off' ? '0.55' : '0.98') + '"><title>' + c.id + ': ' + st + '</title></circle>';
         return;
       }
       if (c.kind === 'fuse') {

@@ -38,6 +38,26 @@
 
       <section class="card">
         <div class="card-title">转换开关与按钮 <small>SA1–SA4</small></div>
+        <div class="car-cfg-row">
+          <div class="car-cfg-item">
+            <label for="sel-carNo"><span>车厢号</span><span id="car-parity-badge" class="car-parity-badge">奇→I路</span></label>
+            <select id="sel-carNo" title="SA1自动位: 奇数车厢选I路供电，偶数车厢选II路供电">
+              <option value="1">1 车 (奇)</option><option value="2">2 车 (偶)</option>
+              <option value="3">3 车 (奇)</option><option value="4">4 车 (偶)</option>
+              <option value="5">5 车 (奇)</option><option value="6">6 车 (偶)</option>
+              <option value="7">7 车 (奇)</option><option value="8">8 车 (偶)</option>
+              <option value="9">9 车 (奇)</option><option value="10">10 车 (偶)</option>
+              <option value="11">11 车 (奇)</option><option value="12">12 车 (偶)</option>
+              <option value="13">13 车 (奇)</option><option value="14">14 车 (偶)</option>
+              <option value="15">15 车 (奇)</option><option value="16">16 车 (偶)</option>
+              <option value="17">17 车 (奇)</option><option value="18">18 车 (偶)</option>
+            </select>
+          </div>
+          <div class="car-cfg-item">
+            <label for="inp-carCode"><span>车号</span><small style="color:#64748b;">6位</small></label>
+            <input type="text" id="inp-carCode" maxlength="6" value="351415" placeholder="351415" title="车辆编号 (如 351415)" />
+          </div>
+        </div>
         <div class="ctrl-group">
           <div class="ctrl-label"><span>SA1 供电选择</span></div>
           <div class="seg-group">

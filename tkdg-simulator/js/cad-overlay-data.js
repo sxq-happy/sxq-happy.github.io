@@ -663,8 +663,8 @@
     { id: 'SB3', label: 'SB3 紧急断电按钮', x: 632, y: 205, w: 22, h: 16, kind: 'pushbtn', sig: 'sb3Tripped', action: 'sb3:toggle', danger: true, regions: ['overview', 'dc110_ctrl', 'dc24'] },
 
     // ==================== 25 个实时励磁继电器/接触器线圈 ====================
-    { id: 'COIL_KA10', label: 'KA10 I路驱动继电器', x: 586.4, y: 94.8, w: 3.9, h: 6.1, kind: 'coil', sig: 'ka10On', wireId: '+191', regions: ['overview', 'dc110_ctrl'] },
-    { id: 'COIL_KA20', label: 'KA20 II路驱动继电器', x: 586.4, y: 118.0, w: 3.9, h: 6.2, kind: 'coil', sig: 'ka20On', wireId: '+192', regions: ['overview', 'dc110_ctrl'] },
+    { id: 'COIL_KA10', label: 'KA10 I路驱动继电器', x: 586.4, y: 94.8, w: 3.9, h: 6.1, kind: 'coil', sig: 'ka10On', wireId: 'KA10_COIL', regions: ['overview', 'dc110_ctrl'] },
+    { id: 'COIL_KA20', label: 'KA20 II路驱动继电器', x: 586.4, y: 118.0, w: 3.9, h: 6.2, kind: 'coil', sig: 'ka20On', wireId: 'KA20_COIL', regions: ['overview', 'dc110_ctrl'] },
     { id: 'COIL_KM3', label: 'KM3 供电允许接触器', x: 586.8, y: 145.4, w: 3.5, h: 5.6, kind: 'coil', sig: 'km3On', wireId: '198A', regions: ['overview', 'dc110_ctrl'] },
     { id: 'COIL_KM1', label: 'KM1 线圈 (I路主接触器)', x: 699.3, y: 229.7, w: 4.0, h: 6.1, kind: 'coil', sig: 'km1On', wireId: '+151', regions: ['overview', 'dc110_ctrl', 'dc24'] },
     { id: 'COIL_KM2', label: 'KM2 线圈 (II路主接触器)', x: 699.3, y: 246.5, w: 4.0, h: 6.1, kind: 'coil', sig: 'km2On', wireId: '+152', regions: ['overview', 'dc110_ctrl', 'dc24'] },
@@ -674,8 +674,8 @@
     { id: 'COIL_KM9', label: 'KM9 客室电热II接触器', x: 1094.8, y: 296.6, w: 2.8, h: 4.6, kind: 'coil', sig: 'km9', warm: true, wireId: 'DR16_OPEN', regions: ['overview', 'dc24'] },
     { id: 'COIL_KA9', label: 'KA9 电热II辅助', x: 1095.3, y: 309.5, w: 2.8, h: 4.2, kind: 'coil', sig: 'km9', warm: true, regions: ['overview', 'dc24'] },
     { id: 'COIL_KM24', label: 'KM24 冷凝风机24', x: 1096.3, y: 318.2, w: 2.8, h: 4.2, kind: 'coil', sig: 'km24', wireId: 'FR24_NC', regions: ['overview', 'dc24'] },
-    { id: 'COIL_KM22', label: 'KM22 强风2', x: 1096.3, y: 325.6, w: 2.8, h: 4.3, kind: 'coil', sig: 'km22', wireId: 'FR22_NC', regions: ['overview', 'dc24'] },
-    { id: 'COIL_KM21', label: 'KM21 弱风2', x: 1096.3, y: 333.3, w: 2.8, h: 4.3, kind: 'coil', sig: 'km21', wireId: 'FR21_NC', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM22', label: 'KM22 强风2', x: 1096.3, y: 325.6, w: 2.8, h: 4.3, kind: 'coil', sig: 'km22', wireId: 'KM22_COIL', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM21', label: 'KM21 弱风2', x: 1096.3, y: 333.3, w: 2.8, h: 4.3, kind: 'coil', sig: 'km21', wireId: 'KM21_COIL', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM27', label: 'KM27 制冷2-2', x: 1096.3, y: 340.6, w: 2.8, h: 4.3, kind: 'coil', sig: 'km27', wireId: 'U27', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM26', label: 'KM26 制冷2-1', x: 1096.3, y: 347.6, w: 2.8, h: 4.3, kind: 'coil', sig: 'km26', wireId: 'U26', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM29', label: 'KM29 制暖2-2', x: 1096.3, y: 361.7, w: 2.8, h: 4.3, kind: 'coil', sig: 'km29', warm: true, wireId: 'U29', regions: ['overview', 'dc24'] },
@@ -691,8 +691,8 @@
     { id: 'COIL_KA14', label: 'KA14 制暖1-2故障锁存', x: 1058.5, y: 439.4, w: 2.7, h: 4.2, kind: 'coil', sig: 'ka14Fault', regions: ['overview', 'dc24'] },
     { id: 'COIL_KA13', label: 'KA13 制暖1-1故障锁存', x: 1040.0, y: 443.2, w: 2.8, h: 4.3, kind: 'coil', sig: 'ka13Fault', wireId: 'HVAC_FT13_OT', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM14', label: 'KM14 冷凝风机14', x: 1096.3, y: 383.9, w: 2.8, h: 4.3, kind: 'coil', sig: 'km14', wireId: 'FR14_NC', regions: ['overview', 'dc24'] },
-    { id: 'COIL_KM12', label: 'KM12 强风1', x: 1096.3, y: 391.5, w: 2.8, h: 4.2, kind: 'coil', sig: 'km12', wireId: 'FR12_NC', regions: ['overview', 'dc24'] },
-    { id: 'COIL_KM11', label: 'KM11 弱风1', x: 1096.3, y: 406.3, w: 2.8, h: 4.3, kind: 'coil', sig: 'km11', wireId: 'FR11_NC', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM12', label: 'KM12 强风1', x: 1096.3, y: 391.5, w: 2.8, h: 4.2, kind: 'coil', sig: 'km12', wireId: 'KM12_COIL', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM11', label: 'KM11 弱风1', x: 1096.3, y: 406.3, w: 2.8, h: 4.3, kind: 'coil', sig: 'km11', wireId: 'KM11_COIL', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM17', label: 'KM17 制冷1-2', x: 1096.3, y: 413.2, w: 2.8, h: 4.3, kind: 'coil', sig: 'km17', wireId: 'U17', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM16', label: 'KM16 制冷1-1', x: 1096.3, y: 420.4, w: 2.8, h: 4.2, kind: 'coil', sig: 'km16', wireId: 'U16', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM19', label: 'KM19 制暖1-2', x: 1096.3, y: 427.8, w: 2.8, h: 4.3, kind: 'coil', sig: 'km19', warm: true, wireId: 'U19', regions: ['overview', 'dc24'] },
@@ -868,7 +868,17 @@
     { id: 'CT_HL_KM21', label: 'KM21常开(HL3)', x: 773.0, y: 470.0, w: 4.4, h: 8.0, kind: 'contact', wireId: 'KM21_NO', regions: ['overview', 'dc110_ctrl'] },
     { id: 'CT_HL_KM22', label: 'KM22常开(HL3)', x: 780.1, y: 470.0, w: 4.4, h: 8.0, kind: 'contact', wireId: 'KM22_NO', regions: ['overview', 'dc110_ctrl'] },
 
-    // 采样熔断器 / 限流电阻 / 隔离二极管
+    // 采样熔断器 / 限流电阻 / 隔离二极管 (改进一: 全部 FU* 熔断器可点击设故障!)
+    { id: 'FU7_FUSE', label: 'FU7 (1A) I路负极采样保险', x: 281.8, y: 63.0, w: 3.4, h: 6.5, kind: 'fuse', wireId: 'FU7_FUSE', regions: ['overview', 'dc600', 'dc12'] },
+    { id: 'FU35_FUSE', label: 'FU35 (1A) I路对地正极保险', x: 313.3, y: 63.2, w: 3.4, h: 6.5, kind: 'fuse', wireId: 'FU35_FUSE', regions: ['overview', 'dc600', 'dc12'] },
+    { id: 'FU37_FUSE', label: 'FU37 (1A) I路对地PE保险', x: 320.2, y: 63.2, w: 3.4, h: 6.5, kind: 'fuse', wireId: 'FU37_FUSE', regions: ['overview', 'dc600', 'dc12'] },
+    { id: 'FU8_FUSE', label: 'FU8 (1A) II路负极采样保险', x: 281.8, y: 103.4, w: 3.4, h: 6.5, kind: 'fuse', wireId: 'FU8_FUSE', regions: ['overview', 'dc600', 'dc12'] },
+    { id: 'FU36_FUSE', label: 'FU36 (1A) II路对地正极保险', x: 313.3, y: 103.6, w: 3.4, h: 6.5, kind: 'fuse', wireId: 'FU36_FUSE', regions: ['overview', 'dc600', 'dc12'] },
+    { id: 'FU38_FUSE', label: 'FU38 (1A) II路对地PE保险', x: 320.2, y: 103.6, w: 3.4, h: 6.5, kind: 'fuse', wireId: 'FU38_FUSE', regions: ['overview', 'dc600', 'dc12'] },
+    { id: 'FU20_BOX', label: 'FU20 (1A) 逆变1 U相采样保险', x: 230.6, y: 175.9, w: 6.8, h: 3.4, kind: 'fuse', wireId: 'FU20_FUSE', regions: ['overview', 'dc600', 'ac380', 'dc12'] },
+    { id: 'FU21_BOX', label: 'FU21 (1A) 逆变1 W相采样保险', x: 230.6, y: 187.1, w: 6.8, h: 3.4, kind: 'fuse', wireId: 'FU21_FUSE', regions: ['overview', 'dc600', 'ac380', 'dc12'] },
+    { id: 'FU22_BOX', label: 'FU22 (1A) 逆变2 U相采样保险', x: 234.5, y: 246.8, w: 6.8, h: 3.4, kind: 'fuse', wireId: 'FU22_FUSE', regions: ['overview', 'dc600', 'ac380', 'dc12'] },
+    { id: 'FU23_BOX', label: 'FU23 (1A) 逆变2 W相采样保险', x: 234.5, y: 258.0, w: 6.8, h: 3.4, kind: 'fuse', wireId: 'FU23_FUSE', regions: ['overview', 'dc600', 'ac380', 'dc12'] },
     { id: 'R1_BOX', label: 'R1 绝缘自检限流电阻', x: 425.3, y: 64.2, w: 9.0, h: 4.0, kind: 'fuse', wireId: 'R1_RES', regions: ['overview', 'dc600'] },
     { id: 'VD1_BOX', label: 'VD1 供电请求二极管', x: 503.0, y: 145.2, w: 6.2, h: 6.0, kind: 'fuse', wireId: 'VD1_DIODE', regions: ['overview', 'dc110_ctrl'] },
     { id: 'FU10_BOX', label: 'FU10 (1A) 蓄电池采样保险', x: 184.7, y: 622.0, w: 3.6, h: 5.8, kind: 'fuse', wireId: 'FU10_FUSE', regions: ['overview', 'dc110_load'] },
@@ -940,15 +950,25 @@
   addSig('q44BypassOk', [[158.4, 610.9], [252.1, 610.9]], '#ef4444', R_LOAD, 'Q44 应急顶母排(越过KM4)', null, 1.65);
   addSig('q44BypassOk', [[252.2, 610.9], [252.2, 618.8]], '#ef4444', R_LOAD, 'Q44 应急汇入+121', '+121', 1.65);
 
-  // 1) 顶部传感器 JK1/2/11/12 + JYJC + JK8/SB1/R1 绝缘自检完整回路 (问题六: JYJC 在 dc110_load / dc110_ctrl 均显示带电!)
-  addSig('l1SenseOk', [[276.5, 54.8], [276.5, 73.9]], '#ef4444', R_12, '+613 (JK1正)', 'FU5_FUSE', 1.0);
-  addSig('l1SenseOk', [[283.5, 54.8], [283.5, 81.1]], '#38bdf8', R_12, '-613 (JK1负)', null, 1.0);
-  addSig('l2SenseOk', [[276.5, 95.2], [276.5, 112.8]], '#ef4444', R_12, '+623 (JK2正)', 'FU6_FUSE', 1.0);
-  addSig('l2SenseOk', [[283.5, 95.2], [283.5, 120.2]], '#38bdf8', R_12, '-623 (JK2负)', null, 1.0);
-  addSig('l1InOk', [[315.0, 55.0], [315.0, 74.2]], '#ef4444', R_12, '+614 (JK11正)', null, 1.0);
-  addSig('l1InOk', [[321.9, 55.0], [321.9, 71.8]], '#38bdf8', R_12, '-614 (JK11负)', null, 1.0);
-  addSig('l2InOk', [[315.0, 95.4], [315.0, 113.0]], '#ef4444', R_12, '+624 (JK12正)', null, 1.0);
-  addSig('l2InOk', [[321.9, 95.4], [321.9, 111.5]], '#38bdf8', R_12, '-624 (JK12负)', null, 1.0);
+  // 1) 顶部传感器 JK1/2/11/12 + JYJC + JK8/SB1/R1 绝缘自检完整回路 (改进一: 全部传感器引线与FU5/7/35/37/6/8/36/38可点击!)
+  addSig('l1SenseOk', [[276.5, 54.8], [276.5, 73.9]], '#ef4444', R_12, '+613 (JK1正→FU5)', 'FU5_FUSE', 1.0);
+  addSig('fu7Ok', [[283.5, 54.8], [283.5, 81.1]], '#38bdf8', R_12, '-613 (JK1负→FU7)', 'FU7_FUSE', 1.0);
+  addSig('l2SenseOk', [[276.5, 95.2], [276.5, 112.8]], '#ef4444', R_12, '+623 (JK2正→FU6)', 'FU6_FUSE', 1.0);
+  addSig('fu8Ok', [[283.5, 95.2], [283.5, 120.2]], '#38bdf8', R_12, '-623 (JK2负→FU8)', 'FU8_FUSE', 1.0);
+  addSig('fu35Ok', [[315.0, 55.0], [315.0, 74.2]], '#ef4444', R_12, '+614 (JK11正→FU35)', 'FU35_FUSE', 1.0);
+  addSig('fu37Ok', [[321.9, 55.0], [321.9, 71.8]], '#38bdf8', R_12, '-614 (JK11负→FU37)', 'FU37_FUSE', 1.0);
+  addSig('fu36Ok', [[315.0, 95.4], [315.0, 113.0]], '#ef4444', R_12, '+624 (JK12正→FU36)', 'FU36_FUSE', 1.0);
+  addSig('fu38Ok', [[321.9, 95.4], [321.9, 111.5]], '#38bdf8', R_12, '-624 (JK12负→FU38)', 'FU38_FUSE', 1.0);
+  // JK1 / JK11 / JK2 / JK12 ±12V 与输出信号线 (点击任意线打开对应JK传感器故障弹窗)
+  [['JK1_FAULT', 270.8, 275.0, 49.4, 53.0, 285.0, 289.2, 49.0, 53.0, 'a1', 'JK1'],
+   ['JK11_FAULT', 309.2, 313.5, 49.6, 53.3, 323.4, 327.8, 49.4, 53.2, 'a18', 'JK11'],
+   ['JK2_FAULT', 270.8, 275.0, 89.8, 93.4, 285.0, 289.2, 89.4, 93.2, 'a2', 'JK2'],
+   ['JK12_FAULT', 309.2, 313.5, 90.0, 93.6, 323.4, 327.8, 89.6, 93.6, 'a19', 'JK12']].forEach(function (j) {
+    addSig('dc12Ok', [[j[1], j[3]], [j[2], j[3]]], '#f472b6', R_12, j[10] + ' +12V', j[0], 0.85, true);
+    addSig('dc12Ok', [[j[1], j[4]], [j[2], j[4]]], '#a78bfa', R_12, j[10] + ' -12V', j[0], 0.85, true);
+    addSig(j[9], [[j[5], j[7]], [j[6], j[7]]], '#2dd4bf', R_12, j[10] + ' ' + j[9].toUpperCase(), j[0], 0.85, true);
+    addSig('dc12Ok', [[j[5], j[8]], [j[6], j[8]]], '#38bdf8', R_12, j[10] + ' AGND', j[0], 0.85, true);
+  });
   addSig('dc600BusOk', [[366.2, 74.0], [366.2, 113.0]], '#ef4444', R_600, '+600 KM1/KM2汇流', null, 1.15);
   addSig('dc600BusOk', [[373.4, 81.2], [373.4, 120.2]], '#38bdf8', R_600, '-600 KM1/KM2汇流', null, 1.15);
   addSig('insulTest', [[369.6, 53.1], [369.6, 66.1]], '#f59e0b', R_600, 'SB1供电', null, 1.1);
@@ -958,10 +978,10 @@
   addSig('main113Ok', [[384.8, 109.3], [396.6, 109.3]], '#38bdf8', R_JYJC, 'JYJC -111', '-111', 1.15);
   addSig('jyjc190Ok', [[384.8, 115.2], [396.6, 115.2]], '#f59e0b', R_JYJC, 'JYJC +190', null, 1.05);
   addSig('jyjc190Ok', [[384.8, 115.2], [384.8, 129.2], [493.7, 129.2]], '#f59e0b', ['overview', 'dc600', 'dc110_ctrl'], '+190 绝缘信号→SA1(9)', null, 1.0);
-  addSig('dc12Ok', [[404.5, 87.4], [404.5, 100.9]], '#2dd4bf', R_12, 'JK8 A20', null, 0.9, true);
-  addSig('dc12Ok', [[408.1, 87.4], [408.1, 100.9]], '#f472b6', R_12, 'JK8 +12V', null, 0.9, true);
-  addSig('dc12Ok', [[411.7, 87.4], [411.7, 100.9]], '#38bdf8', R_12, 'JK8 AGND', null, 0.9, true);
-  addSig('dc12Ok', [[415.3, 87.4], [415.3, 100.9]], '#a78bfa', R_12, 'JK8 -12V', null, 0.9, true);
+  addSig('dc12Ok', [[404.5, 87.4], [404.5, 100.9]], '#2dd4bf', R_12, 'JK8 A20', 'JK8_FAULT', 0.9, true);
+  addSig('dc12Ok', [[408.1, 87.4], [408.1, 100.9]], '#f472b6', R_12, 'JK8 +12V', 'JK8_FAULT', 0.9, true);
+  addSig('dc12Ok', [[411.7, 87.4], [411.7, 100.9]], '#38bdf8', R_12, 'JK8 AGND', 'JK8_FAULT', 0.9, true);
+  addSig('dc12Ok', [[415.3, 87.4], [415.3, 100.9]], '#a78bfa', R_12, 'JK8 -12V', 'JK8_FAULT', 0.9, true);
   addSig('a12', [[422.7, 109.2], [429.6, 109.2]], '#2dd4bf', R_JYJC, 'A12 DC600V漏电流信号', null, 1.05);
   addSig('dc600BusOk', [[444.5, 74.0], [444.5, 157.2]], '#ef4444', R_600, '+600→JK3', null, 1.1);
   // Q15 / Q16 顶部供电母线 (+600/-600 下引至 FU1/FU2/Q15/Q16)
@@ -1098,8 +1118,11 @@
    ['out_541', 262.0, '541 SA1-8', '#22c55e'], ['out_541c', 267.7, '541C KM2(II路供电)', '#22c55e'],
    ['out_540', 273.6, '540 SA1-2', '#22c55e'], ['out_540c', 279.8, '540C KM1(I路供电)', '#22c55e']]
     .forEach(function (it) { addSig(it[0], [[1006.3, it[1]], [1048.3, it[1]]], it[3], R_PLC, it[2], null, 1.0); });
-  // 梯形图公共母线 401 (左) 与 -112 (右)
-  addSig('hw_401', [[1016.0, 306.0], [1016.0, 444.4]], '#f59e0b', R_PLC, '401 PLC输出公共线', null, 1.0);
+  // 梯形图公共母线 401 (左, 红, 接PLC1 COM 14/20/26) 与 -112 (右, 蓝)
+  addSig('hw_401', [[1016.0, 306.0], [1016.0, 444.4]], '#ef4444', R_PLC, '401 PLC输出公共线(自动)', null, 1.15);
+  addSig('hw_401', [[1006.4, 356.8], [1016.0, 356.8]], '#ef4444', R_PLC, '401→PLC1 COM(26)', null, 1.05);
+  addSig('hw_401', [[1006.3, 400.8], [1015.9, 400.8]], '#ef4444', R_PLC, '401→PLC1 COM(20)', null, 1.05);
+  addSig('hw_401', [[1006.3, 444.5], [1015.9, 444.5]], '#ef4444', R_PLC, '401→PLC1 COM(14)', null, 1.05);
   addSig('hvacCtrlOk', [[1107.9, 274.7], [1107.9, 445.3]], '#38bdf8', R_PLC, '-112 接触器线圈负母线', '-112', 1.05);
   // 客室电热 I/II 线圈支路 KM8/KM9 (精确在 KA8/KA9 触点处分段)
   addSig('hvacCtrlOk', [[1070.7, 291.8], [1080.5, 291.8]], '#ef4444', R_PLC, '+112→KA8', '+112', 0.95);
@@ -1407,18 +1430,42 @@
     addSig('q42On', pts, '#f59e0b', R_C_P, '406 试验半工况2', null, 1.0);
   });
 
-  // 16) JK6 & JK7 三相电流传感器 ±12V 与 A6~A11 / AGND 引线
+  // 16) JK6 & JK7 三相电流传感器 + JK9/JK10/FU20~23 电压传感器引线 (全部点击直达对应传感器/保险故障!)
   var R_380_12 = ['overview', 'ac380', 'dc12'];
-  addSig('dc12Ok', [[522.5, 201.7], [526.5, 201.7]], '#f472b6', R_380_12, 'JK6 +12V', '+12V', 0.9, true);
-  addSig('dc12Ok', [[522.5, 208.4], [526.5, 208.4]], '#a78bfa', R_380_12, 'JK6 -12V', '-12V', 0.9, true);
+  addSig('dc12Ok', [[522.5, 201.7], [526.5, 201.7]], '#f472b6', R_380_12, 'JK6 +12V', 'JK6_FAULT', 0.9, true);
+  addSig('dc12Ok', [[522.5, 208.4], [526.5, 208.4]], '#a78bfa', R_380_12, 'JK6 -12V', 'JK6_FAULT', 0.9, true);
   [['a6', 197.6, 'A6'], ['dc12Ok', 200.8, 'AGND'], ['a7', 203.8, 'A7'], ['dc12Ok', 206.8, 'AGND'], ['a8', 209.7, 'A8'], ['dc12Ok', 212.7, 'AGND']].forEach(function (it) {
     addSig(it[0], [[534.8, it[1]], [538.9, it[1]]], it[0] === 'dc12Ok' ? '#38bdf8' : '#2dd4bf', R_380_12, 'JK6 ' + it[2], 'JK6_FAULT', 0.85, true);
   });
-  addSig('dc12Ok', [[571.8, 341.9], [575.8, 341.9]], '#f472b6', R_380_12, 'JK7 +12V', '+12V', 0.9, true);
-  addSig('dc12Ok', [[571.8, 348.6], [575.8, 348.6]], '#a78bfa', R_380_12, 'JK7 -12V', '-12V', 0.9, true);
+  addSig('dc12Ok', [[571.8, 341.9], [575.8, 341.9]], '#f472b6', R_380_12, 'JK7 +12V', 'JK7_FAULT', 0.9, true);
+  addSig('dc12Ok', [[571.8, 348.6], [575.8, 348.6]], '#a78bfa', R_380_12, 'JK7 -12V', 'JK7_FAULT', 0.9, true);
   [['a9', 337.8, 'A9'], ['dc12Ok', 340.9, 'AGND'], ['a10', 344.1, 'A10'], ['dc12Ok', 347.0, 'AGND'], ['a11', 349.9, 'A11'], ['dc12Ok', 352.9, 'AGND']].forEach(function (it) {
     addSig(it[0], [[584.1, it[1]], [588.2, it[1]]], it[0] === 'dc12Ok' ? '#38bdf8' : '#2dd4bf', R_380_12, 'JK7 ' + it[2], 'JK7_FAULT', 0.85, true);
   });
+  // JK9 (逆变器1 U1A/V1/W1A + ±12V + A13/A14/AGND)
+  addSig('fu20Ok', [[208.0, 177.6], [284.0, 177.6]], '#facc15', R_380_12, 'U1A (FU20→JK9)', 'FU20_FUSE', 0.9, true);
+  addSig('nbq1Ok', [[208.0, 183.4], [280.6, 183.4]], '#22c55e', R_380_12, 'V1 (→JK9)', 'JK9_FAULT', 0.9, true);
+  addSig('fu21Ok', [[208.0, 188.8], [277.6, 188.8]], '#f87171', R_380_12, 'W1A (FU21→JK9)', 'FU21_FUSE', 0.9, true);
+  addSig('fu20Ok', [[284.0, 177.6], [284.0, 196.0]], '#facc15', R_380_12, 'JK9 U1A', 'JK9_FAULT', 0.85, true);
+  addSig('nbq1Ok', [[280.6, 183.4], [280.6, 196.0]], '#22c55e', R_380_12, 'JK9 V1', 'JK9_FAULT', 0.85, true);
+  addSig('fu21Ok', [[277.6, 188.8], [277.6, 196.0]], '#f87171', R_380_12, 'JK9 W1A', 'JK9_FAULT', 0.85, true);
+  addSig('dc12Ok', [[271.7, 200.9], [276.0, 200.9]], '#f472b6', R_380_12, 'JK9 +12V', 'JK9_FAULT', 0.85, true);
+  addSig('dc12Ok', [[271.7, 206.2], [276.0, 206.2]], '#a78bfa', R_380_12, 'JK9 -12V', 'JK9_FAULT', 0.85, true);
+  addSig('dc12Ok', [[286.0, 197.2], [290.2, 197.2]], '#38bdf8', R_380_12, 'JK9 AGND', 'JK9_FAULT', 0.85, true);
+  addSig('a14', [[286.0, 201.0], [290.0, 201.0]], '#2dd4bf', R_380_12, 'JK9 A14', 'JK9_FAULT', 0.85, true);
+  addSig('a13', [[286.0, 204.8], [289.8, 204.8]], '#2dd4bf', R_380_12, 'JK9 A13', 'JK9_FAULT', 0.85, true);
+  // JK10 (逆变器2 U2A/V2/W2A + ±12V + A15/A16/AGND)
+  addSig('fu22Ok', [[208.0, 248.2], [272.6, 248.2]], '#facc15', R_380_12, 'U2A (FU22→JK10)', 'FU22_FUSE', 0.9, true);
+  addSig('nbq2Ok', [[208.0, 254.0], [275.4, 254.0]], '#22c55e', R_380_12, 'V2 (→JK10)', 'JK10_FAULT', 0.9, true);
+  addSig('fu23Ok', [[208.0, 259.6], [278.2, 259.6]], '#f87171', R_380_12, 'W2A (FU23→JK10)', 'FU23_FUSE', 0.9, true);
+  addSig('fu22Ok', [[272.6, 242.4], [272.6, 248.2]], '#facc15', R_380_12, 'JK10 U2A', 'JK10_FAULT', 0.85, true);
+  addSig('nbq2Ok', [[275.4, 242.4], [275.4, 254.0]], '#22c55e', R_380_12, 'JK10 V2', 'JK10_FAULT', 0.85, true);
+  addSig('fu23Ok', [[278.2, 242.4], [278.2, 259.6]], '#f87171', R_380_12, 'JK10 W2A', 'JK10_FAULT', 0.85, true);
+  addSig('dc12Ok', [[266.3, 233.8], [270.6, 233.8]], '#f472b6', R_380_12, 'JK10 +12V', 'JK10_FAULT', 0.85, true);
+  addSig('dc12Ok', [[266.3, 239.1], [270.6, 239.1]], '#a78bfa', R_380_12, 'JK10 -12V', 'JK10_FAULT', 0.85, true);
+  addSig('dc12Ok', [[280.6, 231.0], [285.0, 231.0]], '#38bdf8', R_380_12, 'JK10 AGND', 'JK10_FAULT', 0.85, true);
+  addSig('a16', [[280.6, 234.4], [285.0, 234.4]], '#2dd4bf', R_380_12, 'JK10 A16', 'JK10_FAULT', 0.85, true);
+  addSig('a15', [[280.6, 237.8], [284.6, 237.8]], '#2dd4bf', R_380_12, 'JK10 A15', 'JK10_FAULT', 0.85, true);
 
   // 17) 顶部 DC600V 补充线: -600 / KM2 汇流 / JK11·12 PE / JYJC AGND1 / JK3 / KA15~18 -111
   addSig('dc600BusOk', [[416.2, 81.2], [454.0, 81.2]], '#38bdf8', R_600, '-600 母线', '-600', 1.45);
@@ -1428,7 +1475,9 @@
   addSig('l2InOk', [[322.0, 128.0], [337.0, 128.0]], '#38bdf8', R_12, 'JK12 PE', null, 0.9);
   addSig('main113Ok', [[421.7, 115.0], [429.6, 115.0]], '#a78bfa', R_JYJC, 'JYJC AGND1', null, 0.95);
   addSig('a3', [[442.4, 142.7], [448.5, 142.7]], '#2dd4bf', R_12, 'JK3 A3', 'JK3_FAULT', 0.9);
-  addSig('dc12Ok', [[442.4, 149.2], [448.5, 149.2]], '#38bdf8', R_12, 'JK3 AGND', 'AGND', 0.9, true);
+  addSig('dc12Ok', [[442.4, 149.2], [448.5, 149.2]], '#38bdf8', R_12, 'JK3 AGND', 'JK3_FAULT', 0.9, true);
+  addSig('dc12Ok', [[428.9, 142.9], [434.5, 142.9]], '#f472b6', R_12, 'JK3 +12V', 'JK3_FAULT', 0.85, true);
+  addSig('dc12Ok', [[428.9, 149.4], [434.5, 149.4]], '#a78bfa', R_12, 'JK3 -12V', 'JK3_FAULT', 0.85, true);
   addSig('ctrl111Ok', [[238.3, 195.6], [238.3, 214.4]], '#38bdf8', ['overview', 'dc600', 'ac380'], 'KA15/25/18 -111', '-111', 0.9);
 
   // 18) SA1 +190 竖向连线与 4A (Q18/VD1/SB2) 供电请求回路
@@ -1471,6 +1520,15 @@
   addSig('fu41Ok', [[198.5, 644.3], [198.5, 658.4]], '#ef4444', R_LOAD, 'FU41→JK14', 'FU41_FUSE', 1.0);
   addSig('fu41Ok', [[198.5, 664.0], [198.5, 667.2]], '#38bdf8', R_LOAD, 'JK14 PE', 'FU41_FUSE', 0.95);
   addSig('fu9Ok', [[228.7, 624.2], [228.7, 661.1]], '#ef4444', R_LOAD, 'FU9→JK4', 'FU9_FUSE', 1.0);
+  // JK5 / JK14 / JK4 ±12V 与输出信号线 (点击直达对应传感器故障弹窗)
+  [['JK5_FAULT', 178.5, 181.7, 637.2, 640.0, 191.2, 194.3, 636.9, 640.2, 'a5', 'JK5'],
+   ['JK14_FAULT', 190.1, 193.2, 659.8, 662.8, 203.2, 206.2, 659.4, 662.7, 'a83', 'JK14'],
+   ['JK4_FAULT', 220.8, 223.7, 662.5, 665.3, 233.3, 236.2, 662.0, 665.4, 'a82', 'JK4']].forEach(function (j) {
+    addSig('dc12Ok', [[j[1], j[3]], [j[2], j[3]]], '#f472b6', R_LOAD, j[10] + ' +12V', j[0], 0.85, true);
+    addSig('dc12Ok', [[j[1], j[4]], [j[2], j[4]]], '#a78bfa', R_LOAD, j[10] + ' -12V', j[0], 0.85, true);
+    addSig(j[9], [[j[5], j[7]], [j[6], j[7]]], '#2dd4bf', R_LOAD, j[10] + ' ' + j[9].toUpperCase(), j[0], 0.85, true);
+    addSig('dc12Ok', [[j[5], j[8]], [j[6], j[8]]], '#38bdf8', R_LOAD, j[10] + ' AGND', j[0], 0.85, true);
+  });
 
   // 20) 左侧蓄电池组 & 一位端/二位端母线
   var R_BATT = ['overview', 'dc600', 'ac_neutral'];

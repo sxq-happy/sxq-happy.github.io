@@ -270,6 +270,51 @@ body {
   box-shadow: 0 0 12px rgba(239, 68, 68, 0.95);
   animation: blinkRed 0.9s infinite;
 }
+.hl-lamp.orange {
+  background: #f97316;
+  border-color: #fdba74;
+  box-shadow: 0 0 12px rgba(249, 115, 22, 0.95), inset 0 0 4px #ffedd5;
+}
+.hmi-kv.orange b { color: #fb923c; }
+.car-cfg-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.22);
+}
+.car-cfg-item { display: flex; flex-direction: column; gap: 3px; }
+.car-cfg-item label {
+  font-size: 10px;
+  color: var(--text-muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.car-parity-badge {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+.car-parity-badge.even {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+}
+.car-cfg-item select,
+.car-cfg-item input {
+  width: 100%;
+  background: #0b1322;
+  border: 1px solid #334155;
+  border-radius: 4px;
+  color: #e2e8f0;
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  padding: 3px 5px;
+}
 
 @keyframes blinkRed {
   0%, 100% { opacity: 1; }
@@ -287,7 +332,7 @@ body {
   border-radius: 6px;
   padding: 7px 8px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 10.5px;
   color: #7dd3fc;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -300,7 +345,7 @@ body {
   color: #374151;
 }
 .hmi-screen .hmi-full { grid-column: 1 / -1; }
-.hmi-kv { display: flex; justify-content: space-between; gap: 4px; }
+.hmi-kv { display: flex; justify-content: space-between; gap: 4px; white-space: nowrap; }
 .hmi-kv b { color: #e0f2fe; font-weight: 700; }
 .hmi-screen.offline .hmi-kv b { color: #374151; }
 .hmi-kv.bad b { color: #f87171; }
@@ -1095,6 +1140,12 @@ body {
 }
 .fan-spin-fast { animation: fanSpin 0.8s linear infinite; }
 .fan-spin-slow { animation: fanSpin 2.0s linear infinite; }
+@keyframes fanSpinRev {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+.fan-spin-rev-fast { animation: fanSpinRev 0.65s linear infinite; }
+.fan-spin-rev-slow { animation: fanSpinRev 1.6s linear infinite; }
 
 @keyframes pipeFlow {
   from { stroke-dashoffset: 24; }

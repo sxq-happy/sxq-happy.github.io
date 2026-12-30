@@ -38,8 +38,10 @@
   };
   var HVAC_UNIT2_CYCLE_WIRES = {
     HVAC_LP3_LEAK: 1, HVAC_HP3_DIRTY: 1, HVAC_FILTER3_CLOG: 1,
-    HVAC_LP4_LEAK: 1, HVAC_HP4_SW: 1, HVAC_FT23_OT: 1, HVAC_FT24_OT: 1,
-    FP21_SW: 1, FR21_NC: 1, FR22_NC: 1, FR24_NC: 1, KM24_COIL: 1
+    HVAC_LP4_LEAK: 1, HVAC_HP4_DIRTY: 1, HVAC_FILTER4_CLOG: 1, HVAC_HP4_SW: 1,
+    HVAC_EVAP2_DIRTY: 1, HVAC_EVAP_REV2: 1, HVAC_COND_REV2: 1,
+    HVAC_FT23_OT: 1, HVAC_FT24_OT: 1,
+    FP21_SW: 1, FR21_NC: 1, FR22_NC: 1, FR24_NC: 1, FA26_NC: 1, FA27_NC: 1, KM24_COIL: 1
   };
   var HVAC_PLC_MECH = { KM26_MAIN_U: 1 };
 
@@ -50,6 +52,12 @@
       if (['JK6_FAULT', 'JK7_FAULT', 'JK9_FAULT', 'JK10_FAULT'].indexOf(w.id) > -1) return 'ac380';
       return 'dc110_load';
     }
+    if (['KA10_COIL', 'KA20_COIL'].indexOf(w.id) > -1) return 'dc110_ctrl';
+    if (['KM11_COIL', 'KM12_COIL', 'KM21_COIL', 'KM22_COIL'].indexOf(w.id) > -1) return 'dc24';
+    if (['FU7_FUSE', 'FU8_FUSE', 'FU35_FUSE', 'FU36_FUSE', 'FU37_FUSE', 'FU38_FUSE', 'FU1_FUSE', 'FU2_FUSE'].indexOf(w.id) > -1) return 'dc600';
+    if (['FU20_FUSE', 'FU21_FUSE', 'FU22_FUSE', 'FU23_FUSE'].indexOf(w.id) > -1) return 'ac380';
+    if (['FU13_FUSE', 'FU14_FUSE', 'FU18_FUSE', 'DC110_LEAK'].indexOf(w.id) > -1) return 'dc110_load';
+    if (w.id === 'FU16_FUSE') return 'dc24';
     if (w.id.indexOf('KA3_') === 0 || w.id.indexOf('KA4_') === 0 || w.id === 'KM1_NC' || w.id === 'KA10_AUX' || w.id === 'KA20_AUX') return 'dc110_ctrl';
     if (w.id === 'KM3_MAIN' || w.id === 'KM4_MAIN' || w.id === 'KM5_MAIN' || w.id === 'KM6_MAIN' || w.id === 'KM7_MAIN') return 'dc110_load';
     if (w.id === 'KM8_MAIN' || w.id === 'KM9_MAIN' || w.id === 'KM1_MAIN' || w.id === 'KM2_MAIN') return 'dc600';
@@ -74,11 +82,18 @@
     BK_Q5_HIGHR: { bk: 'Q5' },
     BK_Q11_PH: { bk: 'Q11' },
     BK_Q19_TRIP: { bk: 'Q19' },
+    FU1_FUSE: { bk: 'FU1' },
+    FU2_FUSE: { bk: 'FU2' },
+    FU13_FUSE: { bk: 'FU13' },
+    FU14_FUSE: { bk: 'FU14' },
+    FU16_FUSE: { bk: 'FU16' },
+    FU18_FUSE: { bk: 'FU18' },
     FU15_FUSE: { bk: 'FU15' },
     FU24_FUSE: { bk: 'FU24' },
     FU11_FUSE: { bk: 'FU11' },
     FU25_FUSE: { bk: 'FU25' },
     FU12_FUSE: { bk: 'FU12' },
+    DC110_LEAK: { wire: 'JK13_FAULT' },
     DR15_OPEN: { wire: 'DR15_INSUL' },
     DR16_OPEN: { wire: 'DR16_INSUL' }
   };
@@ -111,7 +126,7 @@
   }
 
   function isComponentFaultWire(w) {
-    return !!(w && !w.contactMode && w.type !== 'sensor_fault' && (w.type === 'breaker_fault' || w.type === 'contactor_fault' || w.type === 'hvac_mech'));
+    return !!(w && !w.contactMode && !w.faultProfile && w.type !== 'sensor_fault' && (w.type === 'breaker_fault' || w.type === 'contactor_fault' || w.type === 'hvac_mech'));
   }
 
   function updateNextProbeBtn() {
@@ -193,8 +208,9 @@
     var fKeys = Object.keys(state.faults).filter(function (k) { return state.faults[k] && state.faults[k].type !== 'normal'; });
     var lines = [
       '=== 综合控制柜电路故障仿真报告 ===',
-      'DC600V母线: ' + r.dc600.busV.toFixed(0) + 'V (' + r.dc600.sourceLabel + ')',
-      'DC110V母线: ' + r.dc110.voltage.toFixed(1) + 'V',
+      '车厢/车号: ' + String(r.vehicle.carNo).padStart(2, '0') + '车 / ' + r.vehicle.carCode + ' (SA1自动优先 ' + (r.vehicle.preferLine === 2 ? 'II路' : 'I路') + ')',
+      'DC600V母线: ' + r.dc600.busV.toFixed(0) + 'V (' + r.dc600.sourceLabel + ') | DC600V漏流: ' + r.dc600.leakCurrentMa.toFixed(1) + 'mA',
+      'DC110V母线: ' + r.dc110.voltage.toFixed(1) + 'V | DC110V漏流: ' + r.dc110.leakCurrentMa.toFixed(1) + 'mA',
       'AC三相相电压: U=' + r.acNeutral.vU.toFixed(1) + 'V, V=' + r.acNeutral.vV.toFixed(1) + 'V, W=' + r.acNeutral.vW.toFixed(1) + 'V, VN偏移=' + r.acNeutral.vNMag.toFixed(1) + 'V',
       '车外环境温度: ' + r.refrigeration.ambientTemp + '℃ | 静态平衡压力: ' + r.refrigeration.staticPressureMPa.toFixed(2) + 'MPa | 压机电流基准: ' + r.refrigeration.ratedCompA.toFixed(1) + 'A',
       '空调工况: ' + r.plc.hvacLabel + ' | 1号机组(KLD-29) HP1=' + r.refrigeration.sys1.hpMPa.toFixed(2) + 'MPa LP1=' + r.refrigeration.sys1.lpMPa.toFixed(2) + 'MPa 出风=' + r.refrigeration.supplyTempC.toFixed(1) + '℃ | 2号机组 HP3=' + r.refrigeration2.sys1.hpMPa.toFixed(2) + 'MPa LP3=' + r.refrigeration2.sys1.lpMPa.toFixed(2) + 'MPa 出风=' + r.refrigeration2.supplyTempC.toFixed(1) + '℃',
@@ -316,9 +332,13 @@
     if (!r.plc.alive) {
       hmi.innerHTML = '<div class="hmi-full" style="text-align:center;padding:8px 0;font-weight:700;">— HMI 黑屏 / PLC1·PLC2 失电离线 —</div>';
     } else {
+      var veh = r.vehicle || { carNo: 1, carCode: '351415', preferLine: 1 };
       hmi.innerHTML =
-        '<div class="hmi-kv"><span>DC600V</span><b>' + r.dc600.busV.toFixed(0) + 'V</b></div>'
+        '<div class="hmi-full hmi-kv"><span>车厢/号</span><b>' + String(veh.carNo).padStart(2, '0') + '车·' + veh.carCode + ' (' + (veh.preferLine === 2 ? '偶→II路' : '奇→I路') + ')</b></div>'
+        + '<div class="hmi-kv"><span>DC600V</span><b>' + r.dc600.busV.toFixed(0) + 'V</b></div>'
         + '<div class="hmi-kv"><span>DC110V</span><b>' + r.dc110.voltage.toFixed(1) + 'V</b></div>'
+        + '<div class="hmi-kv ' + (r.dc600.leakCurrentMa >= 100 ? 'bad' : '') + '"><span>600漏流</span><b>' + r.dc600.leakCurrentMa.toFixed(1) + 'mA</b></div>'
+        + '<div class="hmi-kv ' + (r.dc110.leakCurrentMa >= 20 ? 'bad' : '') + '"><span>110漏流</span><b>' + r.dc110.leakCurrentMa.toFixed(1) + 'mA</b></div>'
         + '<div class="hmi-kv ' + (r.acNeutral.vU > 253 || r.acNeutral.vU < 187 ? 'bad' : '') + '"><span>AC-U</span><b>' + r.acNeutral.vU.toFixed(1) + 'V</b></div>'
         + '<div class="hmi-kv ' + (r.acNeutral.vV > 253 || r.acNeutral.vV < 187 ? 'bad' : '') + '"><span>AC-V</span><b>' + r.acNeutral.vV.toFixed(1) + 'V</b></div>'
         + '<div class="hmi-kv ' + (r.acNeutral.vW > 253 || r.acNeutral.vW < 187 ? 'bad' : '') + '"><span>AC-W</span><b>' + r.acNeutral.vW.toFixed(1) + 'V</b></div>'
@@ -327,6 +347,16 @@
         + '<div class="hmi-kv ' + (r.hvac.comp11Fault ? 'bad' : '') + '"><span>M16电流</span><b>' + r.hvac.comp11Current.toFixed(1) + 'A</b></div>'
         + '<div class="hmi-kv ' + ((r.refrigeration.envHpTrip || r.refrigeration.envLpTrip) ? 'bad' : '') + '"><span>车外温度</span><b>' + r.refrigeration.ambientTemp + '℃</b></div>'
         + '<div class="hmi-full hmi-kv ' + (!r.plc.pt100Ok ? 'warn' : '') + '"><span>空调工况</span><b>' + r.plc.hvacLabel + '</b></div>';
+    }
+    var selCarNo = $('sel-carNo');
+    if (selCarNo) selCarNo.value = String((r.vehicle && r.vehicle.carNo) || 1);
+    var inpCarCode = $('inp-carCode');
+    if (inpCarCode && document.activeElement !== inpCarCode) inpCarCode.value = (r.vehicle && r.vehicle.carCode) || '351415';
+    var pBadge = $('car-parity-badge');
+    if (pBadge) {
+      var isEven = ((r.vehicle && r.vehicle.carNo) || 1) % 2 === 0;
+      pBadge.textContent = isEven ? '偶→II路' : '奇→I路';
+      pBadge.classList.toggle('even', isEven);
     }
 
     document.querySelectorAll('[data-sa1]').forEach(function (b) { b.classList.toggle('active', b.dataset.sa1 === state.controls.sa1); });
@@ -456,14 +486,31 @@
     if (fKeys.length === 0) {
       $('active-fault-list').innerHTML = '<div style="color:var(--text-muted);font-size:11px;">当前未注入故障。可直接点击原理图上的任意导线/器件，或在下方列表中选择线号、空开、触点或制冷故障。</div>';
     } else {
-      var mapName = { open: '断线/故障', high_r: '虚接', ground: '接地', short: '短路' };
+      var mapName = {
+        open: '断线/故障', high_r: '虚接', ground: '接地', short: '短路',
+        overheat: '过热保护', overcurrent: '过流过载保护', unbalance: '三相不平衡', phase_loss: '缺相保护',
+        undercharge: '制冷剂加少', overcharge: '制冷剂加多',
+        half_clog: '半堵塞', dust_light: '轻微灰尘', dust_mid: '中度灰尘', dust_heavy: '重度全堵'
+      };
       $('active-fault-list').innerHTML = fKeys.map(function (k) {
         var f = state.faults[k];
         var w = data.WIRE_MAP[k] || { label: k, name: k };
-        var detail = mapName[f.type] + (f.type === 'high_r' ? ' (' + (f.resistance || 100) + 'Ω)' : '');
+        var detail = (mapName[f.type] || f.type) + (f.type === 'high_r' ? ' (' + (f.resistance || 100) + 'Ω)' : '');
         if (w.type === 'sensor_fault') {
           var sMap = { open: '本体/断线', high_r: '虚接 (' + (f.resistance || 100) + 'Ω)', ground: '±12V断电', short: '短路/满偏' };
           detail = sMap[f.type] || detail;
+        } else if (w.faultProfile === 'fuse' && f.type === 'open') {
+          detail = '熔芯熔断';
+        } else if (w.faultProfile === 'coil' && f.type === 'open') {
+          detail = '线圈断路/烧毁';
+        } else if (w.faultProfile === 'fan_reverse' && f.type === 'open') {
+          detail = '风机反转';
+        } else if (w.faultProfile === 'refrigerant' && f.type === 'open') {
+          detail = '铜管漏点泄漏';
+        } else if (w.faultProfile === 'filter_drier' && f.type === 'open') {
+          detail = '全堵塞/冰堵';
+        } else if ((w.faultProfile === 'condenser_dust' || w.faultProfile === 'evaporator_dust') && f.type === 'open') {
+          detail = '重度灰尘全堵';
         } else if (w.contactMode) {
           var cMap = { open: '断路/甩线', high_r: '虚接 (' + (f.resistance || 100) + 'Ω)', short: '短路/粘连' };
           detail = cMap[f.type] || detail;
@@ -548,17 +595,99 @@
 
   var activeHeaterUnit = null; // 'DR15' | 'DR16' | null
 
+  var FAULT_PROFILES = {
+    thermal_relay: {
+      title: '热保护器 / 触点故障：',
+      modes: [
+        { mode: 'normal', cls: '', title: '恢复正常', sub: '热保护与触点均正常' },
+        { mode: 'overheat', cls: 'fm-open', title: '🔥 过热保护', sub: '绕组/本体过热(>125℃)跳闸' },
+        { mode: 'overcurrent', cls: 'fm-open', title: '⚡ 过流过载保护', sub: '电机过载超整定值跳闸' },
+        { mode: 'unbalance', cls: 'fm-high_r', title: '⚖ 三相电流不平衡', sub: '三相不平衡度超限保护动作' },
+        { mode: 'phase_loss', cls: 'fm-ground', title: '⊘ 缺相保护', sub: '缺相电流放大1.73×跳闸' },
+        { mode: 'open', cls: 'fm-open', title: '✕ 触点断路/甩线', sub: '常闭触点断开或控制线脱落' },
+        { mode: 'high_r', cls: 'fm-high_r', title: '⚡ 触点虚接(高阻)', sub: '接触氧化电阻大，压降发热' },
+        { mode: 'short', cls: 'fm-short', title: '⚠ 短路/保护失效', sub: '触点粘连短接，失去热保护', full: true }
+      ]
+    },
+    refrigerant: {
+      title: '制冷铜管与充注量：',
+      modes: [
+        { mode: 'normal', cls: '', title: '恢复正常', sub: '铜管密封良好、充注量标准' },
+        { mode: 'open', cls: 'fm-open', title: '💧 铜管漏点泄漏', sub: '低压跌至0.14MPa，跳LP保护' },
+        { mode: 'undercharge', cls: 'fm-high_r', title: '↓ 制冷剂加少(不足)', sub: '高低压偏低、电流小、冷量不足' },
+        { mode: 'overcharge', cls: 'fm-short', title: '↑ 制冷剂加多(过量)', sub: '高压与电流双升，易跳HP保护' }
+      ]
+    },
+    filter_drier: {
+      title: '干燥过滤器故障：',
+      modes: [
+        { mode: 'normal', cls: '', title: '恢复正常', sub: '过滤干燥畅通无压降异常' },
+        { mode: 'half_clog', cls: 'fm-high_r', title: '◐ 半堵塞', sub: '高压略升、低压偏低、温差结露' },
+        { mode: 'open', cls: 'fm-open', title: '● 全堵塞 / 冰堵', sub: '低压骤降至0.13MPa，跳LP停机' }
+      ]
+    },
+    condenser_dust: {
+      title: '冷凝器灰尘脏堵分级：',
+      modes: [
+        { mode: 'normal', cls: '', title: '恢复正常', sub: '翅片清洁、散热正常' },
+        { mode: 'dust_light', cls: 'fm-high_r', title: '░ 轻微灰尘', sub: '高压略升，压机电流约+8%' },
+        { mode: 'dust_mid', cls: 'fm-high_r', title: '▒ 中度灰尘', sub: '高压显著升，电流约+18%' },
+        { mode: 'open', cls: 'fm-open', title: '█ 重度灰尘全堵', sub: '高压≥3.02MPa，跳HP保护!' }
+      ]
+    },
+    evaporator_dust: {
+      title: '蒸发器灰尘脏堵分级：',
+      modes: [
+        { mode: 'normal', cls: '', title: '恢复正常', sub: '翅片清洁、风量充足' },
+        { mode: 'dust_light', cls: 'fm-high_r', title: '░ 轻微灰尘', sub: '低压与电流略降，冷量轻减' },
+        { mode: 'dust_mid', cls: 'fm-high_r', title: '▒ 中度灰尘', sub: '低压明显偏低，易结霜' },
+        { mode: 'open', cls: 'fm-open', title: '█ 重度灰尘全堵', sub: '制冷跳LP，制暖跳70±5℃超温!' }
+      ]
+    },
+    fan_reverse: {
+      title: '风机反转故障：',
+      modes: [
+        { mode: 'normal', cls: '', title: '恢复正转', sub: '三相相序正确、风向正常' },
+        { mode: 'open', cls: 'fm-open', title: '↺ 注入风机反转', sub: '冷凝反转跳HP / 蒸发反转跳LP或70±5℃' }
+      ]
+    },
+    fuse: {
+      title: '熔断器故障：',
+      modes: [
+        { mode: 'normal', cls: '', title: '恢复正常', sub: '熔芯导通完好' },
+        { mode: 'open', cls: 'fm-open', title: '⚡ 熔芯熔断 (开路)', sub: '切断该支路或采样回路' }
+      ]
+    },
+    coil: {
+      title: '接触器/继电器线圈：',
+      modes: [
+        { mode: 'normal', cls: '', title: '恢复正常', sub: '线圈励磁可靠' },
+        { mode: 'open', cls: 'fm-open', title: '⚡ 线圈断路/烧毁', sub: 'KA10/20→HL1/2橙灯；KM11~22→HL3橙灯' }
+      ]
+    },
+    dc110_leak: {
+      title: 'DC110V 绝缘漏电：',
+      modes: [
+        { mode: 'normal', cls: '', title: '恢复绝缘正常', sub: '漏电流恢复 <2mA' },
+        { mode: 'open', cls: 'fm-open', title: '⚡ 注入DC110V漏电', sub: '漏流升至68.5mA，JK13/TLMK告警' }
+      ]
+    }
+  };
+
+  function renderModalModes(modes, activeMode) {
+    var grid = $('wm-mode-grid');
+    grid.innerHTML = modes.map(function (m) {
+      return '<button type="button" class="fm-btn ' + (m.cls || '') + (m.mode === activeMode ? ' active' : '') + '" data-mode="' + m.mode + '"' + (m.full ? ' style="grid-column:1/-1;"' : '') + '>'
+        + '<b>' + m.title + '</b><small>' + m.sub + '</small></button>';
+    }).join('');
+  }
+
   function openWireModal(wireId) {
     var w = data.WIRE_MAP[wireId];
     if (!w) return;
     activeWireId = wireId;
     activeHeaterUnit = (wireId === 'DR15_INSUL' || wireId === 'DR15_OPEN') ? 'DR15'
       : ((wireId === 'DR16_INSUL' || wireId === 'DR16_OPEN') ? 'DR16' : null);
-
-    var btnOpen = document.querySelector('.fm-btn[data-mode="open"]');
-    var btnHighR = document.querySelector('.fm-btn[data-mode="high_r"]');
-    var btnGnd = document.querySelector('.fm-btn[data-mode="ground"]');
-    var btnShort = document.querySelector('.fm-btn[data-mode="short"]');
 
     if (activeHeaterUnit) {
       var unitCn = activeHeaterUnit === 'DR15' ? '客室电热I' : '客室电热II';
@@ -568,35 +697,47 @@
       $('wm-meta').innerHTML =
         '<div><b>规格：</b>LT DC600V 300×200/225W ｜ <b>熔断器：</b>Tf 150℃ (RH-R DC600V 1A)</div>'
         + '<div style="margin-top:4px;color:#cbd5e1;">可分别注入加热片烧坏/熔断器开路，或对车体绝缘不良导致 DC600V 漏电（触发 HL5 红灯，断对应空开隔离）。</div>';
-      if (btnOpen) btnOpen.innerHTML = '<b>🔥 加热片烧坏 / Tf150℃熔断</b><small>开路不发热，电流归零</small>';
-      if (btnHighR) {
-        btnHighR.style.display = '';
-        btnHighR.innerHTML = '<b>⚡ 加热片绝缘不良 (DC600V漏电)</b><small>漏流 135mA → HL5 红灯，断空开排查</small>';
-      }
-      if (btnGnd) btnGnd.style.display = 'none';
-      if (btnShort) btnShort.style.display = 'none';
-      $('wm-r-wrap').style.display = 'none';
       var hMode = (state.faults[insulId] && state.faults[insulId].type !== 'normal') ? 'high_r'
         : ((state.faults[openId] && state.faults[openId].type !== 'normal') ? 'open' : 'normal');
-      updateModalButtons(hMode);
+      renderModalModes([
+        { mode: 'normal', cls: '', title: '恢复正常', sub: '加热片与绝缘正常' },
+        { mode: 'open', cls: 'fm-open', title: '🔥 加热片烧坏 / Tf150℃熔断', sub: '开路不发热，电流归零' },
+        { mode: 'high_r', cls: 'fm-high_r', title: '⚡ 加热片绝缘不良 (DC600V漏电)', sub: '漏流 135mA → HL5 红灯，断空开排查', full: true }
+      ], hMode);
+      $('wm-r-wrap').style.display = 'none';
       $('wire-modal').classList.add('open');
       return;
     }
 
     var f = state.faults[wireId] || { type: 'normal', resistance: 100 };
-    var btnNormal = document.querySelector('.fm-btn[data-mode="normal"]');
+    if (w.faultProfile && FAULT_PROFILES[w.faultProfile]) {
+      var prof = FAULT_PROFILES[w.faultProfile];
+      $('wm-title').textContent = prof.title + w.label;
+      $('wm-meta').innerHTML =
+        '<div><b>编号：</b>' + w.label + '  ｜  <b>图幅：</b>' + w.zone + '  ｜  <b>类别：</b>' + data.WIRE_CATEGORIES[w.type].label + '</div>'
+        + '<div><b>名称：</b>' + w.name + '（' + w.from + ' → ' + w.to + '）</div>'
+        + '<div style="margin-top:4px;color:#cbd5e1;">' + w.desc + '</div>';
+      renderModalModes(prof.modes, f.type || 'normal');
+      $('wm-resistance').value = f.resistance || 100;
+      $('wm-r-val').textContent = (f.resistance || 100) + ' Ω';
+      $('wm-r-wrap').style.display = (w.faultProfile === 'thermal_relay' && f.type === 'high_r') ? 'block' : 'none';
+      $('wire-modal').classList.add('open');
+      return;
+    }
+
     if (w.type === 'sensor_fault') {
       $('wm-title').textContent = '设定传感器故障：' + w.label;
       $('wm-meta').innerHTML =
         '<div><b>编号：</b>' + w.label + '  ｜  <b>图幅：</b>' + w.zone + '  ｜  <b>类别：</b>' + data.WIRE_CATEGORIES[w.type].label + '</div>'
         + '<div><b>名称：</b>' + w.name + '（' + w.from + ' → ' + w.to + '）</div>'
         + '<div style="margin-top:4px;color:#cbd5e1;">' + w.desc + '</div>';
-      if (btnNormal) btnNormal.innerHTML = '<b>恢复正常</b><small>传感器与全部接线完好</small>';
-      if (btnOpen) btnOpen.innerHTML = '<b>✕ 本体故障 / 信号线断开</b><small>霍尔元件损坏或信号线脱落，采集归零</small>';
-      if (btnHighR) btnHighR.innerHTML = '<b>⚡ 信号/电源线虚接 (高阻)</b><small>接线端子松动氧化，读数漂移/失真</small>';
-      if (btnGnd) btnGnd.innerHTML = '<b>⚡ ±12V / AGND 电源线不接</b><small>单支供电或参考地断开，通道失电报警</small>';
-      if (btnShort) btnShort.innerHTML = '<b>⚠ 输出短路 / 满量程误报</b><small>输出短路或钳位满偏，触发过压/过流/漏电误报</small>';
-      [btnHighR, btnGnd, btnShort].forEach(function (btn) { if (btn) btn.style.display = ''; });
+      renderModalModes([
+        { mode: 'normal', cls: '', title: '恢复正常', sub: '传感器与全部接线完好' },
+        { mode: 'open', cls: 'fm-open', title: '✕ 本体故障 / 信号线断开', sub: '霍尔元件损坏或信号线脱落，采集归零' },
+        { mode: 'high_r', cls: 'fm-high_r', title: '⚡ 信号/电源线虚接 (高阻)', sub: '接线端子松动氧化，读数漂移/失真' },
+        { mode: 'ground', cls: 'fm-ground', title: '⚡ ±12V / AGND 电源线不接', sub: '单支供电或参考地断开，通道失电报警' },
+        { mode: 'short', cls: 'fm-short', title: '⚠ 输出短路 / 满量程误报', sub: '输出短路或钳位满偏，触发误报', full: true }
+      ], f.type || 'normal');
       $('wm-resistance').value = f.resistance || 100;
       $('wm-r-val').textContent = (f.resistance || 100) + ' Ω';
       updateModalButtons(f.type || 'normal');
@@ -610,15 +751,12 @@
         '<div><b>编号：</b>' + w.label + '  ｜  <b>图幅：</b>' + w.zone + '  ｜  <b>类别：</b>' + data.WIRE_CATEGORIES[w.type].label + '</div>'
         + '<div><b>名称：</b>' + w.name + '（' + w.from + ' → ' + w.to + '）</div>'
         + '<div style="margin-top:4px;color:#cbd5e1;">' + w.desc + '</div>';
-      if (btnNormal) btnNormal.innerHTML = '<b>恢复正常</b><small>触头动作可靠</small>';
-      if (btnOpen) btnOpen.innerHTML = '<b>✕ 断路 / 甩线</b><small>触头氧化断开或接线脱落，回路不通</small>';
-      if (btnHighR) btnHighR.innerHTML = '<b>⚡ 虚接 (接触高阻)</b><small>触头烧蚀氧化电阻大，压降发热/拒吸</small>';
-      if (btnGnd) btnGnd.style.display = 'none';
-      if (btnShort) {
-        btnShort.style.display = '';
-        btnShort.innerHTML = '<b>⚠ 短路 / 触点粘连</b><small>触头烧结粘连或短接，失电不断开/保护失效</small>';
-      }
-      if (btnHighR) btnHighR.style.display = '';
+      renderModalModes([
+        { mode: 'normal', cls: '', title: '恢复正常', sub: '触头动作可靠' },
+        { mode: 'open', cls: 'fm-open', title: '✕ 断路 / 甩线', sub: '触头氧化断开或接线脱落，回路不通' },
+        { mode: 'high_r', cls: 'fm-high_r', title: '⚡ 虚接 (接触高阻)', sub: '触头烧蚀氧化电阻大，压降发热/拒吸' },
+        { mode: 'short', cls: 'fm-short', title: '⚠ 短路 / 触点粘连', sub: '触头烧结粘连或短接，失电不断开', full: true }
+      ], f.type || 'normal');
       $('wm-resistance').value = f.resistance || 100;
       $('wm-r-val').textContent = (f.resistance || 100) + ' Ω';
       updateModalButtons(f.type || 'normal');
@@ -632,20 +770,16 @@
       '<div><b>编号：</b>' + w.label + '  ｜  <b>图幅：</b>' + w.zone + '  ｜  <b>类别：</b>' + data.WIRE_CATEGORIES[w.type].label + '</div>'
       + '<div><b>名称：</b>' + w.name + '（' + w.from + ' → ' + w.to + '）</div>'
       + '<div style="margin-top:4px;color:#cbd5e1;">' + w.desc + '</div>';
-
-    if (btnNormal) btnNormal.innerHTML = '<b>恢复正常</b><small>导线可靠导通</small>';
-    if (btnOpen) {
-      btnOpen.innerHTML = compOnly
-        ? '<b>⚡ 注入此故障</b><small>模拟该器件/触点/机械异常</small>'
-        : '<b>✕ 甩线 (断开)</b><small>模拟脱落、断线、忘接线</small>';
-    }
-    if (btnHighR) btnHighR.innerHTML = '<b>⚡ 虚接 (高阻)</b><small>端子松动、氧化发热</small>';
-    if (btnGnd) btnGnd.innerHTML = '<b>⏚ 对地接地</b><small>绝缘破损碰车体地</small>';
-    if (btnShort) btnShort.innerHTML = '<b>⚠ 短路 (触发上游保护跳闸)</b><small>模拟相间/正负直接碰线，自动断开上游断路器</small>';
-    [btnHighR, btnGnd, btnShort].forEach(function (btn) {
-      if (btn) btn.style.display = compOnly ? 'none' : '';
-    });
-
+    renderModalModes(compOnly ? [
+      { mode: 'normal', cls: '', title: '恢复正常', sub: '该器件/触点/机械正常' },
+      { mode: 'open', cls: 'fm-open', title: '⚡ 注入此故障', sub: '模拟该器件/触点/机械异常' }
+    ] : [
+      { mode: 'normal', cls: '', title: '恢复正常', sub: '导线可靠导通' },
+      { mode: 'open', cls: 'fm-open', title: '✕ 甩线 (断开)', sub: '模拟脱落、断线、忘接线' },
+      { mode: 'high_r', cls: 'fm-high_r', title: '⚡ 虚接 (高阻)', sub: '端子松动、氧化发热' },
+      { mode: 'ground', cls: 'fm-ground', title: '⏚ 对地接地', sub: '绝缘破损碰车体地' },
+      { mode: 'short', cls: 'fm-short', title: '⚠ 短路 (触发上游保护跳闸)', sub: '模拟相间/正负直接碰线，自动断开上游断路器', full: true }
+    ], compOnly && f.type !== 'normal' ? 'open' : (f.type || 'normal'));
     $('wm-resistance').value = f.resistance || 100;
     $('wm-r-val').textContent = (f.resistance || 100) + ' Ω';
     updateModalButtons(compOnly && f.type !== 'normal' ? 'open' : (f.type || 'normal'));
@@ -905,6 +1039,11 @@
     document.querySelectorAll('[data-sa3]').forEach(function (b) { b.addEventListener('click', function () { state.controls.sa3 = b.dataset.sa3; renderAll(); }); });
     document.querySelectorAll('[data-sa4]').forEach(function (b) { b.addEventListener('click', function () { state.controls.sa4 = b.dataset.sa4; renderAll(); }); });
 
+    var selCarNo = $('sel-carNo');
+    if (selCarNo) selCarNo.addEventListener('change', function () { state.controls.carNo = Number(this.value) || 1; renderAll(); });
+    var inpCarCode = $('inp-carCode');
+    if (inpCarCode) inpCarCode.addEventListener('input', function () { state.controls.carCode = this.value.trim() || '351415'; renderLeftControls(); });
+
     $('pb-sb1').addEventListener('click', function () { state.controls.sb1 = !state.controls.sb1; renderAll(); });
     $('pb-sb2').addEventListener('click', function () { state.controls.sb2 = !state.controls.sb2; renderAll(); });
     $('pb-sb3').addEventListener('click', function () { state.controls.sb3 = !state.controls.sb3; renderAll(); });
@@ -999,8 +1138,9 @@
         $('wire-modal').classList.remove('open');
       }
     });
-    document.querySelectorAll('.fm-btn').forEach(function (b) {
-      b.addEventListener('click', function () { applyWireFault(b.dataset.mode); });
+    $('wm-mode-grid').addEventListener('click', function (e) {
+      var b = e.target.closest('.fm-btn[data-mode]');
+      if (b) applyWireFault(b.dataset.mode);
     });
     document.querySelectorAll('[data-r-preset]').forEach(function (btn) {
       btn.addEventListener('click', function () {
