@@ -636,12 +636,12 @@
     { id: 'JK4', x: 223.7, y: 661.2, w: 9.5, h: 5.3, kind: 'sensor', sig: 'a82', wireId: 'JK4_FAULT', regions: ['overview', 'dc110_load', 'dc12'] },
 
     // ==================== 9 个右上角压力/过热保护开关与温度传感器 ST (7A-8A) ====================
-    { id: 'FT14', label: 'FT14 预热1-2超温保护', x: 877, y: 60, w: 19, h: 16, kind: 'prot_sw', sig: 'ft14_ok', regions: ['overview', 'dc24'] },
+    { id: 'FT14', label: 'FT14 预热1-2超温保护', x: 877, y: 60, w: 19, h: 16, kind: 'prot_sw', sig: 'ft14_ok', wireId: 'HVAC_FT14_OT', regions: ['overview', 'dc24'] },
     { id: 'FT13', label: 'FT13 预热1-1超温保护', x: 897, y: 60, w: 19, h: 16, kind: 'prot_sw', sig: 'ft13_ok', wireId: 'HVAC_FT13_OT', regions: ['overview', 'dc24'] },
     { id: 'FP12', label: 'FP12 压机1-2高低压开关', x: 919, y: 60, w: 19, h: 16, kind: 'prot_sw', sig: 'fp12_ok', wireId: 'HVAC_LP2_LEAK', regions: ['overview', 'dc24'] },
     { id: 'FP11', label: 'FP11 压机1-1高低压开关', x: 941, y: 60, w: 19, h: 16, kind: 'prot_sw', sig: 'fp11_ok', wireId: 'HVAC_HP1_DIRTY', regions: ['overview', 'dc24'] },
     { id: 'ST', label: 'ST 车内温度传感器 PT100', x: 968, y: 70, w: 24, h: 22, kind: 'prot_sw', sig: 'pt100Ok', wireId: 'PT100_WA', regions: ['overview', 'dc24'] },
-    { id: 'FT24', label: 'FT24 预热2-2超温保护', x: 1033, y: 66, w: 19, h: 17, kind: 'prot_sw', sig: 'ft24_ok', regions: ['overview', 'dc24'] },
+    { id: 'FT24', label: 'FT24 预热2-2超温保护', x: 1033, y: 66, w: 19, h: 17, kind: 'prot_sw', sig: 'ft24_ok', wireId: 'HVAC_FT24_OT', regions: ['overview', 'dc24'] },
     { id: 'FT23', label: 'FT23 预热2-1超温保护', x: 1054, y: 66, w: 19, h: 17, kind: 'prot_sw', sig: 'ft23_ok', wireId: 'HVAC_FT23_OT', regions: ['overview', 'dc24'] },
     { id: 'FP22', label: 'FP22 压机2-2高低压开关', x: 1075, y: 66, w: 19, h: 17, kind: 'prot_sw', sig: 'fp22_ok', wireId: 'HVAC_LP4_LEAK', regions: ['overview', 'dc24'] },
     { id: 'FP21', label: 'FP21 压机2-1高低压开关', x: 1097, y: 66, w: 19, h: 17, kind: 'prot_sw', sig: 'fp21_ok', wireId: 'HVAC_HP3_DIRTY', regions: ['overview', 'dc24'] },
@@ -672,15 +672,15 @@
     { id: 'COIL_KA4', label: 'KA4 试验冷继电器', x: 760.0, y: 100.0, w: 9.4, h: 5.1, kind: 'coil', sig: 'ka4On', wireId: 'KA4_COIL', regions: ['overview', 'dc110_ctrl', 'dc24'] },
     { id: 'COIL_KM8', label: 'KM8 客室电热I接触器', x: 1094.8, y: 289.5, w: 2.8, h: 4.5, kind: 'coil', sig: 'km8', warm: true, wireId: 'DR15_OPEN', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM9', label: 'KM9 客室电热II接触器', x: 1094.8, y: 296.6, w: 2.8, h: 4.6, kind: 'coil', sig: 'km9', warm: true, wireId: 'DR16_OPEN', regions: ['overview', 'dc24'] },
-    { id: 'COIL_KA9', label: 'KA9 电热II辅助', x: 1095.3, y: 309.5, w: 2.8, h: 4.2, kind: 'coil', sig: 'km9', warm: true, regions: ['overview', 'dc24'] },
-    { id: 'COIL_KM24', label: 'KM24 冷凝风机24', x: 1096.3, y: 318.2, w: 2.8, h: 4.2, kind: 'coil', sig: 'km24', wireId: 'FR24_NC', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KA9', label: 'KA9 电热II辅助', x: 1095.3, y: 309.5, w: 2.8, h: 4.2, kind: 'coil', sig: 'km9', warm: true, wireId: 'KA9_AUX', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM24', label: 'KM24 冷凝风机24', x: 1096.3, y: 318.2, w: 2.8, h: 4.2, kind: 'coil', sig: 'km24', wireId: 'KM24_COIL', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM22', label: 'KM22 强风2', x: 1096.3, y: 325.6, w: 2.8, h: 4.3, kind: 'coil', sig: 'km22', wireId: 'KM22_COIL', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM21', label: 'KM21 弱风2', x: 1096.3, y: 333.3, w: 2.8, h: 4.3, kind: 'coil', sig: 'km21', wireId: 'KM21_COIL', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM27', label: 'KM27 制冷2-2', x: 1096.3, y: 340.6, w: 2.8, h: 4.3, kind: 'coil', sig: 'km27', wireId: 'U27', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM26', label: 'KM26 制冷2-1', x: 1096.3, y: 347.6, w: 2.8, h: 4.3, kind: 'coil', sig: 'km26', wireId: 'U26', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM29', label: 'KM29 制暖2-2', x: 1096.3, y: 361.7, w: 2.8, h: 4.3, kind: 'coil', sig: 'km29', warm: true, wireId: 'U29', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM28', label: 'KM28 制暖2-1', x: 1096.3, y: 369.3, w: 2.8, h: 4.2, kind: 'coil', sig: 'km28', warm: true, wireId: 'U28', regions: ['overview', 'dc24'] },
-    { id: 'COIL_KA8', label: 'KA8 电热I辅助', x: 1093.1, y: 376.5, w: 2.5, h: 4.2, kind: 'coil', sig: 'km8', warm: true, regions: ['overview', 'dc24'] },
+    { id: 'COIL_KA8', label: 'KA8 电热I辅助', x: 1093.1, y: 376.5, w: 2.5, h: 4.2, kind: 'coil', sig: 'km8', warm: true, wireId: 'KA8_AUX', regions: ['overview', 'dc24'] },
     // KA11~KA24 故障锁存继电器线圈
     { id: 'COIL_KA22', label: 'KA22 制冷2-2故障锁存', x: 1050.1, y: 312.8, w: 2.8, h: 4.2, kind: 'coil', sig: 'ka22Fault', wireId: 'HVAC_LP4_LEAK', regions: ['overview', 'dc24'] },
     { id: 'COIL_KA21', label: 'KA21 制冷2-1故障锁存', x: 1064.0, y: 351.6, w: 2.8, h: 4.2, kind: 'coil', sig: 'ka21Fault', wireId: 'HVAC_LP3_LEAK', regions: ['overview', 'dc24'] },
@@ -688,27 +688,27 @@
     { id: 'COIL_KA23', label: 'KA23 制暖2-1故障锁存', x: 1059.8, y: 373.1, w: 2.8, h: 4.2, kind: 'coil', sig: 'ka23Fault', wireId: 'HVAC_FT23_OT', regions: ['overview', 'dc24'] },
     { id: 'COIL_KA12', label: 'KA12 制冷1-2故障锁存', x: 1056.4, y: 395.9, w: 2.7, h: 4.3, kind: 'coil', sig: 'ka12Fault', wireId: 'HVAC_LP2_LEAK', regions: ['overview', 'dc24'] },
     { id: 'COIL_KA11', label: 'KA11 制冷1-1故障锁存', x: 1040.5, y: 399.8, w: 2.8, h: 4.3, kind: 'coil', sig: 'ka11Fault', wireId: 'HVAC_LP1_LEAK', regions: ['overview', 'dc24'] },
-    { id: 'COIL_KA14', label: 'KA14 制暖1-2故障锁存', x: 1058.5, y: 439.4, w: 2.7, h: 4.2, kind: 'coil', sig: 'ka14Fault', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KA14', label: 'KA14 制暖1-2故障锁存', x: 1058.5, y: 439.4, w: 2.7, h: 4.2, kind: 'coil', sig: 'ka14Fault', wireId: 'HVAC_FT14_OT', regions: ['overview', 'dc24'] },
     { id: 'COIL_KA13', label: 'KA13 制暖1-1故障锁存', x: 1040.0, y: 443.2, w: 2.8, h: 4.3, kind: 'coil', sig: 'ka13Fault', wireId: 'HVAC_FT13_OT', regions: ['overview', 'dc24'] },
-    { id: 'COIL_KM14', label: 'KM14 冷凝风机14', x: 1096.3, y: 383.9, w: 2.8, h: 4.3, kind: 'coil', sig: 'km14', wireId: 'FR14_NC', regions: ['overview', 'dc24'] },
+    { id: 'COIL_KM14', label: 'KM14 冷凝风机14', x: 1096.3, y: 383.9, w: 2.8, h: 4.3, kind: 'coil', sig: 'km14', wireId: 'KM14_COIL', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM12', label: 'KM12 强风1', x: 1096.3, y: 391.5, w: 2.8, h: 4.2, kind: 'coil', sig: 'km12', wireId: 'KM12_COIL', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM11', label: 'KM11 弱风1', x: 1096.3, y: 406.3, w: 2.8, h: 4.3, kind: 'coil', sig: 'km11', wireId: 'KM11_COIL', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM17', label: 'KM17 制冷1-2', x: 1096.3, y: 413.2, w: 2.8, h: 4.3, kind: 'coil', sig: 'km17', wireId: 'U17', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM16', label: 'KM16 制冷1-1', x: 1096.3, y: 420.4, w: 2.8, h: 4.2, kind: 'coil', sig: 'km16', wireId: 'U16', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM19', label: 'KM19 制暖1-2', x: 1096.3, y: 427.8, w: 2.8, h: 4.3, kind: 'coil', sig: 'km19', warm: true, wireId: 'U19', regions: ['overview', 'dc24'] },
     { id: 'COIL_KM18', label: 'KM18 制暖1-1', x: 1096.3, y: 435.0, w: 2.8, h: 4.2, kind: 'coil', sig: 'km18', warm: true, wireId: 'U18', regions: ['overview', 'dc24'] },
-    { id: 'COIL_KM5', label: 'KM5 半夜灯接触器', x: 599.5, y: 650.8, w: 3.5, h: 4.8, kind: 'coil', sig: 'km5Coil', warm: true, regions: ['overview', 'dc110_load'] },
-    { id: 'COIL_KM6', label: 'KM6 终夜灯接触器', x: 604.5, y: 650.8, w: 3.5, h: 4.8, kind: 'coil', sig: 'km6Coil', warm: true, regions: ['overview', 'dc110_load'] },
-    { id: 'COIL_KM7', label: 'KM7 应急灯主电继电器', x: 609.5, y: 650.8, w: 3.5, h: 4.8, kind: 'coil', sig: 'km7Coil', warm: true, regions: ['overview', 'dc110_load'] },
+    { id: 'COIL_KM5', label: 'KM5 半夜灯接触器', x: 599.5, y: 650.8, w: 3.5, h: 4.8, kind: 'coil', sig: 'km5Coil', warm: true, wireId: 'KM5_MAIN', regions: ['overview', 'dc110_load'] },
+    { id: 'COIL_KM6', label: 'KM6 终夜灯接触器', x: 604.5, y: 650.8, w: 3.5, h: 4.8, kind: 'coil', sig: 'km6Coil', warm: true, wireId: 'KM6_MAIN', regions: ['overview', 'dc110_load'] },
+    { id: 'COIL_KM7', label: 'KM7 应急灯主电继电器', x: 609.5, y: 650.8, w: 3.5, h: 4.8, kind: 'coil', sig: 'km7Coil', warm: true, wireId: 'KM7_MAIN', regions: ['overview', 'dc110_load'] },
     { id: 'COIL_KM3_E', label: 'KM3 供电允许 (Row E)', x: 971.6, y: 634.1, w: 7.5, h: 4.9, kind: 'coil', sig: 'km3AllowOk', warm: true, wireId: '198A', regions: ['overview', 'dc110_load'] },
-    { id: 'COIL_KA15', label: 'KA15 逆变器1正常信号', x: 221.6, y: 193.4, w: 2.8, h: 4.3, kind: 'coil', sig: 'ka15On', regions: ['overview', 'dc600', 'ac380'] },
-    { id: 'COIL_KA25', label: 'KA25 逆变器1故障信号', x: 221.6, y: 199.0, w: 2.8, h: 4.3, kind: 'coil', sig: 'ka25On', regions: ['overview', 'dc600', 'ac380'] },
-    { id: 'COIL_KA18', label: 'KA18 逆变器减载信号', x: 221.6, y: 205.8, w: 2.8, h: 4.3, kind: 'coil', sig: 'ka18On', regions: ['overview', 'dc600', 'ac380'] },
-    { id: 'COIL_KA16', label: 'KA16 逆变器2正常信号', x: 222.0, y: 270.7, w: 2.8, h: 4.4, kind: 'coil', sig: 'ka16On', regions: ['overview', 'dc600', 'ac380'] },
-    { id: 'COIL_KA26', label: 'KA26 逆变器2故障信号', x: 222.0, y: 275.8, w: 2.8, h: 4.3, kind: 'coil', sig: 'ka26On', regions: ['overview', 'dc600', 'ac380'] },
-    { id: 'COIL_KA17', label: 'KA17 充电机正常信号', x: 235.2, y: 367.1, w: 2.8, h: 4.3, kind: 'coil', sig: 'ka17On', regions: ['overview', 'dc600', 'ac_neutral'] },
-    { id: 'COIL_KA27', label: 'KA27 充电机故障信号', x: 235.2, y: 373.3, w: 2.8, h: 4.3, kind: 'coil', sig: 'ka27On', regions: ['overview', 'dc600', 'ac_neutral'] },
-    { id: 'COIL_KM4', label: 'KM4 电池欠压保护', x: 235.2, y: 380.0, w: 2.8, h: 4.3, kind: 'coil', sig: 'km4On', regions: ['overview', 'dc600', 'ac_neutral'] },
+    { id: 'COIL_KA15', label: 'KA15 逆变器1正常信号', x: 221.6, y: 193.4, w: 2.8, h: 4.3, kind: 'coil', sig: 'ka15On', wireId: 'KA15_AUX', regions: ['overview', 'dc600', 'ac380'] },
+    { id: 'COIL_KA25', label: 'KA25 逆变器1故障信号', x: 221.6, y: 199.0, w: 2.8, h: 4.3, kind: 'coil', sig: 'ka25On', wireId: 'KA25_AUX', regions: ['overview', 'dc600', 'ac380'] },
+    { id: 'COIL_KA18', label: 'KA18 逆变器减载信号', x: 221.6, y: 205.8, w: 2.8, h: 4.3, kind: 'coil', sig: 'ka18On', wireId: 'KA18_AUX', regions: ['overview', 'dc600', 'ac380'] },
+    { id: 'COIL_KA16', label: 'KA16 逆变器2正常信号', x: 222.0, y: 270.7, w: 2.8, h: 4.4, kind: 'coil', sig: 'ka16On', wireId: 'KA16_AUX', regions: ['overview', 'dc600', 'ac380'] },
+    { id: 'COIL_KA26', label: 'KA26 逆变器2故障信号', x: 222.0, y: 275.8, w: 2.8, h: 4.3, kind: 'coil', sig: 'ka26On', wireId: 'KA26_AUX', regions: ['overview', 'dc600', 'ac380'] },
+    { id: 'COIL_KA17', label: 'KA17 充电机正常信号', x: 235.2, y: 367.1, w: 2.8, h: 4.3, kind: 'coil', sig: 'ka17On', wireId: 'KA17_AUX', regions: ['overview', 'dc600', 'ac_neutral'] },
+    { id: 'COIL_KA27', label: 'KA27 充电机故障信号', x: 235.2, y: 373.3, w: 2.8, h: 4.3, kind: 'coil', sig: 'ka27On', wireId: 'KA27_AUX', regions: ['overview', 'dc600', 'ac_neutral'] },
+    { id: 'COIL_KM4', label: 'KM4 电池欠压保护', x: 235.2, y: 380.0, w: 2.8, h: 4.3, kind: 'coil', sig: 'km4On', wireId: 'KM4_MAIN', regions: ['overview', 'dc600', 'ac_neutral'] },
 
     // ==================== 6 个 HMI 触摸屏 / 网关 / 适配器 ====================
     { id: 'SPT', label: 'SPT 触摸屏1', x: 1079.1, y: 460.3, w: 54.9, h: 24.9, kind: 'hmi', regions: ['overview', 'dc24'] },
@@ -803,6 +803,7 @@
     { id: 'CT_KM21_NO9', label: 'KM21常开(45)',  x: 1083.2, y: 361.4, w: 5.2, h: 5.0, kind: 'contact', wireId: 'KM21_NO', regions: ['overview', 'dc24'] },
     { id: 'CT_KM24_NC8', label: 'KM24常闭(67)',  x: 1054.6, y: 369.0, w: 5.2, h: 5.0, kind: 'contact', wireId: 'KM24_NC', regions: ['overview', 'dc24'] },
     { id: 'CT_KA23_LD',  label: 'KA23常闭(67)',  x: 1066.2, y: 369.0, w: 5.2, h: 5.0, kind: 'contact', wireId: 'KA23_AUX', regions: ['overview', 'dc24'] },
+    { id: 'CT_KM21_NO8', label: 'KM21常开(67)',  x: 1083.2, y: 369.0, w: 5.2, h: 5.0, kind: 'contact', wireId: 'KM21_NO', regions: ['overview', 'dc24'] },
     { id: 'CT_KM12_NC8', label: 'KM12常闭(557)', x: 1037.6, y: 376.0, w: 5.6, h: 5.0, kind: 'contact', wireId: 'KM12_NC', regions: ['overview', 'dc24'] },
     { id: 'CT_KM12_NO4', label: 'KM12常开(556)', x: 1029.0, y: 383.5, w: 5.2, h: 5.0, kind: 'contact', wireId: 'KM12_NO', regions: ['overview', 'dc24'] },
     { id: 'CT_FR14_LD',  label: 'FR14常闭(556)', x: 1049.0, y: 383.5, w: 5.6, h: 5.0, kind: 'contact', wireId: 'FR14_NC', regions: ['overview', 'dc24'] },
@@ -960,14 +961,15 @@
   addSig('fu36Ok', [[315.0, 95.4], [315.0, 113.0]], '#ef4444', R_12, '+624 (JK12正→FU36)', 'FU36_FUSE', 1.0);
   addSig('fu38Ok', [[321.9, 95.4], [321.9, 111.5]], '#38bdf8', R_12, '-624 (JK12负→FU38)', 'FU38_FUSE', 1.0);
   // JK1 / JK11 / JK2 / JK12 ±12V 与输出信号线 (点击任意线打开对应JK传感器故障弹窗)
-  [['JK1_FAULT', 270.8, 275.0, 49.4, 53.0, 285.0, 289.2, 49.0, 53.0, 'a1', 'JK1'],
-   ['JK11_FAULT', 309.2, 313.5, 49.6, 53.3, 323.4, 327.8, 49.4, 53.2, 'a18', 'JK11'],
+  [['JK1_FAULT', 270.8, 275.0, 49.4, 53.0, 285.0, 288.4, 49.0, 53.0, 'a1', 'JK1'],
+   ['JK11_FAULT', 309.2, 313.5, 49.6, 53.3, 323.4, 327.0, 49.4, 53.2, 'a18', 'JK11'],
    ['JK2_FAULT', 270.8, 275.0, 89.8, 93.4, 285.0, 289.2, 89.4, 93.2, 'a2', 'JK2'],
-   ['JK12_FAULT', 309.2, 313.5, 90.0, 93.6, 323.4, 327.8, 89.6, 93.6, 'a19', 'JK12']].forEach(function (j) {
+   ['JK12_FAULT', 309.2, 313.5, 90.0, 93.6, 323.4, 327.0, 89.6, 93.6, 'a19', 'JK12']].forEach(function (j) {
     addSig('dc12Ok', [[j[1], j[3]], [j[2], j[3]]], '#f472b6', R_12, j[10] + ' +12V', j[0], 0.85, true);
     addSig('dc12Ok', [[j[1], j[4]], [j[2], j[4]]], '#a78bfa', R_12, j[10] + ' -12V', j[0], 0.85, true);
     addSig(j[9], [[j[5], j[7]], [j[6], j[7]]], '#2dd4bf', R_12, j[10] + ' ' + j[9].toUpperCase(), j[0], 0.85, true);
-    addSig('dc12Ok', [[j[5], j[8]], [j[6], j[8]]], '#38bdf8', R_12, j[10] + ' AGND', j[0], 0.85, true);
+    var agndEndX = j[0] === 'JK12_FAULT' ? 325.4 : j[6];
+    addSig('dc12Ok', [[j[5], j[8]], [agndEndX, j[8]]], '#38bdf8', R_12, j[10] + ' AGND', j[0], 0.85, true);
   });
   addSig('dc600BusOk', [[366.2, 74.0], [366.2, 113.0]], '#ef4444', R_600, '+600 KM1/KM2汇流', null, 1.15);
   addSig('dc600BusOk', [[373.4, 81.2], [373.4, 120.2]], '#38bdf8', R_600, '-600 KM1/KM2汇流', null, 1.15);

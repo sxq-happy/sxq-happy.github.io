@@ -53,7 +53,7 @@
       return 'dc110_load';
     }
     if (['KA10_COIL', 'KA20_COIL'].indexOf(w.id) > -1) return 'dc110_ctrl';
-    if (['KM11_COIL', 'KM12_COIL', 'KM21_COIL', 'KM22_COIL'].indexOf(w.id) > -1) return 'dc24';
+    if (['KM11_COIL', 'KM12_COIL', 'KM14_COIL', 'KM21_COIL', 'KM22_COIL', 'KM24_COIL'].indexOf(w.id) > -1) return 'dc24';
     if (['FU7_FUSE', 'FU8_FUSE', 'FU35_FUSE', 'FU36_FUSE', 'FU37_FUSE', 'FU38_FUSE', 'FU1_FUSE', 'FU2_FUSE'].indexOf(w.id) > -1) return 'dc600';
     if (['FU20_FUSE', 'FU21_FUSE', 'FU22_FUSE', 'FU23_FUSE'].indexOf(w.id) > -1) return 'ac380';
     if (['FU13_FUSE', 'FU14_FUSE', 'FU18_FUSE', 'DC110_LEAK'].indexOf(w.id) > -1) return 'dc110_load';
@@ -95,7 +95,12 @@
     FU12_FUSE: { bk: 'FU12' },
     DC110_LEAK: { wire: 'JK13_FAULT' },
     DR15_OPEN: { wire: 'DR15_INSUL' },
-    DR16_OPEN: { wire: 'DR16_INSUL' }
+    DR16_OPEN: { wire: 'DR16_INSUL' },
+    KM1_MAIN_STUCK: { wire: 'KM1_MAIN' },
+    FP11_SW: { wire: 'HVAC_HP1_DIRTY' },
+    FP21_SW: { wire: 'HVAC_HP3_DIRTY' },
+    HVAC_HP2_SW: { wire: 'HVAC_HP2_DIRTY' },
+    HVAC_HP4_SW: { wire: 'HVAC_HP4_DIRTY' }
   };
 
   function locateWire(wireId) {

@@ -135,6 +135,7 @@
     if (mode === 'open') return '断路/甩线';
     if (mode === 'high_r') return '虚接(' + (r || 100) + 'Ω)';
     if (mode === 'short') return '短路/粘连';
+    if (mode === 'ground') return '接地/漏电';
     if (mode === 'overheat') return '过热保护(>125℃)';
     if (mode === 'overcurrent') return '过流过载保护';
     if (mode === 'unbalance') return '三相电流不平衡保护';
@@ -199,6 +200,18 @@
           );
           addAffected(up, data.BREAKERS[up].name, '短路跳闸', 'danger');
         }
+      }
+    });
+
+    // 0.1 熔断器故障同步至 effectiveBreakers，使 CAD 熔断器框与分类按钮同步变红
+    [
+      ['FU1_FUSE', 'FU1'], ['FU2_FUSE', 'FU2'], ['FU11_FUSE', 'FU11'],
+      ['FU12_FUSE', 'FU12'], ['FU13_FUSE', 'FU13'], ['FU14_FUSE', 'FU14'],
+      ['FU15_FUSE', 'FU15'], ['FU16_FUSE', 'FU16'], ['FU18_FUSE', 'FU18'],
+      ['FU24_FUSE', 'FU24'], ['FU25_FUSE', 'FU25']
+    ].forEach(function (pair) {
+      if (isOpen(state, pair[0]) && effTripped.hasOwnProperty(pair[1])) {
+        effTripped[pair[1]] = true;
       }
     });
 
@@ -1319,6 +1332,17 @@
         addAlarm('warn', lbl + ' 干燥过滤器半堵塞', '节流压降增大：高压略升(' + ev.hp.toFixed(2) + 'MPa)、低压偏低(' + ev.lp.toFixed(2) + 'MPa)，前后温差增大/结露，暂未立即停机。', zone, '检测过滤器前后温差并择机更换干燥过滤器。');
         addAffected('F' + sysNo, '干燥过滤器' + sysNo, '半堵塞(未停机)', 'warn');
       }
+      if (sysNo === 2 || sysNo === 4) {
+        var tpTxt = sysNo === 2 ? '287=110V、289=0V' : '487=110V、489=0V';
+        if (ev.dirty) {
+          addAlarm('danger', '冷凝器' + sysNo + '脏堵 / 高压保护 HP' + sysNo + ' 动作！', lbl + '散热不良高压飙升至 ' + ev.hp.toFixed(2) + 'MPa（KLD-29 HP保护: 2.9±0.1MPa断开 / 2.4±0.15MPa接通），HP' + sysNo + ' 断开保护压缩机。', zone, '测 ' + tpTxt + '，清洗冷凝器' + sysNo + '翅片并核查冷凝风机转向与风量。');
+          addAffected('HP' + sysNo, lbl + '高压开关', '动作(' + ev.hp.toFixed(2) + 'MPa)', 'danger');
+        }
+        if (ev.clogged) {
+          addAlarm('warn', lbl + '干燥过滤器 / 毛细管冰堵脏堵', lbl + '节流受阻致高压偏高(' + ev.hp.toFixed(2) + 'MPa)且低压骤降(' + ev.lp.toFixed(2) + 'MPa)，触发 LP' + sysNo + '(0.19±0.05MPa) 停机。', zone, '测 ' + tpTxt + '，检查干燥过滤器' + sysNo + '前后温差，必要时抽真空更换。');
+          addAffected('Filter' + sysNo, '干燥过滤器' + sysNo, '堵塞(' + ev.lp.toFixed(2) + 'MPa)', 'warn');
+        }
+      }
       if (ev.condDust === 'dust_light') {
         addAlarm('info', '冷凝器' + sysNo + ' 表面轻微灰尘', '散热效率略降：高压略升至 ' + ev.hp.toFixed(2) + 'MPa、压缩机电流微升至 ' + ev.currentA.toFixed(1) + 'A（约+8%）。', zone, '定期吹扫冲洗冷凝器翅片。');
         addAffected('C' + sysNo, '冷凝器' + sysNo, '轻微灰尘(+8%电流)', 'info');
@@ -2198,6 +2222,32 @@
     var km26AuxCt = evalContact(state, 'KM26_AUX', false, compStatus.m26, false);
     var km27AuxCt = evalContact(state, 'KM27_AUX', false, compStatus.m27, false);
 
+    // 统一上报 PLC1 15 路辅助反馈触点故障 (570~576 / 500~507)
+    [
+      ['KA15_AUX', 'KA15逆变1正常反馈', '570', ka15AuxCt],
+      ['KA16_AUX', 'KA16逆变2正常反馈', '571', ka16AuxCt],
+      ['KA17_AUX', 'KA17充电机正常反馈', '572', ka17AuxCt],
+      ['KA18_AUX', 'KA18逆变减载反馈', '576', ka18AuxCt],
+      ['KA25_AUX', 'KA25逆变1故障反馈', '573', ka25AuxCt],
+      ['KA26_AUX', 'KA26逆变2故障反馈', '574', ka26AuxCt],
+      ['KA27_AUX', 'KA27充电机故障反馈', '575', ka27AuxCt],
+      ['KM18_AUX', 'KM18预热1-1运行反馈', '500', km18AuxCt],
+      ['KM19_AUX', 'KM19预热1-2运行反馈', '501', km19AuxCt],
+      ['KM28_AUX', 'KM28预热2-1运行反馈', '502', km28AuxCt],
+      ['KM29_AUX', 'KM29预热2-2运行反馈', '503', km29AuxCt],
+      ['KM16_AUX', 'KM16压机1-1运行反馈', '504', km16AuxCt],
+      ['KM17_AUX', 'KM17压机1-2运行反馈', '505', km17AuxCt],
+      ['KM26_AUX', 'KM26压机2-1运行反馈', '506', km26AuxCt],
+      ['KM27_AUX', 'KM27压机2-2运行反馈', '507', km27AuxCt]
+    ].forEach(function (it) {
+      var ct = it[3];
+      if (ct.mode === 'normal') return;
+      var mt = faultModeText(ct.mode, ct.r);
+      var sev = (ct.mode === 'high_r' && !ct.opened) ? 'warn' : 'danger';
+      addAlarm(sev, it[1] + ' (PLC1-' + it[2] + ') 故障：' + mt, it[1] + '辅助常开触点异常 (' + mt + ')，将导致 PLC1 输入通道 ' + it[2] + ' 状态误判！', '7C', '断电排查 ' + it[0] + ' 触点通断、虚接或粘连，并核对 PLC1 通道 ' + it[2] + ' 接线。');
+      addAffected(it[0], it[1], '通道' + it[2] + ' ' + mt, sev);
+    });
+
     var cadSignals = {
       // 电源与核心母线
       dc600BusOk: !!dc600BusOk,
@@ -2460,6 +2510,84 @@
       ST: 'PT100车内温度: ' + (pt100Ok ? ctrl.indoorTemp.toFixed(1) + '℃ (' + (100 + 0.385 * ctrl.indoorTemp).toFixed(1) + 'Ω)' : '断线 OL!')
     };
 
+    // 关键母线断线专项诊断 + 全故障点零静默兜底
+    var busFaultHints = {
+      '+600': ['danger', 'DC600V 主母线正线 +600 断开', 'KM1/KM2 输出正极开路，逆变器 NBQ1/NBQ2、充电机 CDQ、客室电热全部失电停机。', '3A', '断电检查 KM1/KM2 正极汇流排 +600 压接及导通。'],
+      '+110': ['danger', 'DC110V 总正母线 +110 断开', '蓄电池及充电机正母线开路，全车 DC110V 控制、照明、应急供电全部丧失。', '1E', '测量蓄电池正端至 Q30/Q44 上口 +110 通断与紧固。'],
+      '+142': ['danger', 'DC110V 母线 +142 断开', 'Q30 下口至 KM4 正常供电中断；可闭合 Q44(40A) 应急旁路临时恢复 +121。', '2E', '检查 Q30 下口 +142 至 KM4 触头连线。'],
+      '+121': ['danger', 'DC110V 负载母线 +121 断开', 'KM4/Q44 后负载母线失电，客室照明、监控、逆变器1控制、开水炉/集便控制全部失电。', '2E', '检查 KM4 下口 +121 至 Q9/Q10/Q35/Q36/Q38 汇流排。'],
+      '+113': ['danger', 'DC110V 主控母线 +113 断开', 'Q19 前主控母线失电，导致 +111 控制电源、JYJC、SA1 自动供电及 Q18 请求电源全部中断。', '2E', '检查 +113 至 Q19/Q18/JYJC 接线端子。'],
+      '+111': ['danger', 'DC110V 控制总正线 +111 断开', 'Q19 下口控制总正失电，KM1/KM2/KM3 释放、DY1/PLC 离线、HL1~HL6 全灭。', '2E', '检查 Q19 下口 +111 至各控制支路汇流端。'],
+      '+112': ['danger', '空调控制总正线 +112 断开', 'Q4 下口 +112 失电，空调接触器 KM11~KM29 与 KA3/KA4 全部失电停机。', '5A', '检查 Q4(2) 出线 +112 至 SA2/Q41/Q42。'],
+      '+114': ['danger', 'DY1 电源模块输入正线 +114 断开', 'FU16 下口 +114 中断，DY1 失电导致 ±24V/±12V 全失，PLC1/PLC2 及传感器离线。', '5B', '检查 FU16 下口至 DY1 输入端子 +114。'],
+      'U1': ['danger', 'NBQ1 U相输出线断开', '逆变器1输出缺相，1号空调机组缺相保护或无法正常运行。', '3B', '检查 NBQ1 U1 输出至 Q11/Q13/Q14 接线。'],
+      'V1': ['danger', 'NBQ1 V相输出线断开', '逆变器1输出缺相，1号空调机组缺相保护或无法正常运行。', '3B', '检查 NBQ1 V1 输出至 Q11/Q13/Q14 接线。'],
+      'W1': ['danger', 'NBQ1 W相输出线断开', '逆变器1输出缺相，1号空调机组缺相保护或无法正常运行。', '3B', '检查 NBQ1 W1 输出至 Q11/Q13/Q14 接线。'],
+      'U2': ['danger', 'NBQ2 U相输出线断开', '逆变器2输出缺相，2号空调机组及隔离变/电开水炉缺相。', '3B', '检查 NBQ2 U2 输出至 Q21/隔离变接线。'],
+      'V2': ['danger', 'NBQ2 V相输出线断开', '逆变器2输出缺相，2号空调机组及隔离变/电开水炉缺相。', '3B', '检查 NBQ2 V2 输出至 Q21/隔离变接线。'],
+      'W2': ['danger', 'NBQ2 W相输出线断开', '逆变器2输出缺相，2号空调机组及隔离变/电开水炉缺相。', '3B', '检查 NBQ2 W2 输出至 Q21/隔离变接线。'],
+      'U3': ['danger', '隔离变 U3 输出线断开', 'AC220V 单相支路及伴热/排风机 U 相失电。', '2C', '检查隔离变 U3 端至 Q5/Q17/Q22 接线。'],
+      'V3': ['danger', '隔离变 V3 输出线断开', 'AC220V V相单相支路及伴热/插座 V 相失电。', '2C', '检查隔离变 V3 端至各分支接线。'],
+      'W3': ['danger', '隔离变 W3 输出线断开', 'AC220V W相单相支路及伴热 W 相失电。', '2C', '检查隔离变 W3 端至各分支接线。'],
+      'U34': ['warn', '电开水炉 U34 电源线断开', 'Q6 下口 U34 断开，电开水炉三相缺相停止工作。', '2D', '检查 Q6 下口 U34 至电开水炉端子。'],
+      'V34': ['warn', '电开水炉 V34 电源线断开', 'Q6 下口 V34 断开，电开水炉三相缺相停止工作。', '2D', '检查 Q6 下口 V34 至电开水炉端子。'],
+      'W34': ['warn', '电开水炉 W34 电源线断开', 'Q6 下口 W34 断开，电开水炉三相缺相停止工作。', '2D', '检查 Q6 下口 W34 至电开水炉端子。'],
+      'U210': ['warn', '单相逆变器输出火线 U210 断开', '1~ 单相逆变器输出中断，柜内与客室交流插座 CZ 失电。', '2D', '检查单相逆变器输出端至 Q8 上口 U210 接线。'],
+      'U212': ['warn', '交流插座火线 U212 断开', 'Q8 下口 U212 断开，客室交流插座 CZ 失电。', '2D', '检查 Q8 下口至交流插座 U212 接线。']
+    };
+    Object.keys(state.faults || {}).forEach(function (fid) {
+      var ff = state.faults[fid];
+      if (!ff) return;
+      var w = data.WIRE_MAP[fid];
+      if (!w) return;
+      var ft = faultModeText(ff.type, ff.resistance);
+      var hint = busFaultHints[fid];
+      if (hint && ff.type === 'open') {
+        var alreadyBus = alarms.some(function (a) { return a.title.indexOf(fid) > -1; });
+        if (!alreadyBus) {
+          addAlarm(hint[0], hint[1], hint[2], hint[3], hint[4]);
+          addAffected(w.label, w.name, ft, hint[0]);
+        }
+        return;
+      }
+      var prefix = w.id.replace(/^HVAC_/, '').replace(/_(FUSE|FAULT|COIL|AUX|NC|NO|MAIN|SW|OT|DIRTY|CLOG|LEAK|OPEN|INSUL|RES|DIODE|TRIP|NEG|PH|HIGHR|STUCK)$/, '');
+      var extraTokens = {
+        'U16': ['M16', '压缩机1-1'], 'V16': ['M16', '压缩机1-1'], 'W16': ['M16', '压缩机1-1'],
+        'U26': ['M26', '压缩机2-1'],
+        'HVAC_FILTER1_CLOG': ['干燥过滤器1', '系统1 干燥过滤器'],
+        'HVAC_FILTER2_CLOG': ['干燥过滤器2', '系统2 干燥过滤器'],
+        'HVAC_FILTER3_CLOG': ['干燥过滤器3', '系统3 干燥过滤器'],
+        'HVAC_FILTER4_CLOG': ['干燥过滤器4', '系统4 干燥过滤器'],
+        'HVAC_LP1_LEAK': ['系统1冷媒', '系统1 制冷剂', 'LP1'],
+        'HVAC_LP2_LEAK': ['系统2冷媒', '系统2 制冷剂', 'LP2'],
+        'HVAC_LP3_LEAK': ['系统3冷媒', '系统3 制冷剂', 'LP3'],
+        'HVAC_LP4_LEAK': ['系统4冷媒', '系统4 制冷剂', 'LP4'],
+        'HVAC_HP1_DIRTY': ['冷凝器1'], 'HVAC_HP2_DIRTY': ['冷凝器2'],
+        'HVAC_HP3_DIRTY': ['冷凝器3'], 'HVAC_HP4_DIRTY': ['冷凝器4'],
+        'HVAC_EVAP1_DIRTY': ['蒸发器1'], 'HVAC_EVAP2_DIRTY': ['蒸发器2'],
+        'HVAC_COND_REV1': ['M14 反转'], 'HVAC_COND_REV2': ['M24 反转'],
+        'HVAC_EVAP_REV1': ['M11/M12 反转'], 'HVAC_EVAP_REV2': ['M21/M22 反转'],
+        '+600': ['DC600V 系统接地'], '-600': ['DC600V 系统接地'],
+        '+601': ['DC600V 系统接地'], '-601': ['DC600V 系统接地'],
+        '+602': ['DC600V 系统接地'], '-602': ['DC600V 系统接地'],
+        '+611': ['DC600V 系统接地'], '+621': ['DC600V 系统接地']
+      };
+      var matchList = [w.id, w.label].concat(prefix.length >= 2 ? [prefix] : []).concat(extraTokens[w.id] || []);
+      var mentioned = alarms.some(function (a) {
+        var hay = (a.title || '') + ' ' + (a.detail || '');
+        if (w.id === '+600' || w.id === '-600' || w.id === '+601' || w.id === '-601' || w.id === '+602' || w.id === '-602' || w.id === '+611' || w.id === '+621') {
+          if (ff.type === 'ground' && hay.indexOf('接地') > -1) return true;
+        }
+        return matchList.some(function (tok) { return tok && hay.indexOf(tok) > -1; });
+      });
+      if (!mentioned) {
+        var lv = ff.type === 'high_r' ? 'warn' : ((w.system === 'dc600' || w.system === 'ac_main' || w.system === 'hvac') ? 'danger' : 'warn');
+        addAlarm(lv, w.label + ' (' + w.name + ') ' + ft, '导线/器件 ' + w.label + '（' + (w.voltage || '') + '，' + (w.desc || '') + '）处于' + ft + '状态，下游支路已受影响或失电。', w.zone, '在图纸 ' + (w.zone || '') + ' 区排查 ' + w.label + ' 上下游端子接线、空开及负载通断。');
+        var hasAff = affected.some(function (it) { return it.id === w.id || it.id === w.label || it.id === prefix; });
+        if (!hasAff) addAffected(w.label, w.name, ft, lv);
+      }
+    });
+
     // 按严重度排序告警
     var sevOrder = { danger: 0, warn: 1, info: 2 };
     alarms.sort(function (a, b) { return (sevOrder[a.level] || 2) - (sevOrder[b.level] || 2); });
@@ -2647,7 +2775,7 @@
       return { mode: 'Ω', value: 0.2, text: '0.2 Ω 🔊', note: 'FP12 压力开关闭合导通' };
     }
     if (pair === '63|64') {
-      if (isOpen(state, 'HVAC_FT13_OT')) return { mode: 'Ω', value: null, text: 'OL', note: blindMode ? '保护开关断开 (开路)' : 'FT13 超温保护已动作断开！' };
+      if (isOpen(state, 'HVAC_FT13_OT') || result.refrigeration.ft13Tripped) return { mode: 'Ω', value: null, text: 'OL', note: blindMode ? '保护开关断开 (开路)' : 'FT13 超温保护(70±5℃)已动作断开！' };
       return { mode: 'Ω', value: 0.2, text: '0.2 Ω 🔊', note: 'FT13 保护开关闭合导通' };
     }
     // 4.6 2号机组空调压力开关 FP21(387-389) / FP22(487-489) / 超温保护 FT23(67-68)
@@ -2662,7 +2790,7 @@
       return { mode: 'Ω', value: 0.2, text: '0.2 Ω 🔊', note: 'FP22 压力开关闭合导通' };
     }
     if (pair === '67|68') {
-      if (isOpen(state, 'HVAC_FT23_OT')) return { mode: 'Ω', value: null, text: 'OL', note: blindMode ? '保护开关断开 (开路)' : 'FT23 超温保护已动作断开！' };
+      if (isOpen(state, 'HVAC_FT23_OT') || result.refrigeration2.ft23Tripped) return { mode: 'Ω', value: null, text: 'OL', note: blindMode ? '保护开关断开 (开路)' : 'FT23 超温保护(70±5℃)已动作断开！' };
       return { mode: 'Ω', value: 0.2, text: '0.2 Ω 🔊', note: 'FT23 保护开关闭合导通' };
     }
     // 5. 其他常规线号通断
